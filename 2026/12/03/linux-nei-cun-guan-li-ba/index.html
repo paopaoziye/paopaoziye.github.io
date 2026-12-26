@@ -1,0 +1,1678 @@
+<!DOCTYPE HTML>
+<html lang="zh-CN">
+
+
+
+<head>
+    <meta charset="utf-8">
+    <meta name="keywords" content="Linux内存管理（八）, Zfk&#39;s Study Notes">
+    <meta name="description" content="PCP缓存的分配与释放">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="canonical" href="https://paopaoziye.github.io/2026/12/03/linux-nei-cun-guan-li-ba/">
+    <link rel="alternate" type="application/atom+xml" title="Zfk&#39;s Study Notes Atom Feed" href="/atom.xml">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Linux内存管理（八） | Zfk&#39;s Study Notes">
+    <meta property="og:description" content="PCP缓存的分配与释放">
+    <meta property="og:url" content="https://paopaoziye.github.io/2026/12/03/linux-nei-cun-guan-li-ba/">
+    <meta property="og:site_name" content="Zfk&#39;s Study Notes">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Linux内存管理（八） | Zfk&#39;s Study Notes">
+    <meta name="twitter:description" content="PCP缓存的分配与释放">
+    <meta name="twitter:url" content="https://paopaoziye.github.io/2026/12/03/linux-nei-cun-guan-li-ba/">
+    <meta name="renderer" content="webkit|ie-stand|ie-comp">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <!-- Global site tag (gtag.js) - Google Analytics -->
+
+
+    <title>Linux内存管理（八） | Zfk&#39;s Study Notes</title>
+    <link rel="icon" type="image/png" href="/favicon.png">
+
+    <link rel="stylesheet" type="text/css" href="/libs/awesome/css/all.css">
+    <link rel="stylesheet" type="text/css" href="/libs/materialize/materialize.min.css">
+    <link rel="stylesheet" type="text/css" href="/libs/aos/aos.css">
+    <link rel="stylesheet" type="text/css" href="/libs/animate/animate.min.css">
+    <link rel="stylesheet" type="text/css" href="/libs/lightGallery/css/lightgallery.min.css">
+    <link rel="stylesheet" type="text/css" href="/css/matery.css">
+    <link rel="stylesheet" type="text/css" href="/css/my.css">
+
+    <script src="/libs/jquery/jquery.min.js"></script>
+
+    <style type="text/css">
+        .uk-alert {
+            margin-bottom: 5px;
+            padding: 5px;
+            background: #ebf7fd;
+            color: #2d7091;
+            border: 0px solid #ffffff;
+            border-radius: 4px;
+            text-shadow: 0 1px 0 #ffffff;
+        }
+        .uk-alert-success {
+            background: rgba(120, 199, 9, 0.1);
+            color: rgba(120, 199, 9);
+            border-left: 6px solid rgba(120, 199, 9);
+            font-weight: 600;
+        }
+        .uk-alert-warning {
+            background: #FFF8E9;
+            color: #FFB91F;
+            border-left: 6px solid #FFB91F;
+            font-weight: 600;
+        }
+        .uk-alert-danger {
+            background: #FFE6E6;
+            color: #FF7979;
+            border-left: 6px solid#FF7979;
+            font-weight: 600;
+        }
+        .uk-alert-list {
+            background: #ECF7FE;
+            color: #3CACF4;
+            border-left: 6px solid#3CACF4;
+            font-weight: 600;
+        }
+ </style>
+<meta name="generator" content="Hexo 5.4.2">
+<style>.github-emoji { position: relative; display: inline-block; width: 1.2em; min-height: 1.2em; overflow: hidden; vertical-align: top; color: transparent; }  .github-emoji > span { position: relative; z-index: 10; }  .github-emoji img, .github-emoji .fancybox { margin: 0 !important; padding: 0 !important; border: none !important; outline: none !important; text-decoration: none !important; user-select: none !important; cursor: auto !important; }  .github-emoji img { height: 1.2em !important; width: 1.2em !important; position: absolute !important; left: 50% !important; top: 50% !important; transform: translate(-50%, -50%) !important; user-select: none !important; cursor: auto !important; } .github-emoji-fallback { color: inherit; } .github-emoji-fallback img { opacity: 0 !important; }</style>
+</head>
+
+
+
+<body>
+    <header class="navbar-fixed">
+    <nav id="headNav" class="bg-color nav-transparent">
+        <div id="navContainer" class="nav-wrapper container">
+            <div class="brand-logo">
+                <a href="/" class="waves-effect waves-light">
+                    
+                    <img src="/medias/my_logo.png" class="logo-img" alt="LOGO">
+                    
+                    <span class="logo-span">Zfk&#39;s Study Notes</span>
+                </a>
+            </div>
+            
+
+<a href="#" data-target="mobile-nav" class="sidenav-trigger button-collapse" aria-label="打开导航菜单"><i class="fas fa-bars" aria-hidden="true"></i></a>
+<ul class="right nav-menu">
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/" class="waves-effect waves-light">
+      
+      <i class="fas fa-home" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>首页</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/tags" class="waves-effect waves-light">
+      
+      <i class="fas fa-tags" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>标签</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/categories" class="waves-effect waves-light">
+      
+      <i class="fas fa-bookmark" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>分类</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/archives" class="waves-effect waves-light">
+      
+      <i class="fas fa-archive" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>归档</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/about" class="waves-effect waves-light">
+      
+      <i class="fas fa-user-circle" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>关于</span>
+    </a>
+    
+  </li>
+  
+  <li>
+    <a href="#searchModal" class="modal-trigger waves-effect waves-light" aria-label="搜索">
+      <i id="searchIcon" class="fas fa-search" aria-hidden="true" style="zoom: 0.85;"></i>
+    </a>
+  </li>
+</ul>
+
+
+<div id="mobile-nav" class="side-nav sidenav">
+
+    <div class="mobile-head bg-color">
+        
+        <img src="/medias/my_logo.png" class="logo-img circle responsive-img" alt="Zfk&#39;s Study Notes">
+        
+        <div class="logo-name">Zfk&#39;s Study Notes</div>
+        <div class="logo-desc">
+            
+            嵌入式系统、通信协议、RTOS 与软件开发学习笔记
+            
+        </div>
+    </div>
+
+    
+
+    <ul class="menu-list mobile-menu-list">
+        
+        <li class="m-nav-item">
+	  
+		<a href="/" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-home"></i>
+			
+			首页
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/tags" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-tags"></i>
+			
+			标签
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/categories" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-bookmark"></i>
+			
+			分类
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/archives" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-archive"></i>
+			
+			归档
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/about" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-user-circle"></i>
+			
+			关于
+		</a>
+          
+        </li>
+        
+        
+    </ul>
+</div>
+
+
+        </div>
+
+        
+    </nav>
+
+</header>
+
+    
+
+
+
+<div class="bg-cover pd-header post-cover" style="background-image: url('/medias/featureimages/1.webp')">
+    <div class="container" style="right: 0px;left: 0px;">
+        <div class="row">
+            <div class="col s12 m12 l12">
+                <div class="brand">
+                    <h1 class="description center-align post-title">Linux内存管理（八）</h1>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+<main class="post-container content">
+
+    
+    <link rel="stylesheet" href="/libs/tocbot/tocbot.css">
+<style>
+    #articleContent h1::before,
+    #articleContent h2::before,
+    #articleContent h3::before,
+    #articleContent h4::before,
+    #articleContent h5::before,
+    #articleContent h6::before {
+        display: block;
+        content: " ";
+        height: 100px;
+        margin-top: -100px;
+        visibility: hidden;
+    }
+
+    #articleContent :focus-visible {
+        outline: 2px solid #42b983;
+        outline-offset: 3px;
+    }
+
+    #articleContent :focus-visible {
+        outline: 2px solid #42b983;
+        outline-offset: 3px;
+    }
+
+    .toc-fixed {
+        position: fixed;
+        top: 64px;
+    }
+
+    .toc-widget {
+        width: 345px;
+        padding-left: 20px;
+    }
+
+    .toc-widget .toc-title {
+        padding: 35px 0 15px 17px;
+        font-size: 1.5rem;
+        font-weight: bold;
+        line-height: 1.5rem;
+    }
+
+    .toc-widget ol {
+        padding: 0;
+        list-style: none;
+    }
+
+    #toc-content {
+        padding-bottom: 30px;
+        overflow: auto;
+    }
+
+    #toc-content ol {
+        padding-left: 10px;
+    }
+
+    #toc-content ol li {
+        padding-left: 10px;
+    }
+
+    #toc-content .toc-link:hover {
+        color: #42b983;
+        font-weight: 700;
+        text-decoration: underline;
+    }
+
+    #toc-content .toc-link::before {
+        background-color: transparent;
+        max-height: 25px;
+
+        position: absolute;
+        right: 23.5vw;
+        display: block;
+    }
+
+    #toc-content .is-active-link {
+        color: #42b983;
+    }
+
+    #floating-toc-btn {
+        position: fixed;
+        right: 15px;
+        bottom: 76px;
+        padding-top: 15px;
+        margin-bottom: 0;
+        z-index: 998;
+    }
+
+    #floating-toc-btn .btn-floating {
+        width: 48px;
+        height: 48px;
+    }
+
+    #floating-toc-btn .btn-floating i {
+        line-height: 48px;
+        font-size: 1.4rem;
+    }
+</style>
+<div class="row">
+    <div id="main-content" class="col s12 m12 l9">
+        <!-- 文章内容详情 -->
+<div id="artDetail">
+    <div class="card">
+        <div class="card-content article-info">
+            <div class="row tag-cate">
+                <div class="col s7">
+                    
+                    <div class="article-tag">
+                        
+                            <a href="/tags/Linux-Kernel-7-1-0/">
+                                <span class="chip bg-color">Linux Kernel 7.1.0</span>
+                            </a>
+                        
+                    </div>
+                    
+                </div>
+                <div class="col s5 right-align">
+                    
+                    <div class="post-cate">
+                        <i class="fas fa-bookmark fa-fw icon-category"></i>
+                        
+                            <a href="/categories/Linux/" class="post-category">
+                                Linux
+                            </a>
+                        
+                    </div>
+                    
+                </div>
+            </div>
+
+            <div class="post-info">
+                
+                <div class="post-date info-break-policy">
+                    <i class="far fa-calendar-minus fa-fw"></i>发布日期:&nbsp;&nbsp;
+                    2026-12-03
+                </div>
+                
+
+                
+
+                
+
+                
+
+                
+            </div>
+        </div>
+        <hr class="clearfix">
+
+        
+        <!-- 是否加载使用自带的 prismjs. -->
+        <link rel="stylesheet" href="/libs/prism/prism.css">
+        
+
+        
+
+        <div class="card-content article-card-content">
+            <div id="articleContent">
+                <h1 id="Linux内核"><a href="#Linux内核" class="headerlink" title="Linux内核"></a>Linux内核</h1><h2 id="Linux内存管理"><a href="#Linux内存管理" class="headerlink" title="Linux内存管理"></a>Linux内存管理</h2><h3 id="Linux内存管理（八）"><a href="#Linux内存管理（八）" class="headerlink" title="Linux内存管理（八）"></a>Linux内存管理（八）</h3><h4 id="PCP缓存分配与释放"><a href="#PCP缓存分配与释放" class="headerlink" title="PCP缓存分配与释放"></a>PCP缓存分配与释放</h4><p><strong>①引言</strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>Linux</code>通过<code>struct per_cpu_pages</code>管理各<code>Zone</code>的每<code>CPU</code>空闲页面缓存，按照<strong>页面阶数</strong>和<strong>迁移类型</strong>组织空闲页块，如下所示</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> PCP针对Order 0-PAGE_ALLOC_COSTLY_ORDER的每个阶数，分别设置UNMOVABLE、MOVABLE、RECLAIMABLE三条空闲链表</div>
+<blockquote>
+<p><code>PAGE_ALLOC_COSTLY_ORDER</code>通常为<code>3</code>，则一个<code>struct per_cpu_pages</code>实例通常有<code>(PAGE_ALLOC_COSTLY_ORDER + 1) x 3</code>即<code>12</code>条链表</p>
+</blockquote>
+<blockquote>
+<p><code>PCP</code>通过<code>order_to_pindex</code>，按照<code>3 × Order + MigrateType</code>计算普通页的<code>lists[]</code>索引，实现不同<strong>页面阶数</strong>与<strong>迁移类型</strong>的快速定位</p>
+</blockquote>
+<blockquote>
+<p>启用<code>CONFIG_TRANSPARENT_HUGEPAGE</code>时回额外增加两条<strong>透明大页</strong>专用链表，分别缓存<code>MOVABLE</code>与非<code>MOVABLE</code>类型的页块</p>
+</blockquote>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> Linux为每个Zone维护独立的Per-CPU页面缓存，以Zone划分保障物理页面归属，并以每CPU独立缓存降低多核并发访问时的锁竞争</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> PCP缓存中的页面仍归属原Zone，与伙伴系统的空闲链表相互独立，缓存不足时从伙伴系统批量补充，缓存过多时则批量归还</div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> PCP并非所有页面分配与释放的必经路径，当页面阶数不受支持或PCP缓存操作失败时，内核可绕过PCP，直接访问伙伴系统</div>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/* 描述物理内存区域及其页面管理信息 */</span>
+<span class="token keyword">struct</span> <span class="token class-name">zone</span> <span class="token punctuation">{</span>
+
+    <span class="token comment">/* 所属节点与每CPU页面缓存 */</span>
+    <span class="token keyword">struct</span> <span class="token class-name">per_cpu_pages</span> __percpu <span class="token operator">*</span>per_cpu_pageset<span class="token punctuation">;</span>   <span class="token comment">// 每CPU页面缓存（PCP）</span>
+
+    <span class="token comment">/* 伙伴系统管理 */</span>
+    <span class="token keyword">struct</span> <span class="token class-name">free_area</span> free_area<span class="token punctuation">[</span>NR_PAGE_ORDERS<span class="token punctuation">]</span><span class="token punctuation">;</span>       <span class="token comment">// 不同阶数的空闲页块</span>
+    <span class="token class-name">spinlock_t</span> lock<span class="token punctuation">;</span>                                  <span class="token comment">// 保护伙伴系统的空闲页组织</span>
+
+<span class="token punctuation">}</span> ____cacheline_internodealigned_in_smp<span class="token punctuation">;</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/* 描述一个Zone在指定CPU上的空闲页面缓存 */</span>
+<span class="token keyword">struct</span> <span class="token class-name">per_cpu_pages</span> <span class="token punctuation">{</span>
+
+    <span class="token comment">/* 并发保护 */</span>
+    <span class="token class-name">spinlock_t</span> lock<span class="token punctuation">;</span>        <span class="token comment">// 保护PCP链表等缓存状态</span>
+
+    <span class="token comment">/* 缓存容量管理 */</span>
+    <span class="token keyword">int</span> count<span class="token punctuation">;</span>              <span class="token comment">// 当前缓存的基础页面总数</span>
+    <span class="token keyword">int</span> high<span class="token punctuation">;</span>               <span class="token comment">// 当前动态缓存上限</span>
+    <span class="token keyword">int</span> high_min<span class="token punctuation">;</span>           <span class="token comment">// 缓存上限的最小边界</span>
+    <span class="token keyword">int</span> high_max<span class="token punctuation">;</span>           <span class="token comment">// 缓存上限的最大边界</span>
+    <span class="token keyword">int</span> batch<span class="token punctuation">;</span>              <span class="token comment">// 与伙伴系统批量交换页面的基础数量</span>
+
+    <span class="token comment">/* 缓存策略 */</span>
+    u8 flags<span class="token punctuation">;</span>               <span class="token comment">// PCP内部状态标志</span>
+    u8 alloc_factor<span class="token punctuation">;</span>        <span class="token comment">// 连续分配时的批量调整系数</span>
+
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">ifdef</span> <span class="token expression">CONFIG_NUMA</span></span>
+    u8 expire<span class="token punctuation">;</span>              <span class="token comment">// 远程节点PCP的排空控制</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+
+    <span class="token keyword">short</span> free_count<span class="token punctuation">;</span>       <span class="token comment">// 连续释放行为计数</span>
+
+    <span class="token comment">/* 空闲页块链表 */</span>
+    <span class="token keyword">struct</span> <span class="token class-name">list_head</span> lists<span class="token punctuation">[</span>NR_PCP_LISTS<span class="token punctuation">]</span><span class="token punctuation">;</span>
+
+<span class="token punctuation">}</span> ____cacheline_aligned_in_smp<span class="token punctuation">;</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/* 根据页面阶数及迁移类型计算PCP链表索引 */</span>
+<span class="token keyword">static</span> <span class="token keyword">inline</span> <span class="token keyword">unsigned</span> <span class="token keyword">int</span> <span class="token function">order_to_pindex</span><span class="token punctuation">(</span>
+    <span class="token keyword">int</span> migratetype<span class="token punctuation">,</span> <span class="token keyword">int</span> order<span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">ifdef</span> <span class="token expression">CONFIG_TRANSPARENT_HUGEPAGE</span></span>
+    bool movable<span class="token punctuation">;</span>
+
+    <span class="token comment">// 高于普通PCP阶数时，使用PMD阶专用链表</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span>order <span class="token operator">&gt;</span> PAGE_ALLOC_COSTLY_ORDER<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token function">VM_BUG_ON</span><span class="token punctuation">(</span><span class="token operator">!</span><span class="token function">is_pmd_order</span><span class="token punctuation">(</span>order<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        movable <span class="token operator">=</span> migratetype <span class="token operator">==</span> MIGRATE_MOVABLE<span class="token punctuation">;</span>
+
+        <span class="token keyword">return</span> NR_LOWORDER_PCP_LISTS <span class="token operator">+</span> movable<span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">else</span></span>
+    <span class="token function">VM_BUG_ON</span><span class="token punctuation">(</span>order <span class="token operator">&gt;</span> PAGE_ALLOC_COSTLY_ORDER<span class="token punctuation">)</span><span class="token punctuation">;</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+
+    <span class="token comment">// 普通阶数按Order和迁移类型计算链表索引</span>
+    <span class="token keyword">return</span> <span class="token punctuation">(</span>MIGRATE_PCPTYPES <span class="token operator">*</span> order<span class="token punctuation">)</span> <span class="token operator">+</span> migratetype<span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p><strong>②<code>rmqueue_pcplist</code></strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>Linux 7.1.0</code>中<code>PCP</code>页面分配的核心函数，在<code>PCP</code>锁保护下定位目标链表，为空时<strong>按需补页</strong>并在取出页块后更新统计</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 大量页面连续释放到PCP时，free_count会逐步增大，后续PCP触发回流时，内核据此决定单次向伙伴系统归还的页面数量</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 若当前请求对应的PCP链表为空，内核回调用rmqueue_bulk从伙伴系统获取空闲页块并加入目标链表，随后重新尝试分配</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> PCP按页面阶数和迁移类型独立管理空闲链表，目标链表为空时，不会直接拆分或借用其他链表的页块，而是尝试从伙伴系统补充</div>
+<blockquote>
+<p>未启用<code>CONFIG_SMP</code>时，内核使<code>pcp_spin_trylock</code>返回<code>NULL</code>以跳过<code>PCP</code>缓存路径，因为单<code>CPU</code>无需通过<code>PCP</code>减少<strong>多核锁竞争</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> 当PCP锁获取失败、目标链表无法补充、特殊分配标志限制补充或页块状态检查异常时，PCP页面分配操作可能失败</div>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token function">rmqueue_pcplist</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                 <span class="token comment">// 获取当前 CPU 的 PCP 缓存及锁</span>
+    ├── <span class="token function">pcp_spin_trylock</span><span class="token punctuation">(</span><span class="token punctuation">)</span>        <span class="token comment">// 固定 CPU 并尝试获取 PCP 锁</span>
+    ├── <span class="token function">order_to_pindex</span><span class="token punctuation">(</span><span class="token punctuation">)</span>         <span class="token comment">// 根据 Order 和迁移类型定位链表</span>
+    └── <span class="token function">__rmqueue_pcplist</span><span class="token punctuation">(</span><span class="token punctuation">)</span>       <span class="token comment">// 从指定 PCP 链表获取空闲页块</span>
+          ├── <span class="token function">list_empty</span><span class="token punctuation">(</span><span class="token punctuation">)</span>        <span class="token comment">// 检查目标链表是否为空</span>
+          ├── <span class="token function">nr_pcp_alloc</span><span class="token punctuation">(</span><span class="token punctuation">)</span>      <span class="token comment">// 缓存为空时计算批量补充数量</span>
+          ├── <span class="token function">rmqueue_bulk</span><span class="token punctuation">(</span><span class="token punctuation">)</span>      <span class="token comment">// 从伙伴系统批量获取页块</span>
+          ├── <span class="token function">list_first_entry</span><span class="token punctuation">(</span><span class="token punctuation">)</span>  <span class="token comment">// 获取链表中的首个页块</span>
+          ├── <span class="token function">list_del</span><span class="token punctuation">(</span><span class="token punctuation">)</span>          <span class="token comment">// 将页块移出 PCP 链表</span>
+          └── <span class="token function">check_new_pages</span><span class="token punctuation">(</span><span class="token punctuation">)</span>   <span class="token comment">// 检查取出的页块状态</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 访问指定 Zone 在当前 CPU 上的 PCP 缓存，
+ * 根据页面阶数和迁移类型获取空闲页块
+ *
+ * 参数：
+ * preferred_zone  输入，首选Zone，用于NUMA分配统计
+ * zone            输入，当前尝试分配的Zone
+ * order           输入，申请的页面阶数
+ * migratetype     输入，页面迁移类型
+ * alloc_flags     输入，页面分配器内部控制标志
+ *
+ * 返回值：
+ * 非NULL          成功取得页块，返回首页描述符
+ * NULL            PCP缓存无法满足请求
+ */</span>
+<span class="token keyword">static</span> <span class="token keyword">struct</span> <span class="token class-name">page</span> <span class="token operator">*</span><span class="token function">rmqueue_pcplist</span><span class="token punctuation">(</span>
+                                    <span class="token keyword">struct</span> <span class="token class-name">zone</span> <span class="token operator">*</span>preferred_zone<span class="token punctuation">,</span>
+                                    <span class="token keyword">struct</span> <span class="token class-name">zone</span> <span class="token operator">*</span>zone<span class="token punctuation">,</span>
+                                    <span class="token keyword">unsigned</span> <span class="token keyword">int</span> order<span class="token punctuation">,</span>
+                                    <span class="token keyword">int</span> migratetype<span class="token punctuation">,</span>
+                                    <span class="token keyword">unsigned</span> <span class="token keyword">int</span> alloc_flags<span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 保存当前 CPU 对应的 PCP 缓存</span>
+    <span class="token keyword">struct</span> <span class="token class-name">per_cpu_pages</span> <span class="token operator">*</span>pcp<span class="token punctuation">;</span>
+
+    <span class="token comment">// 保存目标空闲页块链表</span>
+    <span class="token keyword">struct</span> <span class="token class-name">list_head</span> <span class="token operator">*</span>list<span class="token punctuation">;</span>
+
+    <span class="token comment">// 保存页面分配结果</span>
+    <span class="token keyword">struct</span> <span class="token class-name">page</span> <span class="token operator">*</span>page<span class="token punctuation">;</span>
+
+    <span class="token comment">// 获取当前 CPU 的 PCP 并尝试加锁，期间禁止任务迁移到其他CPU</span>
+    pcp <span class="token operator">=</span> <span class="token function">pcp_spin_trylock</span><span class="token punctuation">(</span>zone<span class="token operator">-&gt;</span>per_cpu_pageset<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 获取失败时退出PCP路径</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token operator">!</span>pcp<span class="token punctuation">)</span>
+        <span class="token keyword">return</span> <span class="token constant">NULL</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 分配操作发生后，衰减之前的连续释放计数</span>
+    pcp<span class="token operator">-&gt;</span>free_count <span class="token operator">&gt;&gt;=</span> <span class="token number">1</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 根据Order和迁移类型确定目标链表</span>
+    list <span class="token operator">=</span> <span class="token operator">&amp;</span>pcp<span class="token operator">-&gt;</span>lists<span class="token punctuation">[</span><span class="token function">order_to_pindex</span><span class="token punctuation">(</span>migratetype<span class="token punctuation">,</span> order<span class="token punctuation">)</span><span class="token punctuation">]</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 从目标链表取页，必要时尝试批量补充</span>
+    page <span class="token operator">=</span> <span class="token function">__rmqueue_pcplist</span><span class="token punctuation">(</span>
+        zone<span class="token punctuation">,</span> order<span class="token punctuation">,</span> migratetype<span class="token punctuation">,</span>
+        alloc_flags<span class="token punctuation">,</span> pcp<span class="token punctuation">,</span> list<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 释放PCP锁，并解除CPU绑定</span>
+    <span class="token function">pcp_spin_unlock</span><span class="token punctuation">(</span>pcp<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 成功取页后更新分配统计</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span>page<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token function">__count_zid_vm_events</span><span class="token punctuation">(</span>
+            PGALLOC<span class="token punctuation">,</span> <span class="token function">page_zonenum</span><span class="token punctuation">(</span>page<span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token number">1</span> <span class="token operator">&lt;&lt;</span> order<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token function">zone_statistics</span><span class="token punctuation">(</span>preferred_zone<span class="token punctuation">,</span> zone<span class="token punctuation">,</span> <span class="token number">1</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 返回页面或NULL</span>
+    <span class="token keyword">return</span> page<span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 从指定PCP链表获取物理页块，
+ * 链表为空时尝试从伙伴系统批量补充
+ *
+ * 参数：
+ * zone         输入，页面所属Zone
+ * order        输入，申请的页面阶数
+ * migratetype  输入，页面迁移类型
+ * alloc_flags  输入，内部分配控制标志
+ * pcp          输入，已受到锁保护的PCP缓存
+ * list         输入，当前Order和迁移类型对应的链表
+ *
+ * 返回值：
+ * 非NULL       成功取得页块
+ * NULL         缓存及允许的补充操作无法满足请求
+ */</span>
+<span class="token keyword">static</span> <span class="token keyword">inline</span> <span class="token keyword">struct</span> <span class="token class-name">page</span> <span class="token operator">*</span><span class="token function">__rmqueue_pcplist</span><span class="token punctuation">(</span>
+                                             <span class="token keyword">struct</span> <span class="token class-name">zone</span> <span class="token operator">*</span>zone<span class="token punctuation">,</span>
+                                             <span class="token keyword">unsigned</span> <span class="token keyword">int</span> order<span class="token punctuation">,</span>
+                                             <span class="token keyword">int</span> migratetype<span class="token punctuation">,</span>
+                                             <span class="token keyword">unsigned</span> <span class="token keyword">int</span> alloc_flags<span class="token punctuation">,</span>
+                                             <span class="token keyword">struct</span> <span class="token class-name">per_cpu_pages</span> <span class="token operator">*</span>pcp<span class="token punctuation">,</span>
+                                             <span class="token keyword">struct</span> <span class="token class-name">list_head</span> <span class="token operator">*</span>list<span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token keyword">struct</span> <span class="token class-name">page</span> <span class="token operator">*</span>page<span class="token punctuation">;</span>
+
+    <span class="token keyword">do</span> <span class="token punctuation">{</span>
+        <span class="token comment">// 检查目标PCP链表是否为空</span>
+        <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">list_empty</span><span class="token punctuation">(</span>list<span class="token punctuation">)</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+            <span class="token comment">// 根据缓存状态和Order计算批量补充数量</span>
+            <span class="token keyword">int</span> batch <span class="token operator">=</span> <span class="token function">nr_pcp_alloc</span><span class="token punctuation">(</span>pcp<span class="token punctuation">,</span> zone<span class="token punctuation">,</span> order<span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token keyword">int</span> alloced<span class="token punctuation">;</span>
+
+            <span class="token comment">// HIGHATOMIC分配不在此处补充空链表</span>
+            <span class="token comment">// 返回上层后可直接尝试伙伴系统的保留页</span>
+            <span class="token keyword">if</span> <span class="token punctuation">(</span>alloc_flags <span class="token operator">&amp;</span> ALLOC_HIGHATOMIC<span class="token punctuation">)</span>
+                <span class="token keyword">return</span> <span class="token constant">NULL</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// 从伙伴系统批量取得当前Order的空闲页块</span>
+            alloced <span class="token operator">=</span> <span class="token function">rmqueue_bulk</span><span class="token punctuation">(</span>
+                zone<span class="token punctuation">,</span> order<span class="token punctuation">,</span> batch<span class="token punctuation">,</span> list<span class="token punctuation">,</span>
+                migratetype<span class="token punctuation">,</span> alloc_flags<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// 将补充的页块数量换算为基础页面数量</span>
+            pcp<span class="token operator">-&gt;</span>count <span class="token operator">+=</span> alloced <span class="token operator">&lt;&lt;</span> order<span class="token punctuation">;</span>
+
+            <span class="token comment">// 补充后仍为空，则取页失败</span>
+            <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">unlikely</span><span class="token punctuation">(</span><span class="token function">list_empty</span><span class="token punctuation">(</span>list<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token keyword">return</span> <span class="token constant">NULL</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+
+        <span class="token comment">// 取得目标链表的第一个页块</span>
+        page <span class="token operator">=</span> <span class="token function">list_first_entry</span><span class="token punctuation">(</span>
+            list<span class="token punctuation">,</span> <span class="token keyword">struct</span> <span class="token class-name">page</span><span class="token punctuation">,</span> pcp_list<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 将页块首页从PCP链表中移除</span>
+        <span class="token function">list_del</span><span class="token punctuation">(</span><span class="token operator">&amp;</span>page<span class="token operator">-&gt;</span>pcp_list<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 减少对应数量的基础页面</span>
+        pcp<span class="token operator">-&gt;</span>count <span class="token operator">-=</span> <span class="token number">1</span> <span class="token operator">&lt;&lt;</span> order<span class="token punctuation">;</span>
+
+    <span class="token comment">// 检查页面状态，异常时继续尝试取页</span>
+    <span class="token punctuation">}</span> <span class="token keyword">while</span> <span class="token punctuation">(</span><span class="token function">check_new_pages</span><span class="token punctuation">(</span>page<span class="token punctuation">,</span> order<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token keyword">return</span> page<span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p><strong>③<code>rmqueue_bulk</code></strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>Linux 7.1.0</code>中<code>PCP</code>批量补充的核心函数，<strong>单次持<code>Zone</code>锁</strong>从伙伴系统连续获取页块，加入目标<code>PCP</code>链表并返回<strong>实际数量</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 调用rmqueue_bulk前，内核会通过nr_pcp_alloc根据PCP当前状态和请求阶数，确定一次批量补充应该从伙伴系统获取多少个页块</div>
+<blockquote>
+<p><code>pcp-&gt;high</code>表示<code>PCP</code>缓存的<strong>动态容量上限</strong>，<code>pcp-&gt;high_min</code>和<code>pcp-&gt;high_max</code>分别限定其下界与上界，用于调控<strong>空闲页面规模</strong></p>
+</blockquote>
+<blockquote>
+<p><code>pcp-&gt;batch</code>表示批量补充与回流的<strong>基础页面数量</strong>，内核会结合<strong>页面阶数</strong>及<strong>连续分配释放行为</strong>动态调整<strong>实际单次批量规模</strong></p>
+</blockquote>
+<blockquote>
+<p><code>pcp-&gt;alloc_factor</code>表示<strong>连续分配调整系数</strong>，用于在<code>Order 0</code>页面持续分配时<strong>动态扩大批量补充规模</strong>，提高页面分配效率</p>
+</blockquote>
+<blockquote>
+<p><strong>高阶页面</strong>直接补充<code>pcp-&gt;batch</code>个空闲块，反之通过<code>pcp-&gt;alloc_factor</code>扩大补充规模，并通过结合<code>PCP</code><strong>缓存容量</strong>限制本次补充数量</p>
+</blockquote>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> Zone未低于HIGH水位时，Linux可适度调高pcp-&gt;high，扩大PCP容量以减少频繁补充与回流，但在内存压力大时限制上限增长</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 启动早期PCP尚未初始化完成、PCP被主动禁用或启用特殊内核配置的情况下，可能出现high &lt; base_batch，内核会跳过批量预取</div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> rmqueue_bulk在批量取页过程中会获取Zone锁并禁止本地中断，可能增加中断响应延迟与多核锁竞争，需合理控制批量取页规模</div>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 在一次Zone锁保护下，从伙伴系统批量获取指定阶数的空闲页块，
+ * 并将取得的页块加入调用者指定的链表
+ *
+ * 参数：
+ * zone         输入，目标物理内存区域
+ * order        输入，每个页块的页面阶数
+ * count        输入，计划获取的Order阶页块数量
+ * list         输入输出，用于接收页块的目标链表
+ * migratetype  输入，优先使用的页面迁移类型
+ * alloc_flags  输入，分配器内部控制标志
+ *
+ * 返回值：
+ * 非负整数     实际取得的Order阶页块数量
+ * 0            未取得任何页块
+ */</span>
+<span class="token keyword">static</span> <span class="token keyword">int</span> <span class="token function">rmqueue_bulk</span><span class="token punctuation">(</span><span class="token keyword">struct</span> <span class="token class-name">zone</span> <span class="token operator">*</span>zone<span class="token punctuation">,</span> <span class="token keyword">unsigned</span> <span class="token keyword">int</span> order<span class="token punctuation">,</span>
+                        <span class="token keyword">unsigned</span> <span class="token keyword">long</span> count<span class="token punctuation">,</span> <span class="token keyword">struct</span> <span class="token class-name">list_head</span> <span class="token operator">*</span>list<span class="token punctuation">,</span>
+                        <span class="token keyword">int</span> migratetype<span class="token punctuation">,</span> <span class="token keyword">unsigned</span> <span class="token keyword">int</span> alloc_flags<span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 记录本轮的取页模式，初始时为 RMQUEUE_NORMAL 表示优先从指定迁移类型获取页块，后续可能改变</span>
+    <span class="token keyword">enum</span> <span class="token class-name">rmqueue_mode</span> rmqm <span class="token operator">=</span> RMQUEUE_NORMAL<span class="token punctuation">;</span>
+
+    <span class="token comment">// 保存Zone锁操作所需的中断状态</span>
+    <span class="token keyword">unsigned</span> <span class="token keyword">long</span> flags<span class="token punctuation">;</span>
+
+    <span class="token comment">// 记录已经取得的页块数量</span>
+    <span class="token keyword">int</span> i<span class="token punctuation">;</span>
+
+    <span class="token comment">// 如果设置了 ALLOC_TRYLOCK 只尝试获取锁，获取失败直接返回 0</span>
+    <span class="token comment">// 反之保存当前 CPU 的中断状态、禁止本地中断，并获取 zone-&gt;lock</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">unlikely</span><span class="token punctuation">(</span>alloc_flags <span class="token operator">&amp;</span> ALLOC_TRYLOCK<span class="token punctuation">)</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token operator">!</span><span class="token function">spin_trylock_irqsave</span><span class="token punctuation">(</span><span class="token operator">&amp;</span>zone<span class="token operator">-&gt;</span>lock<span class="token punctuation">,</span> flags<span class="token punctuation">)</span><span class="token punctuation">)</span>
+            <span class="token keyword">return</span> <span class="token number">0</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span> <span class="token keyword">else</span> <span class="token punctuation">{</span>
+        <span class="token function">spin_lock_irqsave</span><span class="token punctuation">(</span><span class="token operator">&amp;</span>zone<span class="token operator">-&gt;</span>lock<span class="token punctuation">,</span> flags<span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 在一次持锁期间连续尝试分配多个页块</span>
+    <span class="token keyword">for</span> <span class="token punctuation">(</span>i <span class="token operator">=</span> <span class="token number">0</span><span class="token punctuation">;</span> i <span class="token operator">&lt;</span> count<span class="token punctuation">;</span> <span class="token operator">++</span>i<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+        <span class="token comment">// 从伙伴系统获取一个指定Order的页块</span>
+        <span class="token keyword">struct</span> <span class="token class-name">page</span> <span class="token operator">*</span>page <span class="token operator">=</span> <span class="token function">__rmqueue</span><span class="token punctuation">(</span>
+            zone<span class="token punctuation">,</span> order<span class="token punctuation">,</span> migratetype<span class="token punctuation">,</span> alloc_flags<span class="token punctuation">,</span> <span class="token operator">&amp;</span>rmqm<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 无法继续获取页块时，提前结束批量分配</span>
+        <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">unlikely</span><span class="token punctuation">(</span>page <span class="token operator">==</span> <span class="token constant">NULL</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+            <span class="token keyword">break</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 将页块首页加入目标PCP链表尾部</span>
+        <span class="token function">list_add_tail</span><span class="token punctuation">(</span><span class="token operator">&amp;</span>page<span class="token operator">-&gt;</span>pcp_list<span class="token punctuation">,</span> list<span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 完成批量操作，释放Zone锁并恢复中断状态</span>
+    <span class="token function">spin_unlock_irqrestore</span><span class="token punctuation">(</span><span class="token operator">&amp;</span>zone<span class="token operator">-&gt;</span>lock<span class="token punctuation">,</span> flags<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 返回实际取得的页块数量</span>
+    <span class="token keyword">return</span> i<span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 根据PCP缓存容量、页面阶数及近期分配行为，
+ * 动态计算从伙伴系统批量补充的页块数量
+ *
+ * 参数：
+ * pcp    输入/输出，当前CPU的PCP缓存及动态控制状态
+ * zone   输入，页面所属Zone，用于判断内存水位状态
+ * order  输入，本次申请的页面阶数
+ *
+ * 返回值：
+ * 正整数，计划补充的Order阶页块数量
+ */</span>
+<span class="token keyword">static</span> <span class="token keyword">int</span> <span class="token function">nr_pcp_alloc</span><span class="token punctuation">(</span><span class="token keyword">struct</span> <span class="token class-name">per_cpu_pages</span> <span class="token operator">*</span>pcp<span class="token punctuation">,</span>
+                        <span class="token keyword">struct</span> <span class="token class-name">zone</span> <span class="token operator">*</span>zone<span class="token punctuation">,</span> <span class="token keyword">int</span> order<span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token keyword">int</span> high<span class="token punctuation">,</span> base_batch<span class="token punctuation">,</span> batch<span class="token punctuation">,</span> max_nr_alloc<span class="token punctuation">;</span>
+    <span class="token keyword">int</span> high_max<span class="token punctuation">,</span> high_min<span class="token punctuation">;</span>
+
+    <span class="token comment">// 读取基础批量大小</span>
+    base_batch <span class="token operator">=</span> <span class="token function">READ_ONCE</span><span class="token punctuation">(</span>pcp<span class="token operator">-&gt;</span>batch<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 读取PCP动态容量的上下限</span>
+    high_min <span class="token operator">=</span> <span class="token function">READ_ONCE</span><span class="token punctuation">(</span>pcp<span class="token operator">-&gt;</span>high_min<span class="token punctuation">)</span><span class="token punctuation">;</span>
+    high_max <span class="token operator">=</span> <span class="token function">READ_ONCE</span><span class="token punctuation">(</span>pcp<span class="token operator">-&gt;</span>high_max<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 将当前缓存上限限制在允许范围内</span>
+    high <span class="token operator">=</span> pcp<span class="token operator">-&gt;</span>high <span class="token operator">=</span> <span class="token function">clamp</span><span class="token punctuation">(</span>pcp<span class="token operator">-&gt;</span>high<span class="token punctuation">,</span> high_min<span class="token punctuation">,</span> high_max<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// PCP缓存阈值小于基础批量值时，取消批量预取，每次仅补充一个页块</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">unlikely</span><span class="token punctuation">(</span>high <span class="token operator">&lt;</span> base_batch<span class="token punctuation">)</span><span class="token punctuation">)</span>
+        <span class="token keyword">return</span> <span class="token number">1</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 高阶页块直接使用基础批量值base_batch</span>
+    <span class="token comment">// Order 0根据连续分配趋势扩大批量</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span>order<span class="token punctuation">)</span>
+        batch <span class="token operator">=</span> base_batch<span class="token punctuation">;</span>
+    <span class="token keyword">else</span>
+        batch <span class="token operator">=</span> base_batch <span class="token operator">&lt;&lt;</span> pcp<span class="token operator">-&gt;</span>alloc_factor<span class="token punctuation">;</span>
+
+    <span class="token comment">// 允许动态调整且Zone未低于HIGH水位时，适当提高PCP容量</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span>high_min <span class="token operator">!=</span> high_max <span class="token operator">&amp;&amp;</span> <span class="token operator">!</span><span class="token function">test_bit</span><span class="token punctuation">(</span>ZONE_BELOW_HIGH<span class="token punctuation">,</span> <span class="token operator">&amp;</span>zone<span class="token operator">-&gt;</span>flags<span class="token punctuation">)</span><span class="token punctuation">)</span>
+        high <span class="token operator">=</span> pcp<span class="token operator">-&gt;</span>high <span class="token operator">=</span> <span class="token function">min</span><span class="token punctuation">(</span>high <span class="token operator">+</span> batch<span class="token punctuation">,</span> high_max<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// Order 0使用额外的批量增长控制</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token operator">!</span>order<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token comment">// 计算当前缓存阈值下，扣除现有缓存及一份基础批量后的剩余空间</span>
+        max_nr_alloc <span class="token operator">=</span> <span class="token function">max</span><span class="token punctuation">(</span>high <span class="token operator">-</span> pcp<span class="token operator">-&gt;</span>count <span class="token operator">-</span> base_batch<span class="token punctuation">,</span>
+                           base_batch<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 如果当前批量数量没有超过限制，而且 alloc_factor 尚未达到最大值，就将它增加 1</span>
+        <span class="token comment">// 这样下一次补充时计算出的初始批量就会翻倍</span>
+        <span class="token keyword">if</span> <span class="token punctuation">(</span>batch <span class="token operator">&lt;=</span> max_nr_alloc <span class="token operator">&amp;&amp;</span>
+            pcp<span class="token operator">-&gt;</span>alloc_factor <span class="token operator">&lt;</span> CONFIG_PCP_BATCH_SCALE_MAX<span class="token punctuation">)</span>
+            pcp<span class="token operator">-&gt;</span>alloc_factor<span class="token operator">++</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 限制本次补充数量，避免一次预取过多页面</span>
+        batch <span class="token operator">=</span> <span class="token function">min</span><span class="token punctuation">(</span>batch<span class="token punctuation">,</span> max_nr_alloc<span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 高阶分配按Order换算页块数量，批量大于1时至少取2块</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span>batch <span class="token operator">&gt;</span> <span class="token number">1</span><span class="token punctuation">)</span>
+        batch <span class="token operator">=</span> <span class="token function">max</span><span class="token punctuation">(</span>batch <span class="token operator">&gt;&gt;</span> order<span class="token punctuation">,</span> <span class="token number">2</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 返回本次计划补充的Order阶页块数量</span>
+    <span class="token keyword">return</span> batch<span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p><strong>④<code>free_frozen_page_commit</code></strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>Linux 7.1.0</code>中<code>PCP</code>页面释放的核心函数，将页块插入<code>PCP</code>链表并更新<strong>缓存计数</strong>，按连续释放情况调整策略并<strong>按需回流</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> pcp-&gt;free_count用于统计近期释放的基础页面数量，分配页面时则减半，释放页面时按2^Order累加，并通过批量上限限制增长</div>
+<blockquote>
+<p><strong>连续释放高阶页块</strong>、<code>pcp-&gt;free_count</code><strong>达到阈值</strong>且<strong>满足缓存保留条件</strong>时，会将<code>free_high</code>置为<code>true</code>以触发更积极的<strong>高阶页面回流</strong></p>
+</blockquote>
+<blockquote>
+<p><code>nr_pcp_high</code>根据<code>PCP</code><strong>缓存容量</strong>、<code>Zone</code><strong>内存压力</strong>及<code>free_high</code>标志，动态调整<strong>缓存上限</strong>并确定本次<strong>有效回流阈值</strong></p>
+</blockquote>
+<blockquote>
+<p><code>nr_pcp_free</code>根据<code>pcp-&gt;free_count</code>、<code>pcp-&gt;batch</code>及<strong>有效回流阈值</strong>，动态计算本次<strong>向伙伴系统归还的基础页面数量</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 内核将PCP回流拆分为多个小批次，并且每次回流都会先释放PCP锁再重新获取，避免长时间获取Zone锁和PCP锁造成锁竞争</div>
+<blockquote>
+<p><code>free_pcppages_bulk</code>内部会获取<code>Zone</code>锁并在持锁期间进行<strong>页块释放</strong>和<strong>伙伴合并</strong>，如果一次处理大量页面会增加<strong>单次持锁时间</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 连续释放高阶页块会使大量连续空闲内存滞留于PCP，影响伙伴系统合并，因此内核通过free_high触发积极回流降低碎片化风险</div>
+<blockquote>
+<p><code>Order 0</code>页面<strong>分配频繁且缓存复用价值高</strong>，沿用<code>PCP</code><strong>常规批量回流</strong>处理即可，无需因连续释放而触发<strong>积极回流</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> 释放PCP锁会解除任务的CPU迁移限制，若重新获取锁后发现CPU已发生变化，内核将终止本次回流，避免继续操作错误的PCP缓存</div>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 将指定页块加入当前CPU的PCP缓存，
+ * 调整分配释放统计，并根据缓存状态按需批量回流
+ *
+ * 参数：
+ * zone         输入，待释放页面所属Zone
+ * pcp          输入/输出，当前已加锁的PCP缓存
+ * page         输入，待释放页块首页描述符
+ * migratetype  输入，PCP使用的页面迁移类型
+ * order        输入，待释放页块阶数
+ * fpi_flags    输入，内部释放控制标志
+ *
+ * 返回值：
+ * true         返回时仍持有PCP锁
+ * false        返回时已不再持有PCP锁
+ */</span>
+<span class="token keyword">static</span> bool <span class="token function">free_frozen_page_commit</span><span class="token punctuation">(</span><span class="token keyword">struct</span> <span class="token class-name">zone</span> <span class="token operator">*</span>zone<span class="token punctuation">,</span>
+                                    <span class="token keyword">struct</span> <span class="token class-name">per_cpu_pages</span> <span class="token operator">*</span>pcp<span class="token punctuation">,</span>
+                                    <span class="token keyword">struct</span> <span class="token class-name">page</span> <span class="token operator">*</span>page<span class="token punctuation">,</span> <span class="token keyword">int</span> migratetype<span class="token punctuation">,</span>
+                                    <span class="token keyword">unsigned</span> <span class="token keyword">int</span> order<span class="token punctuation">,</span> <span class="token class-name">fpi_t</span> fpi_flags<span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// PCP 缓存阈值与基础批量大小</span>
+    <span class="token keyword">int</span> high<span class="token punctuation">,</span> batch<span class="token punctuation">;</span>
+
+    <span class="token comment">// 计划回流数量与单次批量回流数量</span>
+    <span class="token keyword">int</span> to_free<span class="token punctuation">,</span> to_free_batched<span class="token punctuation">;</span>
+
+    <span class="token comment">// 目标 PCP 链表索引</span>
+    <span class="token keyword">int</span> pindex<span class="token punctuation">;</span>
+
+    <span class="token comment">// 记录当前 CPU，供重新获取 PCP 锁后检查</span>
+    <span class="token keyword">int</span> cpu <span class="token operator">=</span> <span class="token function">smp_processor_id</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 记录返回时是否仍持有PCP锁</span>
+    <span class="token keyword">int</span> ret <span class="token operator">=</span> true<span class="token punctuation">;</span>
+
+    <span class="token comment">// 标识是否需要积极回流普通高阶页块</span>
+    bool free_high <span class="token operator">=</span> false<span class="token punctuation">;</span>
+
+    <span class="token comment">// 释放发生时衰减连续分配调整系数</span>
+    pcp<span class="token operator">-&gt;</span>alloc_factor <span class="token operator">&gt;&gt;=</span> <span class="token number">1</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 按基础页面数量更新释放统计</span>
+    <span class="token function">__count_vm_events</span><span class="token punctuation">(</span>PGFREE<span class="token punctuation">,</span> <span class="token number">1</span> <span class="token operator">&lt;&lt;</span> order<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 根据 Order 和迁移类型定位目标 PCP 链表</span>
+    pindex <span class="token operator">=</span> <span class="token function">order_to_pindex</span><span class="token punctuation">(</span>migratetype<span class="token punctuation">,</span> order<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 将页块加入 PCP 链表头部</span>
+    <span class="token function">list_add</span><span class="token punctuation">(</span><span class="token operator">&amp;</span>page<span class="token operator">-&gt;</span>pcp_list<span class="token punctuation">,</span> <span class="token operator">&amp;</span>pcp<span class="token operator">-&gt;</span>lists<span class="token punctuation">[</span>pindex<span class="token punctuation">]</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 更新 PCP 缓存中的基础页面总数</span>
+    pcp<span class="token operator">-&gt;</span>count <span class="token operator">+=</span> <span class="token number">1</span> <span class="token operator">&lt;&lt;</span> order<span class="token punctuation">;</span>
+
+    <span class="token comment">// 获取 PCP 基础批量大小</span>
+    batch <span class="token operator">=</span> <span class="token function">READ_ONCE</span><span class="token punctuation">(</span>pcp<span class="token operator">-&gt;</span>batch<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 如果本次释放了普通高阶页块，则判断是否需要积极回流并设置 PCPF_PREV_FREE_HIGH_ORDER 标志</span>
+    <span class="token comment">// 反之清除 PCPF_PREV_FREE_HIGH_ORDER 标志，如果之前设置了的话</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span>order <span class="token operator">&amp;&amp;</span> order <span class="token operator">&lt;=</span> PAGE_ALLOC_COSTLY_ORDER<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+        <span class="token comment">// 综合累计释放量、上次释放类型和缓存策略决定是否积极回流</span>
+        free_high <span class="token operator">=</span> <span class="token punctuation">(</span>pcp<span class="token operator">-&gt;</span>free_count <span class="token operator">&gt;=</span> batch <span class="token operator">+</span> pcp<span class="token operator">-&gt;</span>high_min <span class="token operator">/</span> <span class="token number">2</span><span class="token punctuation">)</span> <span class="token operator">&amp;&amp;</span>
+                    <span class="token punctuation">(</span>pcp<span class="token operator">-&gt;</span>flags <span class="token operator">&amp;</span> PCPF_PREV_FREE_HIGH_ORDER<span class="token punctuation">)</span> <span class="token operator">&amp;&amp;</span>
+                    <span class="token punctuation">(</span><span class="token operator">!</span><span class="token punctuation">(</span>pcp<span class="token operator">-&gt;</span>flags <span class="token operator">&amp;</span> PCPF_FREE_HIGH_BATCH<span class="token punctuation">)</span> <span class="token operator">||</span>
+                     pcp<span class="token operator">-&gt;</span>count <span class="token operator">&gt;=</span> batch<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 标记本次释放的是普通高阶页块</span>
+        pcp<span class="token operator">-&gt;</span>flags <span class="token operator">|=</span> PCPF_PREV_FREE_HIGH_ORDER<span class="token punctuation">;</span>
+    <span class="token punctuation">}</span> <span class="token keyword">else</span> <span class="token keyword">if</span> <span class="token punctuation">(</span>pcp<span class="token operator">-&gt;</span>flags <span class="token operator">&amp;</span> PCPF_PREV_FREE_HIGH_ORDER<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+        <span class="token comment">// 非普通高阶页块释放时清除连续高阶释放标记</span>
+        pcp<span class="token operator">-&gt;</span>flags <span class="token operator">&amp;=</span> <span class="token operator">~</span>PCPF_PREV_FREE_HIGH_ORDER<span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 累计近期释放的基础页面数量，限制计数持续增长</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span>pcp<span class="token operator">-&gt;</span>free_count <span class="token operator">&lt;</span> <span class="token punctuation">(</span>batch <span class="token operator">&lt;&lt;</span> CONFIG_PCP_BATCH_SCALE_MAX<span class="token punctuation">)</span><span class="token punctuation">)</span>
+        pcp<span class="token operator">-&gt;</span>free_count <span class="token operator">+=</span> <span class="token number">1</span> <span class="token operator">&lt;&lt;</span> order<span class="token punctuation">;</span>
+
+    <span class="token comment">// TRYLOCK路径暂不触发批量回流，允许缓存短暂超过阈值</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">unlikely</span><span class="token punctuation">(</span>fpi_flags <span class="token operator">&amp;</span> FPI_TRYLOCK<span class="token punctuation">)</span><span class="token punctuation">)</span>
+        <span class="token keyword">return</span> true<span class="token punctuation">;</span>
+
+    <span class="token comment">// 根据 PCP 缓存状态及 Zone 内存压力计算有效缓存阈值</span>
+    high <span class="token operator">=</span> <span class="token function">nr_pcp_high</span><span class="token punctuation">(</span>pcp<span class="token punctuation">,</span> zone<span class="token punctuation">,</span> batch<span class="token punctuation">,</span> free_high<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 缓存未达到回流阈值，保留当前空闲页块</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span>pcp<span class="token operator">-&gt;</span>count <span class="token operator">&lt;</span> high<span class="token punctuation">)</span>
+        <span class="token keyword">return</span> true<span class="token punctuation">;</span>
+
+    <span class="token comment">// 根据连续释放行为计算计划回流数量</span>
+    to_free <span class="token operator">=</span> <span class="token function">nr_pcp_free</span><span class="token punctuation">(</span>pcp<span class="token punctuation">,</span> batch<span class="token punctuation">,</span> high<span class="token punctuation">,</span> free_high<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 分批将 PCP 空闲页面归还伙伴系统</span>
+    <span class="token keyword">while</span> <span class="token punctuation">(</span>to_free <span class="token operator">&gt;</span> <span class="token number">0</span> <span class="token operator">&amp;&amp;</span> pcp<span class="token operator">-&gt;</span>count <span class="token operator">&gt;</span> <span class="token number">0</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+        <span class="token comment">// 限制单次批量回流的目标数量</span>
+        to_free_batched <span class="token operator">=</span> <span class="token function">min</span><span class="token punctuation">(</span>to_free<span class="token punctuation">,</span> batch<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 将指定数量的PCP页面批量归还伙伴系统</span>
+        <span class="token function">free_pcppages_bulk</span><span class="token punctuation">(</span>zone<span class="token punctuation">,</span> to_free_batched<span class="token punctuation">,</span> pcp<span class="token punctuation">,</span> pindex<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 扣除本次计划回流的数量</span>
+        to_free <span class="token operator">-=</span> to_free_batched<span class="token punctuation">;</span>
+
+        <span class="token comment">// 计划完成或缓存为空时结束循环</span>
+        <span class="token keyword">if</span> <span class="token punctuation">(</span>to_free <span class="token operator">==</span> <span class="token number">0</span> <span class="token operator">||</span> pcp<span class="token operator">-&gt;</span>count <span class="token operator">==</span> <span class="token number">0</span><span class="token punctuation">)</span>
+            <span class="token keyword">break</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 释放PCP锁，避免长时间连续持锁</span>
+        <span class="token function">pcp_spin_unlock</span><span class="token punctuation">(</span>pcp<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 重新尝试获取当前CPU对应的PCP锁</span>
+        pcp <span class="token operator">=</span> <span class="token function">pcp_spin_trylock</span><span class="token punctuation">(</span>zone<span class="token operator">-&gt;</span>per_cpu_pageset<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 如果重新获取 PCP 锁失败，内核会提前终止本次批量回流并将 ret 置为false</span>
+        <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token operator">!</span>pcp<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+            ret <span class="token operator">=</span> false<span class="token punctuation">;</span>
+            <span class="token keyword">break</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+
+        <span class="token comment">// 因为释放 PCP 锁会解除任务的 CPU 迁移限制，所以在释放锁到重新获得锁的期间任务可能迁移到其他CPU</span>
+        <span class="token comment">// 任务迁移至其他CPU时，不再继续原PCP的回流操作</span>
+        <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">smp_processor_id</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">!=</span> cpu<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+            <span class="token function">pcp_spin_unlock</span><span class="token punctuation">(</span>pcp<span class="token punctuation">)</span><span class="token punctuation">;</span>
+            ret <span class="token operator">=</span> false<span class="token punctuation">;</span>
+            <span class="token keyword">break</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 如果 Zone 此前水位低于 HIGH 但是现在又重新满足 HIGH 水位要求则更新相关标志</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">test_bit</span><span class="token punctuation">(</span>ZONE_BELOW_HIGH<span class="token punctuation">,</span> <span class="token operator">&amp;</span>zone<span class="token operator">-&gt;</span>flags<span class="token punctuation">)</span> <span class="token operator">&amp;&amp;</span>
+        <span class="token function">zone_watermark_ok</span><span class="token punctuation">(</span>zone<span class="token punctuation">,</span> <span class="token number">0</span><span class="token punctuation">,</span> <span class="token function">high_wmark_pages</span><span class="token punctuation">(</span>zone<span class="token punctuation">)</span><span class="token punctuation">,</span>ZONE_MOVABLE<span class="token punctuation">,</span> <span class="token number">0</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+    <span class="token punctuation">{</span>
+
+        <span class="token comment">// 获取当前 Zone 所属内存节点结构体指针</span>
+        <span class="token keyword">struct</span> <span class="token class-name">pglist_data</span> <span class="token operator">*</span>pgdat <span class="token operator">=</span> zone<span class="token operator">-&gt;</span>zone_pgdat<span class="token punctuation">;</span>
+
+        <span class="token comment">// 清除 Zone 低于 HIGH 水位的状态标记</span>
+        <span class="token function">clear_bit</span><span class="token punctuation">(</span>ZONE_BELOW_HIGH<span class="token punctuation">,</span> <span class="token operator">&amp;</span>zone<span class="token operator">-&gt;</span>flags<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 如果所属内存节点的 kswapd 处于持续回收失败状态且还存在其他内存节点则清除相关失败状态</span>
+        <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">kswapd_test_hopeless</span><span class="token punctuation">(</span>pgdat<span class="token punctuation">)</span> <span class="token operator">&amp;&amp;</span>
+            <span class="token function">next_memory_node</span><span class="token punctuation">(</span>pgdat<span class="token operator">-&gt;</span>node_id<span class="token punctuation">)</span> <span class="token operator">&lt;</span> MAX_NUMNODES<span class="token punctuation">)</span>
+            <span class="token function">kswapd_clear_hopeless</span><span class="token punctuation">(</span>pgdat<span class="token punctuation">,</span> KSWAPD_CLEAR_HOPELESS_PCP<span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 返回当前PCP锁的持有状态</span>
+    <span class="token keyword">return</span> ret<span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p><strong>⑤<code>free_pcppages_bulk</code></strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>Linux 7.1.0</code>中<code>PCP</code>批量回流的核心函数，将物理页块从<code>PCP</code>链表摘除并将其在<code>Zone</code>锁保护下<strong>归还伙伴系统</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> free_pcppages_bulk从指定pindex开始循环扫描PCP空闲链表，跳过空链表，并连续归还页块，直到达到计划回流数量</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> free_pcppages_bulk通过list_last_entry优先从PCP链表尾部回流页块，尽量保留近期释放的页面，提高缓存局部性与复用效率</div>
+<blockquote>
+<p><code>PCP</code><strong>页面释放</strong>采用链表头插法，使近期释放的页块通常位于<strong>链表头部</strong>，较早缓存的页块则更可能位于<strong>链表尾部</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 由于PCP链表对应的迁移类型可能与PageBlock实际不符，内核在回流时需重新查询，以确保页块按正确迁移类型归还伙伴系统</div>
+<blockquote>
+<p>比如<code>MIGRATE_CMA</code>和<code>MIGRATE_HIGHATOMIC</code>页块可临时存入<code>PCP</code>的<code>MOVABLE</code>链表，但不改变所属<code>PageBlock</code>的<strong>实际迁移类型</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> free_pcppages_bulk的count以基础页面数量为单位，但实际回流以完整Order页块为单位，因此实际归还数量可能超过计划值</div>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 从 PCP 缓存中批量取出空闲页块，
+ * 并在一次 Zone 锁保护下将页块归还伙伴系统
+ *
+ * 参数：
+ * zone    输入，待归还页面所属 Zone
+ * count   输入，计划回流的基础页面数量
+ * pcp     输入/输出，当前已加锁的 PCP 缓存
+ * pindex  输入，优先开始回流的 PCP 链表索引
+ *
+ * 返回值：
+ * 无
+ */</span>
+<span class="token keyword">static</span> <span class="token keyword">void</span> <span class="token function">free_pcppages_bulk</span><span class="token punctuation">(</span><span class="token keyword">struct</span> <span class="token class-name">zone</span> <span class="token operator">*</span>zone<span class="token punctuation">,</span> <span class="token keyword">int</span> count<span class="token punctuation">,</span>
+                               <span class="token keyword">struct</span> <span class="token class-name">per_cpu_pages</span> <span class="token operator">*</span>pcp<span class="token punctuation">,</span>
+                               <span class="token keyword">int</span> pindex<span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 保存 Zone 锁操作所需的中断状态</span>
+    <span class="token keyword">unsigned</span> <span class="token keyword">long</span> flags<span class="token punctuation">;</span>
+
+    <span class="token comment">// 保存当前链表对应的页面阶数</span>
+    <span class="token keyword">unsigned</span> <span class="token keyword">int</span> order<span class="token punctuation">;</span>
+
+    <span class="token comment">// 保存从 PCP 链表取出的页块首页</span>
+    <span class="token keyword">struct</span> <span class="token class-name">page</span> <span class="token operator">*</span>page<span class="token punctuation">;</span>
+
+    <span class="token comment">// 限制计划回流数量不超过当前 PCP 缓存数量</span>
+    count <span class="token operator">=</span> <span class="token function">min</span><span class="token punctuation">(</span>pcp<span class="token operator">-&gt;</span>count<span class="token punctuation">,</span> count<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 将初始索引减1，使首次递增后优先访问指定链表</span>
+    pindex <span class="token operator">=</span> pindex <span class="token operator">-</span> <span class="token number">1</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 获取 Zone 锁并保存中断状态</span>
+    <span class="token function">spin_lock_irqsave</span><span class="token punctuation">(</span><span class="token operator">&amp;</span>zone<span class="token operator">-&gt;</span>lock<span class="token punctuation">,</span> flags<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 持续回流，直到计划数量得到满足</span>
+    <span class="token keyword">while</span> <span class="token punctuation">(</span>count <span class="token operator">&gt;</span> <span class="token number">0</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+        <span class="token comment">// 保存当前正在处理的 PCP 链表</span>
+        <span class="token keyword">struct</span> <span class="token class-name">list_head</span> <span class="token operator">*</span>list<span class="token punctuation">;</span>
+
+        <span class="token comment">// 保存当前 Order 页块包含的基础页面数量</span>
+        <span class="token keyword">int</span> nr_pages<span class="token punctuation">;</span>
+
+        <span class="token comment">// 从指定索引开始循环扫描 PCP 链表，跳过空链表，直到找到可归还的空闲页块</span>
+        <span class="token keyword">do</span> <span class="token punctuation">{</span>
+            <span class="token comment">// 索引递增，超出范围时回到第一个链表</span>
+            <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token operator">++</span>pindex <span class="token operator">&gt;</span> NR_PCP_LISTS <span class="token operator">-</span> <span class="token number">1</span><span class="token punctuation">)</span>
+                pindex <span class="token operator">=</span> <span class="token number">0</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// 获取当前索引对应的 PCP 链表</span>
+            list <span class="token operator">=</span> <span class="token operator">&amp;</span>pcp<span class="token operator">-&gt;</span>lists<span class="token punctuation">[</span>pindex<span class="token punctuation">]</span><span class="token punctuation">;</span>
+
+        <span class="token punctuation">}</span> <span class="token keyword">while</span> <span class="token punctuation">(</span><span class="token function">list_empty</span><span class="token punctuation">(</span>list<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 根据链表索引确定页面阶数</span>
+        order <span class="token operator">=</span> <span class="token function">pindex_to_order</span><span class="token punctuation">(</span>pindex<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 计算每个页块包含的基础页面数量</span>
+        nr_pages <span class="token operator">=</span> <span class="token number">1</span> <span class="token operator">&lt;&lt;</span> order<span class="token punctuation">;</span>
+
+        <span class="token comment">// 优先连续处理当前链表中的页块</span>
+        <span class="token keyword">do</span> <span class="token punctuation">{</span>
+            <span class="token comment">// 保存当前页块的物理页帧编号及迁移类型</span>
+            <span class="token keyword">unsigned</span> <span class="token keyword">long</span> pfn<span class="token punctuation">;</span>
+            <span class="token keyword">int</span> mt<span class="token punctuation">;</span>
+
+            <span class="token comment">// 获取当前 PCP 链表尾部的页块</span>
+            page <span class="token operator">=</span> <span class="token function">list_last_entry</span><span class="token punctuation">(</span>list<span class="token punctuation">,</span> <span class="token keyword">struct</span> <span class="token class-name">page</span><span class="token punctuation">,</span> pcp_list<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// 获取页块首页的物理页帧编号</span>
+            pfn <span class="token operator">=</span> <span class="token function">page_to_pfn</span><span class="token punctuation">(</span>page<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// 重新查询页块所属 PageBlock 的实际迁移类型</span>
+            mt <span class="token operator">=</span> <span class="token function">get_pfnblock_migratetype</span><span class="token punctuation">(</span>page<span class="token punctuation">,</span> pfn<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// 将页块从 PCP 链表中移除</span>
+            <span class="token function">list_del</span><span class="token punctuation">(</span><span class="token operator">&amp;</span>page<span class="token operator">-&gt;</span>pcp_list<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// 扣除本次归还的基础页面数量</span>
+            count <span class="token operator">-=</span> nr_pages<span class="token punctuation">;</span>
+
+            <span class="token comment">// 更新 PCP 当前缓存的基础页面总数</span>
+            pcp<span class="token operator">-&gt;</span>count <span class="token operator">-=</span> nr_pages<span class="token punctuation">;</span>
+
+            <span class="token comment">// 将页块归还伙伴系统，并尝试伙伴合并</span>
+            <span class="token function">__free_one_page</span><span class="token punctuation">(</span>page<span class="token punctuation">,</span> pfn<span class="token punctuation">,</span> zone<span class="token punctuation">,</span> order<span class="token punctuation">,</span> mt<span class="token punctuation">,</span> FPI_NONE<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// 记录 PCP 页面回流跟踪事件</span>
+            <span class="token function">trace_mm_page_pcpu_drain</span><span class="token punctuation">(</span>page<span class="token punctuation">,</span> order<span class="token punctuation">,</span> mt<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token punctuation">}</span> <span class="token keyword">while</span> <span class="token punctuation">(</span>count <span class="token operator">&gt;</span> <span class="token number">0</span> <span class="token operator">&amp;&amp;</span> <span class="token operator">!</span><span class="token function">list_empty</span><span class="token punctuation">(</span>list<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 完成批量回流，释放 Zone 锁并恢复中断状态</span>
+    <span class="token function">spin_unlock_irqrestore</span><span class="token punctuation">(</span><span class="token operator">&amp;</span>zone<span class="token operator">-&gt;</span>lock<span class="token punctuation">,</span> flags<span class="token punctuation">)</span><span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+
+
+                
+            </div>
+            <hr/>
+
+            
+
+    <div class="reprint" id="reprint-statement">
+        
+            <div class="reprint__author">
+                <span class="reprint-meta" style="font-weight: bold;">
+                    <i class="fas fa-user">
+                        文章作者:
+                    </i>
+                </span>
+                <span class="reprint-info">
+                    <a href="/about" rel="external nofollow noreferrer">Paopaozi</a>
+                </span>
+            </div>
+            <div class="reprint__type">
+                <span class="reprint-meta" style="font-weight: bold;">
+                    <i class="fas fa-link">
+                        文章链接:
+                    </i>
+                </span>
+                <span class="reprint-info">
+                    <a href="https://paopaoziye.github.io/2026/12/03/linux-nei-cun-guan-li-ba/">https://paopaoziye.github.io/2026/12/03/linux-nei-cun-guan-li-ba/</a>
+                </span>
+            </div>
+            <div class="reprint__notice">
+                <span class="reprint-meta" style="font-weight: bold;">
+                    <i class="fas fa-copyright">
+                        版权声明:
+                    </i>
+                </span>
+                <span class="reprint-info">
+                    本博客所有文章除特別声明外，均采用
+                    <a href="https://creativecommons.org/licenses/by/4.0/deed.zh" rel="external nofollow noopener noreferrer" target="_blank">CC BY 4.0</a>
+                    许可协议。转载请注明来源
+                    <a href="/about" target="_blank" rel="noopener noreferrer">Paopaozi</a>
+                    !
+                </span>
+            </div>
+        
+    </div>
+
+    <script async defer>
+      document.addEventListener("copy", function (e) {
+        let toastHTML = '<span>复制成功，请遵循本文的转载规则</span><button class="btn-flat toast-action" onclick="navToReprintStatement()" style="font-size: smaller">查看</a>';
+        M.toast({html: toastHTML})
+      });
+
+      function navToReprintStatement() {
+        $("html, body").animate({scrollTop: $("#reprint-statement").offset().top - 80}, 800);
+      }
+    </script>
+
+
+
+            <div class="tag_share" style="display: block;">
+                <div class="post-meta__tag-list" style="display: inline-block;">
+                    
+                        <div class="article-tag">
+                            
+                                <a href="/tags/Linux-Kernel-7-1-0/">
+                                    <span class="chip bg-color">Linux Kernel 7.1.0</span>
+                                </a>
+                            
+                        </div>
+                    
+                </div>
+                <div class="post_share" style="zoom: 80%; width: fit-content; display: inline-block; float: right; margin: -0.15rem 0;">
+                    <link rel="stylesheet" type="text/css" href="/libs/share/css/share.min.css">
+<div id="article-share">
+
+    
+    <div class="social-share" data-sites="twitter,facebook,google,qq,qzone,wechat,weibo,douban,linkedin" data-wechat-qrcode-helper="<p>微信扫一扫即可分享！</p>"></div>
+    <script src="/libs/share/js/social-share.min.js"></script>
+    
+
+    
+
+</div>
+
+                </div>
+            </div>
+            
+        </div>
+    </div>
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+<article id="prenext-posts" class="prev-next articles">
+    <div class="row article-row">
+        
+        <div class="article col s12 m6" data-aos="fade-up">
+            <div class="article-badge left-badge text-color">
+                <i class="fas fa-chevron-left"></i>&nbsp;上一篇</div>
+            <div class="card">
+                <a href="/2026/12/03/linux-nei-cun-guan-li-jiu/">
+                    <div class="card-image">
+                        
+                        <img src="/medias/featureimages/1.webp" class="responsive-img" alt="Linux内存管理（九）" loading="lazy" decoding="async">
+                        
+                        <span class="card-title">Linux内存管理（九）</span>
+                    </div>
+                </a>
+                <div class="card-content article-content">
+                    <div class="summary block-with-text">
+                        
+                            伙伴系统的分配与释放
+                        
+                    </div>
+                    <div class="publish-info">
+                        <span class="publish-date">
+                            <i class="far fa-clock fa-fw icon-date"></i>2026-12-03
+                        </span>
+                        <span class="publish-author">
+                            
+                            <i class="fas fa-bookmark fa-fw icon-category"></i>
+                            
+                            <a href="/categories/Linux/" class="post-category">
+                                    Linux
+                                </a>
+                            
+                            
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="card-action article-tags">
+                    
+                    <a href="/tags/Linux-Kernel-7-1-0/">
+                        <span class="chip bg-color">Linux Kernel 7.1.0</span>
+                    </a>
+                    
+                </div>
+                
+            </div>
+        </div>
+        
+        
+        <div class="article col s12 m6" data-aos="fade-up">
+            <div class="article-badge right-badge text-color">
+                下一篇&nbsp;<i class="fas fa-chevron-right"></i>
+            </div>
+            <div class="card">
+                <a href="/2026/12/01/linux-zhong-duan-guan-li-yi/">
+                    <div class="card-image">
+                        
+                        <img src="/medias/featureimages/23.webp" class="responsive-img" alt="Linux中断管理（一）" loading="lazy" decoding="async">
+                        
+                        <span class="card-title">Linux中断管理（一）</span>
+                    </div>
+                </a>
+                <div class="card-content article-content">
+                    <div class="summary block-with-text">
+                        
+                            基础知识
+                        
+                    </div>
+                    <div class="publish-info">
+                            <span class="publish-date">
+                                <i class="far fa-clock fa-fw icon-date"></i>2026-12-01
+                            </span>
+                        <span class="publish-author">
+                            
+                            <i class="fas fa-bookmark fa-fw icon-category"></i>
+                            
+                            <a href="/categories/Linux/" class="post-category">
+                                    Linux
+                                </a>
+                            
+                            
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="card-action article-tags">
+                    
+                    <a href="/tags/Linux-Kernel-7-1-0/">
+                        <span class="chip bg-color">Linux Kernel 7.1.0</span>
+                    </a>
+                    
+                </div>
+                
+            </div>
+        </div>
+        
+    </div>
+</article>
+
+</div>
+
+
+
+<!-- 代码块功能依赖 -->
+<script type="text/javascript" src="/libs/codeBlock/codeBlockFuction.js"></script>
+
+<!-- 代码语言 -->
+
+<script type="text/javascript" src="/libs/codeBlock/codeLang.js"></script>
+
+
+<!-- 代码块复制 -->
+
+<script type="text/javascript" src="/libs/codeBlock/codeCopy.js"></script>
+
+
+<!-- 代码块收缩 -->
+
+<script type="text/javascript" src="/libs/codeBlock/codeShrink.js"></script>
+
+
+    </div>
+    <div id="toc-aside" class="expanded col l3 hide-on-med-and-down">
+        <div class="toc-widget card" style="background-color: white;">
+            <div class="toc-title"><i class="far fa-list-alt"></i>&nbsp;&nbsp;目录</div>
+            <div id="toc-content"></div>
+        </div>
+    </div>
+</div>
+
+<!-- TOC 悬浮按钮. -->
+
+<div id="floating-toc-btn" class="hide-on-med-and-down">
+    <a class="btn-floating btn-large bg-color" href="#toc-content" aria-label="显示或隐藏目录" aria-controls="toc-content" aria-expanded="true">
+        <i class="fas fa-list-ul" aria-hidden="true"></i>
+    </a>
+</div>
+
+
+<script src="/libs/tocbot/tocbot.min.js"></script>
+<script>
+    $(function () {
+        tocbot.init({
+            tocSelector: '#toc-content',
+            contentSelector: '#articleContent',
+            headingsOffset: -($(window).height() * 0.4 - 45),
+            collapseDepth: Number('0'),
+            headingSelector: 'h2, h3, h4'
+        });
+
+        // modify the toc link href to support Chinese.
+        let i = 0;
+        let tocHeading = 'toc-heading-';
+        $('#toc-content a').each(function () {
+            $(this).attr('href', '#' + tocHeading + (++i));
+        });
+
+        // modify the heading title id to support Chinese.
+        i = 0;
+        $('#articleContent').children('h2, h3, h4').each(function () {
+            $(this).attr('id', tocHeading + (++i));
+        });
+
+        // Set scroll toc fixed.
+        let tocHeight = parseInt($(window).height() * 0.4 - 64);
+        let $tocWidget = $('.toc-widget');
+        $(window).scroll(function () {
+            let scroll = $(window).scrollTop();
+            /* add post toc fixed. */
+            if (scroll > tocHeight) {
+                $tocWidget.addClass('toc-fixed');
+            } else {
+                $tocWidget.removeClass('toc-fixed');
+            }
+        });
+
+        
+        /* 修复文章卡片 div 的宽度. */
+        let fixPostCardWidth = function (srcId, targetId) {
+            let srcDiv = $('#' + srcId);
+            if (srcDiv.length === 0) {
+                return;
+            }
+
+            let w = srcDiv.width();
+            if (w >= 450) {
+                w = w + 21;
+            } else if (w >= 350 && w < 450) {
+                w = w + 18;
+            } else if (w >= 300 && w < 350) {
+                w = w + 16;
+            } else {
+                w = w + 14;
+            }
+            $('#' + targetId).width(w);
+        };
+
+        // 切换TOC目录展开收缩的相关操作.
+        const expandedClass = 'expanded';
+        let $tocAside = $('#toc-aside');
+        let $mainContent = $('#main-content');
+        $('#floating-toc-btn .btn-floating').click(function (event) {
+            event.preventDefault();
+            let expanded = $tocAside.hasClass(expandedClass);
+            if (expanded) {
+                $tocAside.removeClass(expandedClass).hide();
+                $mainContent.removeClass('l9');
+            } else {
+                $tocAside.addClass(expandedClass).show();
+                $mainContent.addClass('l9');
+            }
+            $(this).attr('aria-expanded', String(!expanded));
+            fixPostCardWidth('artDetail', 'prenext-posts');
+        });
+        
+    });
+</script>
+
+    
+
+</main>
+
+
+
+
+    <footer class="page-footer bg-color">
+    
+    <div class="container row center-align" style="margin-bottom: 15px !important;">
+        <div class="col s12 m8 l8 copy-right">
+            Copyright&nbsp;&copy;
+            
+                <span id="year">2023-2026</span>
+            
+            <a href="/about" target="_blank" rel="noopener noreferrer">Paopaozi</a>
+            |&nbsp;Powered by&nbsp;<a href="https://hexo.io/" target="_blank" rel="noopener noreferrer">Hexo</a>
+            |&nbsp;Theme&nbsp;<a href="https://github.com/blinkfox/hexo-theme-matery" target="_blank" rel="noopener noreferrer">Matery</a>
+            <br>
+            
+            
+            
+            
+            
+            
+            <span id="busuanzi_container_site_pv">
+                |&nbsp;<i class="far fa-eye"></i>&nbsp;总访问量:&nbsp;<span id="busuanzi_value_site_pv"
+                    class="white-color"></span>&nbsp;次
+            </span>
+            
+            
+            <span id="busuanzi_container_site_uv">
+                |&nbsp;<i class="fas fa-users"></i>&nbsp;总访问人数:&nbsp;<span id="busuanzi_value_site_uv"
+                    class="white-color"></span>&nbsp;人
+            </span>
+            
+            <br>
+            
+            <span id="sitetime">载入运行时间...</span>
+            <script>
+                function siteTime() {
+                    var seconds = 1000;
+                    var minutes = seconds * 60;
+                    var hours = minutes * 60;
+                    var days = hours * 24;
+                    var years = days * 365;
+                    var today = new Date();
+                    var startYear = "2023";
+                    var startMonth = "2";
+                    var startDate = "22";
+                    var startHour = "0";
+                    var startMinute = "0";
+                    var startSecond = "0";
+                    var todayYear = today.getFullYear();
+                    var start = new Date(
+                        Number(startYear), Number(startMonth) - 1, Number(startDate),
+                        Number(startHour), Number(startMinute), Number(startSecond)
+                    );
+                    var diff = Date.now() - start.getTime();
+                    var diffYears = todayYear - start.getFullYear();
+                    var anniversary = new Date(start);
+                    anniversary.setFullYear(start.getFullYear() + diffYears);
+                    if (anniversary.getTime() > Date.now()) {
+                        diffYears--;
+                        anniversary.setFullYear(start.getFullYear() + diffYears);
+                    }
+                    diff = Date.now() - anniversary.getTime();
+                    var diffDays = Math.floor(diff / days);
+                    var diffHours = Math.floor((diff - diffDays * days) / hours);
+                    var diffMinutes = Math.floor((diff - diffDays * days - diffHours * hours) / minutes);
+                    var diffSeconds = Math.floor((diff - diffDays * days - diffHours * hours -
+                        diffMinutes * minutes) / seconds);
+                    if (startYear == todayYear) {
+                        document.getElementById("year").innerHTML = todayYear;
+                        document.getElementById("sitetime").innerHTML = "本站已安全运行 " + diffDays + " 天 " + diffHours +
+                            " 小时 " + diffMinutes + " 分钟 " + diffSeconds + " 秒";
+                    } else {
+                        document.getElementById("year").innerHTML = startYear + " - " + todayYear;
+                        document.getElementById("sitetime").innerHTML = "本站已安全运行 " + diffYears + " 年 " + diffDays +
+                            " 天 " + diffHours + " 小时 " + diffMinutes + " 分钟 " + diffSeconds + " 秒";
+                    }
+                }
+                siteTime();
+                setInterval(siteTime, 1000);
+            </script>
+            
+            <br>
+            
+        </div>
+        <div class="col s12 m4 l4 social-link social-statis">
+    <a href="https://github.com/paopaoziye" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="访问我的GitHub" data-position="top" data-delay="50">
+        <i class="fab fa-github"></i>
+    </a>
+
+
+
+    <a href="mailto:1781206070@qq.com" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="邮件联系我" data-position="top" data-delay="50">
+        <i class="fas fa-envelope-open"></i>
+    </a>
+
+
+
+
+
+
+
+    <a href="tencent://AddContact/?fromId=50&fromSubId=1&subcmd=all&uin=1781206070" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="QQ联系我: 1781206070" data-position="top" data-delay="50">
+        <i class="fab fa-qq"></i>
+    </a>
+
+
+
+
+
+
+
+    <a href="/atom.xml" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="RSS 订阅" data-position="top" data-delay="50">
+        <i class="fas fa-rss"></i>
+    </a>
+
+</div>
+    </div>
+</footer>
+
+<div class="progress-bar"></div>
+
+
+    <!-- 搜索遮罩框 -->
+<div id="searchModal" class="modal">
+    <div class="modal-content">
+        <div class="search-header">
+            <span class="title"><i class="fas fa-search" aria-hidden="true"></i>&nbsp;&nbsp;搜索</span>
+            <input type="search" id="searchInput" name="s" placeholder="请输入搜索的关键字"
+                   aria-label="搜索" class="search-input">
+        </div>
+        <div id="searchResult"></div>
+    </div>
+</div>
+
+<script type="text/javascript" src="/js/search.js"></script>
+<script type="text/javascript">
+$(function () {
+    searchFunc('/search.xml', 'searchInput', 'searchResult');
+});
+</script>
+
+    <!-- 回到顶部按钮 -->
+<div id="backTop" class="top-scroll">
+    <a class="btn-floating btn-large waves-effect waves-light" href="#!" aria-label="返回顶部">
+        <i class="fas fa-arrow-up" aria-hidden="true"></i>
+    </a>
+</div>
+
+
+    <script src="/libs/materialize/materialize.min.js"></script>
+    <script src="/libs/masonry/masonry.pkgd.min.js"></script>
+    <script src="/libs/aos/aos.js"></script>
+    <script src="/libs/scrollprogress/scrollProgress.min.js"></script>
+    <script src="/libs/lightGallery/js/lightgallery-all.min.js"></script>
+    <script src="/js/effects.js"></script>
+    <script src="/js/matery.js"></script>
+
+    <!-- Baidu Analytics -->
+
+    <!-- Baidu Push -->
+
+<script>
+    (function () {
+        var bp = document.createElement('script');
+        bp.src = 'https://zz.bdstatic.com/linksubmit/push.js';
+        var s = document.getElementsByTagName("script")[0];
+        s.parentNode.insertBefore(bp, s);
+    })();
+</script>
+
+    
+    <script async src="/libs/others/busuanzi.pure.mini.js"></script>
+    
+
+    
+
+    
+
+	
+    
+    <script>
+        window.MateryEffects.init({
+            effects: [
+                {
+                    name: 'clicklove',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/others/clicklove.js",
+                    options: { maxHearts: 32 }
+                },
+                {
+                    name: 'canvasNest',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/background/canvas-nest.js",
+                    options: {
+                        color: "0,0,255",
+                        opacity: 0.7,
+                        zIndex: -1,
+                        count: 99,
+                        fps: 30
+                    }
+                },
+                {
+                    name: 'ribbon',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/background/ribbon.min.js",
+                    options: {
+                        size: 150,
+                        alpha: 0.6,
+                        zIndex: -1,
+                        clickChange: true
+                    }
+                },
+                {
+                    name: 'ribbonDynamic',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/background/ribbon-dynamic.js",
+                    options: { fps: 30 }
+                },
+                {
+                    name: 'cursor',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/js/cursor.js",
+                    options: { maxParticles: 80 }
+                }
+            ],
+            typed: window.materyTypedConfig || null,
+            live2d: {"enabled":true,"src":"/live2dw/lib/L2Dwidget.min.js?094cbace49a39548bed64abff5988b05","options":{"pluginRootPath":"live2dw/","pluginJsPath":"lib/","pluginModelPath":"assets/","tagMode":true,"debug":false,"model":{"jsonPath":"/live2dw/assets/shizuku.model.json"},"display":{"position":"left","width":145,"height":315},"mobile":{"show":false,"scale":0.5},"react":{"opacityDefault":0.7,"opacityOnHover":0.8},"log":false}}
+        });
+    </script>
+
+    
+    <script src="/libs/instantpage/instantpage.js" type="module"></script>
+    
+
+        <style>
+            [bg-lazy] {
+                background-image: none !important;
+                background-color: #eee !important;
+            }
+        </style>
+        <script>
+            window.imageLazyLoadSetting = {
+                isSPA: false,
+                preloadRatio: 1,
+                processImages: null,
+            };
+        </script><script>window.addEventListener("load",function(){var t=/\.(gif|jpg|jpeg|tiff|png)$/i,r=/^data:image\/[a-z]+;base64,/;Array.prototype.slice.call(document.querySelectorAll("img[data-original]")).forEach(function(a){var e=a.parentNode;"A"===e.tagName&&(e.href.match(t)||e.href.match(r))&&(e.href=a.dataset.original)})});</script><script>!function(r){r.imageLazyLoadSetting.processImages=t;var e=r.imageLazyLoadSetting.isSPA,n=r.imageLazyLoadSetting.preloadRatio||1,c=a();function a(){var t=Array.prototype.slice.call(document.querySelectorAll("img[data-original]")),e=Array.prototype.slice.call(document.querySelectorAll("[bg-lazy]"));return t.concat(e)}function t(){e&&(c=a());for(var t,o=0;o<c.length;o++)0<=(t=(t=c[o]).getBoundingClientRect()).bottom&&0<=t.left&&t.top<=(r.innerHeight*n||document.documentElement.clientHeight*n)&&function(){var t,e,n,a,i=c[o];e=function(){c=c.filter(function(t){return i!==t}),r.imageLazyLoadSetting.onImageLoaded&&r.imageLazyLoadSetting.onImageLoaded(i)},(t=i).hasAttribute("bg-lazy")?(t.removeAttribute("bg-lazy"),e&&e()):(n=new Image,a=t.getAttribute("data-original"),n.onload=function(){t.src=a,t.removeAttribute("data-original"),e&&e()},t.src!==a&&(n.src=a))}()}function i(){clearTimeout(t.tId),t.tId=setTimeout(t,500)}t(),document.addEventListener("scroll",i),r.addEventListener("resize",i),r.addEventListener("orientationchange",i)}(this);</script></body>
+
+</html>

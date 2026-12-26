@@ -1,0 +1,2123 @@
+<!DOCTYPE HTML>
+<html lang="zh-CN">
+
+
+
+<head>
+    <meta charset="utf-8">
+    <meta name="keywords" content="FreeRTOS源码阅读（五）, Zfk&#39;s Study Notes">
+    <meta name="description" content="FreeRTOS调度器实现">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="canonical" href="https://paopaoziye.github.io/2026/09/25/freertos-yuan-ma-yue-du-wu/">
+    <link rel="alternate" type="application/atom+xml" title="Zfk&#39;s Study Notes Atom Feed" href="/atom.xml">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="FreeRTOS源码阅读（五） | Zfk&#39;s Study Notes">
+    <meta property="og:description" content="FreeRTOS调度器实现">
+    <meta property="og:url" content="https://paopaoziye.github.io/2026/09/25/freertos-yuan-ma-yue-du-wu/">
+    <meta property="og:site_name" content="Zfk&#39;s Study Notes">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="FreeRTOS源码阅读（五） | Zfk&#39;s Study Notes">
+    <meta name="twitter:description" content="FreeRTOS调度器实现">
+    <meta name="twitter:url" content="https://paopaoziye.github.io/2026/09/25/freertos-yuan-ma-yue-du-wu/">
+    <meta name="renderer" content="webkit|ie-stand|ie-comp">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <!-- Global site tag (gtag.js) - Google Analytics -->
+
+
+    <title>FreeRTOS源码阅读（五） | Zfk&#39;s Study Notes</title>
+    <link rel="icon" type="image/png" href="/favicon.png">
+
+    <link rel="stylesheet" type="text/css" href="/libs/awesome/css/all.css">
+    <link rel="stylesheet" type="text/css" href="/libs/materialize/materialize.min.css">
+    <link rel="stylesheet" type="text/css" href="/libs/aos/aos.css">
+    <link rel="stylesheet" type="text/css" href="/libs/animate/animate.min.css">
+    <link rel="stylesheet" type="text/css" href="/libs/lightGallery/css/lightgallery.min.css">
+    <link rel="stylesheet" type="text/css" href="/css/matery.css">
+    <link rel="stylesheet" type="text/css" href="/css/my.css">
+
+    <script src="/libs/jquery/jquery.min.js"></script>
+
+    <style type="text/css">
+        .uk-alert {
+            margin-bottom: 5px;
+            padding: 5px;
+            background: #ebf7fd;
+            color: #2d7091;
+            border: 0px solid #ffffff;
+            border-radius: 4px;
+            text-shadow: 0 1px 0 #ffffff;
+        }
+        .uk-alert-success {
+            background: rgba(120, 199, 9, 0.1);
+            color: rgba(120, 199, 9);
+            border-left: 6px solid rgba(120, 199, 9);
+            font-weight: 600;
+        }
+        .uk-alert-warning {
+            background: #FFF8E9;
+            color: #FFB91F;
+            border-left: 6px solid #FFB91F;
+            font-weight: 600;
+        }
+        .uk-alert-danger {
+            background: #FFE6E6;
+            color: #FF7979;
+            border-left: 6px solid#FF7979;
+            font-weight: 600;
+        }
+        .uk-alert-list {
+            background: #ECF7FE;
+            color: #3CACF4;
+            border-left: 6px solid#3CACF4;
+            font-weight: 600;
+        }
+ </style>
+<meta name="generator" content="Hexo 5.4.2">
+<style>.github-emoji { position: relative; display: inline-block; width: 1.2em; min-height: 1.2em; overflow: hidden; vertical-align: top; color: transparent; }  .github-emoji > span { position: relative; z-index: 10; }  .github-emoji img, .github-emoji .fancybox { margin: 0 !important; padding: 0 !important; border: none !important; outline: none !important; text-decoration: none !important; user-select: none !important; cursor: auto !important; }  .github-emoji img { height: 1.2em !important; width: 1.2em !important; position: absolute !important; left: 50% !important; top: 50% !important; transform: translate(-50%, -50%) !important; user-select: none !important; cursor: auto !important; } .github-emoji-fallback { color: inherit; } .github-emoji-fallback img { opacity: 0 !important; }</style>
+</head>
+
+
+
+<body>
+    <header class="navbar-fixed">
+    <nav id="headNav" class="bg-color nav-transparent">
+        <div id="navContainer" class="nav-wrapper container">
+            <div class="brand-logo">
+                <a href="/" class="waves-effect waves-light">
+                    
+                    <img src="/medias/my_logo.png" class="logo-img" alt="LOGO">
+                    
+                    <span class="logo-span">Zfk&#39;s Study Notes</span>
+                </a>
+            </div>
+            
+
+<a href="#" data-target="mobile-nav" class="sidenav-trigger button-collapse" aria-label="打开导航菜单"><i class="fas fa-bars" aria-hidden="true"></i></a>
+<ul class="right nav-menu">
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/" class="waves-effect waves-light">
+      
+      <i class="fas fa-home" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>首页</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/tags" class="waves-effect waves-light">
+      
+      <i class="fas fa-tags" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>标签</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/categories" class="waves-effect waves-light">
+      
+      <i class="fas fa-bookmark" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>分类</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/archives" class="waves-effect waves-light">
+      
+      <i class="fas fa-archive" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>归档</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/about" class="waves-effect waves-light">
+      
+      <i class="fas fa-user-circle" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>关于</span>
+    </a>
+    
+  </li>
+  
+  <li>
+    <a href="#searchModal" class="modal-trigger waves-effect waves-light" aria-label="搜索">
+      <i id="searchIcon" class="fas fa-search" aria-hidden="true" style="zoom: 0.85;"></i>
+    </a>
+  </li>
+</ul>
+
+
+<div id="mobile-nav" class="side-nav sidenav">
+
+    <div class="mobile-head bg-color">
+        
+        <img src="/medias/my_logo.png" class="logo-img circle responsive-img" alt="Zfk&#39;s Study Notes">
+        
+        <div class="logo-name">Zfk&#39;s Study Notes</div>
+        <div class="logo-desc">
+            
+            嵌入式系统、通信协议、RTOS 与软件开发学习笔记
+            
+        </div>
+    </div>
+
+    
+
+    <ul class="menu-list mobile-menu-list">
+        
+        <li class="m-nav-item">
+	  
+		<a href="/" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-home"></i>
+			
+			首页
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/tags" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-tags"></i>
+			
+			标签
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/categories" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-bookmark"></i>
+			
+			分类
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/archives" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-archive"></i>
+			
+			归档
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/about" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-user-circle"></i>
+			
+			关于
+		</a>
+          
+        </li>
+        
+        
+    </ul>
+</div>
+
+
+        </div>
+
+        
+    </nav>
+
+</header>
+
+    
+
+
+
+<div class="bg-cover pd-header post-cover" style="background-image: url('/medias/featureimages/38.webp')">
+    <div class="container" style="right: 0px;left: 0px;">
+        <div class="row">
+            <div class="col s12 m12 l12">
+                <div class="brand">
+                    <h1 class="description center-align post-title">FreeRTOS源码阅读（五）</h1>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+<main class="post-container content">
+
+    
+    <link rel="stylesheet" href="/libs/tocbot/tocbot.css">
+<style>
+    #articleContent h1::before,
+    #articleContent h2::before,
+    #articleContent h3::before,
+    #articleContent h4::before,
+    #articleContent h5::before,
+    #articleContent h6::before {
+        display: block;
+        content: " ";
+        height: 100px;
+        margin-top: -100px;
+        visibility: hidden;
+    }
+
+    #articleContent :focus-visible {
+        outline: 2px solid #42b983;
+        outline-offset: 3px;
+    }
+
+    #articleContent :focus-visible {
+        outline: 2px solid #42b983;
+        outline-offset: 3px;
+    }
+
+    .toc-fixed {
+        position: fixed;
+        top: 64px;
+    }
+
+    .toc-widget {
+        width: 345px;
+        padding-left: 20px;
+    }
+
+    .toc-widget .toc-title {
+        padding: 35px 0 15px 17px;
+        font-size: 1.5rem;
+        font-weight: bold;
+        line-height: 1.5rem;
+    }
+
+    .toc-widget ol {
+        padding: 0;
+        list-style: none;
+    }
+
+    #toc-content {
+        padding-bottom: 30px;
+        overflow: auto;
+    }
+
+    #toc-content ol {
+        padding-left: 10px;
+    }
+
+    #toc-content ol li {
+        padding-left: 10px;
+    }
+
+    #toc-content .toc-link:hover {
+        color: #42b983;
+        font-weight: 700;
+        text-decoration: underline;
+    }
+
+    #toc-content .toc-link::before {
+        background-color: transparent;
+        max-height: 25px;
+
+        position: absolute;
+        right: 23.5vw;
+        display: block;
+    }
+
+    #toc-content .is-active-link {
+        color: #42b983;
+    }
+
+    #floating-toc-btn {
+        position: fixed;
+        right: 15px;
+        bottom: 76px;
+        padding-top: 15px;
+        margin-bottom: 0;
+        z-index: 998;
+    }
+
+    #floating-toc-btn .btn-floating {
+        width: 48px;
+        height: 48px;
+    }
+
+    #floating-toc-btn .btn-floating i {
+        line-height: 48px;
+        font-size: 1.4rem;
+    }
+</style>
+<div class="row">
+    <div id="main-content" class="col s12 m12 l9">
+        <!-- 文章内容详情 -->
+<div id="artDetail">
+    <div class="card">
+        <div class="card-content article-info">
+            <div class="row tag-cate">
+                <div class="col s7">
+                    
+                    <div class="article-tag">
+                        
+                            <a href="/tags/FreeRTOS/">
+                                <span class="chip bg-color">FreeRTOS</span>
+                            </a>
+                        
+                    </div>
+                    
+                </div>
+                <div class="col s5 right-align">
+                    
+                    <div class="post-cate">
+                        <i class="fas fa-bookmark fa-fw icon-category"></i>
+                        
+                            <a href="/categories/RTOS/" class="post-category">
+                                RTOS
+                            </a>
+                        
+                    </div>
+                    
+                </div>
+            </div>
+
+            <div class="post-info">
+                
+                <div class="post-date info-break-policy">
+                    <i class="far fa-calendar-minus fa-fw"></i>发布日期:&nbsp;&nbsp;
+                    2026-09-25
+                </div>
+                
+
+                
+
+                
+
+                
+
+                
+            </div>
+        </div>
+        <hr class="clearfix">
+
+        
+        <!-- 是否加载使用自带的 prismjs. -->
+        <link rel="stylesheet" href="/libs/prism/prism.css">
+        
+
+        
+
+        <div class="card-content article-card-content">
+            <div id="articleContent">
+                <h1 id="RTOS"><a href="#RTOS" class="headerlink" title="RTOS"></a>RTOS</h1><h2 id="FreeRTOS"><a href="#FreeRTOS" class="headerlink" title="FreeRTOS"></a>FreeRTOS</h2><h3 id="FreeRTOS源码阅读（五）"><a href="#FreeRTOS源码阅读（五）" class="headerlink" title="FreeRTOS源码阅读（五）"></a>FreeRTOS源码阅读（五）</h3><h4 id="调度器实现"><a href="#调度器实现" class="headerlink" title="调度器实现"></a>调度器实现</h4><p><strong>①引言</strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>FreeRTOS</code>调度器通过维护<strong>当前任务</strong>、<strong>任务列表</strong>、<strong>系统时钟</strong>以及<strong>调度状态</strong>等全局信息，决定哪个任务获得<code>CPU</code>运行</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> FreeRTOS提供vTaskSuspendAll和xTaskResumeAll用于挂起和恢复任务调度，本质上是内核软件层面的约定，如下所示</div>
+<blockquote>
+<p><code>vTaskSuspendAll</code>仅递增<code>uxSchedulerSuspended</code>，相关<code>API</code>若检测到<code>uxSchedulerSuspended</code>不为<code>0</code>则会处理<strong>另一套逻辑</strong></p>
+</blockquote>
+<blockquote>
+<p><code>xTaskResumeAll</code>递减<code>uxSchedulerSuspended</code>并在其为<code>0</code>时正式<strong>恢复调度</strong>并统一处理<strong>调度暂停期间</strong>累计的调度事件</p>
+</blockquote>
+<blockquote>
+<p>具体为将<code>xPendingReadyList</code>中的任务<strong>迁回就绪列表</strong>、补处理<code>xPendedTicks</code>，并根据<code>xYieldPendings</code>决定是否<strong>重新调度</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> vTaskSuspendAll用于提供一种不长时间屏蔽中断的调度级互斥机制，在保证内核任务状态一致性的同时维持中断响应能力</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 调度器挂起期间中断仍可正常响应，因此ISR产生的任务唤醒和系统Tick不会丢失，而是暂存后在恢复调度时统一处理</div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> vTaskSuspendAll并不能代替临界区，若共享数据还可能被ISR并发访问，仍需要使用taskENTER_CRITICAL等中断保护机制</div>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c">portDONT_DISCARD PRIVILEGED_DATA TCB_t <span class="token operator">*</span> <span class="token keyword">volatile</span> pxCurrentTCB <span class="token operator">=</span> <span class="token constant">NULL</span><span class="token punctuation">;</span>                               <span class="token comment">// 单核调度器当前正在运行或启动前选定的任务</span>
+PRIVILEGED_DATA STATIC <span class="token keyword">volatile</span> UBaseType_t uxCurrentNumberOfTasks <span class="token operator">=</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token number">0U</span><span class="token punctuation">;</span>             <span class="token comment">// 内核当前登记的任务总数</span>
+PRIVILEGED_DATA STATIC <span class="token keyword">volatile</span> TickType_t xTickCount <span class="token operator">=</span> <span class="token punctuation">(</span> TickType_t <span class="token punctuation">)</span> configINITIAL_TICK_COUNT<span class="token punctuation">;</span>     <span class="token comment">// 系统 tick 计数，按无符号类型自然回绕</span>
+PRIVILEGED_DATA STATIC <span class="token keyword">volatile</span> UBaseType_t uxTopReadyPriority <span class="token operator">=</span> tskIDLE_PRIORITY<span class="token punctuation">;</span>                   <span class="token comment">// 当前非空就绪链表中的最高优先级提示</span>
+PRIVILEGED_DATA STATIC <span class="token keyword">volatile</span> BaseType_t xSchedulerRunning <span class="token operator">=</span> pdFALSE<span class="token punctuation">;</span>                              <span class="token comment">// 标记调度器是否已经启动</span>
+PRIVILEGED_DATA STATIC <span class="token keyword">volatile</span> TickType_t xPendedTicks <span class="token operator">=</span> <span class="token punctuation">(</span> TickType_t <span class="token punctuation">)</span> <span class="token number">0U</span><span class="token punctuation">;</span>                         <span class="token comment">// 调度器挂起期间累积、待恢复处理的 tick 数</span>
+PRIVILEGED_DATA STATIC <span class="token keyword">volatile</span> BaseType_t xYieldPendings<span class="token punctuation">[</span> configNUMBER_OF_CORES <span class="token punctuation">]</span> <span class="token operator">=</span> <span class="token punctuation">{</span> pdFALSE <span class="token punctuation">}</span><span class="token punctuation">;</span>    <span class="token comment">// 每个核心尚待处理的任务切换请求</span>
+PRIVILEGED_DATA STATIC <span class="token keyword">volatile</span> BaseType_t xNumOfOverflows <span class="token operator">=</span> <span class="token punctuation">(</span> BaseType_t <span class="token punctuation">)</span> <span class="token number">0</span><span class="token punctuation">;</span>                       <span class="token comment">// tick 计数回绕次数，用于扩展时间关系判断</span>
+PRIVILEGED_DATA STATIC UBaseType_t uxTaskNumber <span class="token operator">=</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token number">0U</span><span class="token punctuation">;</span>                                <span class="token comment">// 任务创建和删除事件序号，供调试器及跟踪设施感知变化</span>
+PRIVILEGED_DATA STATIC <span class="token keyword">volatile</span> TickType_t xNextTaskUnblockTime <span class="token operator">=</span> <span class="token punctuation">(</span> TickType_t <span class="token punctuation">)</span> <span class="token number">0U</span><span class="token punctuation">;</span>                 <span class="token comment">// 当前延时链表中最早的解除阻塞时刻</span>
+PRIVILEGED_DATA STATIC TaskHandle_t xIdleTaskHandles<span class="token punctuation">[</span> configNUMBER_OF_CORES <span class="token punctuation">]</span><span class="token punctuation">;</span>                       <span class="token comment">// 每个核心对应的空闲任务句柄</span>
+STATIC <span class="token keyword">const</span> <span class="token keyword">volatile</span> UBaseType_t uxTopUsedPriority <span class="token operator">=</span> configMAX_PRIORITIES <span class="token operator">-</span> <span class="token number">1U</span><span class="token punctuation">;</span>                     <span class="token comment">// 向 OpenOCD 暴露需要扫描的最高优先级链表下标</span>
+PRIVILEGED_DATA STATIC <span class="token keyword">volatile</span> UBaseType_t uxSchedulerSuspended <span class="token operator">=</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token number">0U</span><span class="token punctuation">;</span>               <span class="token comment">// 调度器挂起嵌套计数，更新需同时受任务锁和 ISR 锁保护</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 递增可嵌套的调度器暂停计数；SMP 下按规定锁序同步任务、ISR 与跨核调度状态
+ *
+ * 参数：
+ * 无
+ *
+ * 返回值：
+ * 无返回值
+ */</span>
+<span class="token keyword">void</span> <span class="token function">vTaskSuspendAll</span><span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 单核可直接增加挂起计数，多核需按任务锁和 ISR 锁顺序同步各核心</span>
+    <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configNUMBER_OF_CORES <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 单核使用非零嵌套计数表示调度暂停，每次调用增加一层</span>
+        uxSchedulerSuspended <span class="token operator">=</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token punctuation">(</span> uxSchedulerSuspended <span class="token operator">+</span> <span class="token number">1U</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+    <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">else</span></span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">/* 如果是多核先屏蔽相关中断并按固定顺序获取任务锁和 ISR 锁，处理必要的运行状态变更后递增 uxSchedulerSuspended，最后恢复原中断状态，此处略 */</span>
+    <span class="token punctuation">}</span>
+    <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 撤销一层调度器暂停，并在最外层恢复时迁移待就绪任务、补记挂起 Tick 与执行必要调度
+ *
+ * 参数：
+ * 无
+ *
+ * 返回值：
+ * pdTRUE   恢复过程中已触发或确认需要抢占式让出
+ * pdFALSE  未发生上述让出
+ */</span>
+BaseType_t <span class="token function">xTaskResumeAll</span><span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 指向本轮从待就绪链表取出的任务，非空也用于判断是否需重算唤醒时刻</span>
+    TCB_t <span class="token operator">*</span> pxTCB <span class="token operator">=</span> <span class="token constant">NULL</span><span class="token punctuation">;</span>
+    <span class="token comment">// 记录恢复调度器时是否已处理抢占式让出</span>
+    BaseType_t xAlreadyYielded <span class="token operator">=</span> pdFALSE<span class="token punctuation">;</span>
+
+    <span class="token comment">// 多核构建只在调度器已运行时执行暂停计数和跨核心锁的恢复</span>
+    <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configNUMBER_OF_CORES <span class="token operator">&gt;</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+        <span class="token comment">// SMP 仅在调度器运行期间执行锁配对和暂停计数结算</span>
+        <span class="token keyword">if</span><span class="token punctuation">(</span> xSchedulerRunning <span class="token operator">!=</span> pdFALSE <span class="token punctuation">)</span>
+    <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 临界区保护暂停计数、待就绪链表和挂起 Tick 的统一结算</span>
+        <span class="token function">taskENTER_CRITICAL</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 保存执行恢复流程的当前核心编号</span>
+            <span class="token keyword">const</span> BaseType_t xCoreID <span class="token operator">=</span> <span class="token punctuation">(</span> BaseType_t <span class="token punctuation">)</span> <span class="token function">portGET_CORE_ID</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// 恢复调用必须与至少一层暂停调用配对</span>
+            <span class="token function">configASSERT</span><span class="token punctuation">(</span> uxSchedulerSuspended <span class="token operator">!=</span> <span class="token number">0U</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// 撤销本次对应的一层调度暂停</span>
+            uxSchedulerSuspended <span class="token operator">=</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token punctuation">(</span> uxSchedulerSuspended <span class="token operator">-</span> <span class="token number">1U</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// 释放暂停期间保持的任务锁，允许其他核心继续处理调度状态，单核不用处理</span>
+            <span class="token function">portRELEASE_TASK_LOCK</span><span class="token punctuation">(</span> xCoreID <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// 仅最外层恢复才可以迁移链表和补处理 Tick</span>
+            <span class="token keyword">if</span><span class="token punctuation">(</span> uxSchedulerSuspended <span class="token operator">==</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token number">0U</span> <span class="token punctuation">)</span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 系统中存在任务时才执行恢复工作</span>
+                <span class="token keyword">if</span><span class="token punctuation">(</span> uxCurrentNumberOfTasks <span class="token operator">&gt;</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token number">0U</span> <span class="token punctuation">)</span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// 逐个把 xPendingReadyList 暂存的待就绪任务迁移回状态就绪链表</span>
+                    <span class="token keyword">while</span><span class="token punctuation">(</span> <span class="token function">listLIST_IS_EMPTY</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span>xPendingReadyList <span class="token punctuation">)</span> <span class="token operator">==</span> pdFALSE <span class="token punctuation">)</span>
+                    <span class="token punctuation">{</span>
+                        <span class="token comment">// 从待就绪链表队首取得目标 TCB</span>
+                        pxTCB <span class="token operator">=</span> <span class="token function">listGET_OWNER_OF_HEAD_ENTRY</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> <span class="token operator">&amp;</span>xPendingReadyList <span class="token punctuation">)</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+                        <span class="token comment">// 解除事件节点在待就绪链表中的归属</span>
+                        <span class="token function">listREMOVE_ITEM</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>xEventListItem <span class="token punctuation">)</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+                        <span class="token comment">// 内存屏障保证事件链表移除先于状态链表与就绪链表更新</span>
+                        <span class="token function">portMEMORY_BARRIER</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+                        <span class="token comment">// 从原状态链表摘除任务，避免一个状态节点同时属于两个链表</span>
+                        <span class="token function">listREMOVE_ITEM</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>xStateListItem <span class="token punctuation">)</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+                        <span class="token comment">// 将解除等待后的任务按优先级插入就绪链表</span>
+                        <span class="token function">prvAddTaskToReadyList</span><span class="token punctuation">(</span> pxTCB <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+                        <span class="token comment">// 单核在待就绪任务优先级超过当前任务时记录让出请求，多核已在唤醒时选择核心</span>
+                        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configNUMBER_OF_CORES <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+                        <span class="token punctuation">{</span>
+                            <span class="token comment">// 单核下新就绪任务优先级更高时挂起让出请求</span>
+                            <span class="token keyword">if</span><span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>uxPriority <span class="token operator">&gt;</span> pxCurrentTCB<span class="token operator">-&gt;</span>uxPriority <span class="token punctuation">)</span>
+                            <span class="token punctuation">{</span>
+                                xYieldPendings<span class="token punctuation">[</span> xCoreID <span class="token punctuation">]</span> <span class="token operator">=</span> pdTRUE<span class="token punctuation">;</span>
+                            <span class="token punctuation">}</span>
+                            <span class="token keyword">else</span>
+                            <span class="token punctuation">{</span>
+                            <span class="token punctuation">}</span>
+                        <span class="token punctuation">}</span>
+                        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">else</span></span>
+                        <span class="token punctuation">{</span>
+                            <span class="token comment">// SMP 在任务进入待就绪链表时已选择让出核心，此处无需重复请求</span>
+                        <span class="token punctuation">}</span>
+                        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+                    <span class="token punctuation">}</span>
+
+                    <span class="token comment">// 至少迁移过一个任务时，原缓存的最近唤醒时刻可能已经失效</span>
+                    <span class="token keyword">if</span><span class="token punctuation">(</span> pxTCB <span class="token operator">!=</span> <span class="token constant">NULL</span> <span class="token punctuation">)</span>
+                    <span class="token punctuation">{</span>
+                        <span class="token comment">// 待就绪任务已迁移，重新计算延时链表最近唤醒时刻</span>
+                        <span class="token function">prvResetNextTaskUnblockTime</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+                    <span class="token punctuation">}</span>
+
+                    <span class="token punctuation">{</span>
+                        <span class="token comment">// 对 volatile 挂起 Tick 取本地快照，逐个执行正常 Tick 语义</span>
+                        TickType_t xPendedCounts <span class="token operator">=</span> xPendedTicks<span class="token punctuation">;</span>
+
+                        <span class="token comment">// 暂停期间积累了 Tick 时逐次推进调度时间和唤醒超时任务</span>
+                        <span class="token keyword">if</span><span class="token punctuation">(</span> xPendedCounts <span class="token operator">&gt;</span> <span class="token punctuation">(</span> TickType_t <span class="token punctuation">)</span> <span class="token number">0U</span> <span class="token punctuation">)</span>
+                        <span class="token punctuation">{</span>
+                            <span class="token keyword">do</span>
+                            <span class="token punctuation">{</span>
+                                <span class="token comment">// 每个挂起 Tick 都复用 xTaskIncrementTick 的完整处理路径</span>
+                                <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token function">xTaskIncrementTick</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">!=</span> pdFALSE <span class="token punctuation">)</span>
+                                <span class="token punctuation">{</span>
+                                    <span class="token comment">// Tick 处理要求调度时挂起本核心让出，由恢复尾部统一兑现</span>
+                                    xYieldPendings<span class="token punctuation">[</span> xCoreID <span class="token punctuation">]</span> <span class="token operator">=</span> pdTRUE<span class="token punctuation">;</span>
+                                <span class="token punctuation">}</span>
+                                <span class="token keyword">else</span>
+                                <span class="token punctuation">{</span>
+
+                                <span class="token punctuation">}</span>
+
+                                <span class="token comment">// 消耗一个本地挂起 Tick，直到快照归零</span>
+                                <span class="token operator">--</span>xPendedCounts<span class="token punctuation">;</span>
+                            <span class="token punctuation">}</span> <span class="token keyword">while</span><span class="token punctuation">(</span> xPendedCounts <span class="token operator">&gt;</span> <span class="token punctuation">(</span> TickType_t <span class="token punctuation">)</span> <span class="token number">0U</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+                            <span class="token comment">// 全部补处理完成后清零共享挂起 Tick 计数</span>
+                            xPendedTicks <span class="token operator">=</span> <span class="token number">0</span><span class="token punctuation">;</span>
+                        <span class="token punctuation">}</span>
+                        <span class="token keyword">else</span>
+                        <span class="token punctuation">{</span>
+                        <span class="token punctuation">}</span>
+                    <span class="token punctuation">}</span>
+
+                    <span class="token comment">// 当前核心存在待让出请求时，按编译配置记录并执行抢占</span>
+                    <span class="token keyword">if</span><span class="token punctuation">(</span> xYieldPendings<span class="token punctuation">[</span> xCoreID <span class="token punctuation">]</span> <span class="token operator">!=</span> pdFALSE <span class="token punctuation">)</span>
+                    <span class="token punctuation">{</span>
+                        <span class="token comment">// 抢占功能开启时才把待让出标志兑现为调度请求</span>
+                        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configUSE_PREEMPTION <span class="token operator">!=</span> <span class="token number">0</span> <span class="token punctuation">)</span></span></span>
+                        <span class="token punctuation">{</span>
+                            xAlreadyYielded <span class="token operator">=</span> pdTRUE<span class="token punctuation">;</span>
+                        <span class="token punctuation">}</span>
+                        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+
+                        <span class="token comment">// 单核在退出恢复流程前直接触发本核让出，多核通过已保存的核心请求处理</span>
+                        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configNUMBER_OF_CORES <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+                        <span class="token punctuation">{</span>
+                            <span class="token function">taskYIELD_TASK_CORE_IF_USING_PREEMPTION</span><span class="token punctuation">(</span> pxCurrentTCB <span class="token punctuation">)</span><span class="token punctuation">;</span>
+                        <span class="token punctuation">}</span>
+                        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+                    <span class="token punctuation">}</span>
+                    <span class="token keyword">else</span>
+                    <span class="token punctuation">{</span>
+                    <span class="token punctuation">}</span>
+                <span class="token punctuation">}</span>
+            <span class="token punctuation">}</span>
+            <span class="token keyword">else</span>
+            <span class="token punctuation">{</span>
+            <span class="token punctuation">}</span>
+        <span class="token punctuation">}</span>
+        <span class="token comment">// 退出临界区，结束本层恢复操作</span>
+        <span class="token function">taskEXIT_CRITICAL</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 返回调用者是否还需自行触发让出</span>
+    <span class="token keyword">return</span> xAlreadyYielded<span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p><strong>②启动调度</strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>FreeRTOS</code>提供<code>vTaskStartScheduler</code>启动调度器，主要负责<strong>创建空闲任务</strong>、<strong>初始化调度状态</strong>并<strong>启动第一个任务</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 空闲任务是调度器启动时自动创建的最低优先级系统任务，当没有其他就绪任务可运行时占用CPU，并负责部分后台维护工作</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 空闲任务主要负责回收已删除任务的资源、执行空闲钩子，并在启用Tickless Idle时评估空闲时长并协调系统进入低功耗状态</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 在启动第一个任务前需要暂时关闭中断，防止Tick中断提前触发调度，保证调度器从初始化状态安全切换到任务运行状态</div>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 创建内核必需任务并初始化调度状态、运行时统计与端口层 Tick，随后把执行权交给端口调度器
+ *
+ * 参数：
+ * 无
+ *
+ * 返回值：
+ * 无返回值
+ */</span>
+<span class="token keyword">void</span> <span class="token function">vTaskStartScheduler</span><span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 保存空闲任务和可选定时器任务的创建结果</span>
+    BaseType_t xReturn<span class="token punctuation">;</span>
+
+    <span class="token comment">/* 启用多核以及亲和性时，需要检查 UBaseType_t 位宽是否足以表示所有 CPU 核心，此处略 */</span>
+
+    <span class="token comment">// 先创建每核必需的空闲任务，失败时不再继续启动</span>
+    xReturn <span class="token operator">=</span> <span class="token function">prvCreateIdleTasks</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">/* 如果启用了软件定时器，还需要创建软件定时器守护任务，此处略 */</span>
+
+    <span class="token comment">// 所有内核必需任务就绪后才初始化并进入端口调度器</span>
+    <span class="token keyword">if</span><span class="token punctuation">(</span> xReturn <span class="token operator">==</span> pdPASS <span class="token punctuation">)</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">/* 如果配置了 FREERTOS_TASKS_C_ADDITIONS_INIT 宏，执行用户提供的初始化钩子函数，此处略 */</span>
+
+        <span class="token comment">// 禁止 Tick 在端口调度器完成首任务上下文恢复前到达</span>
+        <span class="token function">portDISABLE_INTERRUPTS</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">/* 如果启用了 C 运行库 TLS ，切换到对应环境，使得任务拥有独立的线程局部存储 */</span>
+
+        <span class="token comment">// 初始没有已知的更早阻塞唤醒时刻</span>
+        xNextTaskUnblockTime <span class="token operator">=</span> portMAX_DELAY<span class="token punctuation">;</span>
+
+        <span class="token comment">// 标记调度器已进入运行态，并恢复配置的初始 tick 值</span>
+        xSchedulerRunning <span class="token operator">=</span> pdTRUE<span class="token punctuation">;</span>
+        xTickCount <span class="token operator">=</span> <span class="token punctuation">(</span> TickType_t <span class="token punctuation">)</span> configINITIAL_TICK_COUNT<span class="token punctuation">;</span>
+
+        <span class="token comment">// 配置运行时间统计所需的端口计时基准</span>
+        <span class="token function">portCONFIGURE_TIMER_FOR_RUN_TIME_STATS</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 由端口层建立 Tick 中断并恢复首任务上下文，正常端口通常不返回</span>
+        <span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token punctuation">)</span> <span class="token function">xPortStartScheduler</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+    <span class="token keyword">else</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 创建必需任务失败时以断言暴露内存不足启动失败</span>
+        <span class="token function">configASSERT</span><span class="token punctuation">(</span> xReturn <span class="token operator">!=</span> errCOULD_NOT_ALLOCATE_REQUIRED_MEMORY <span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 保留空闲任务句柄符号引用，兼容关闭查询接口的构建</span>
+    <span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token punctuation">)</span> xIdleTaskHandles<span class="token punctuation">;</span>
+
+    <span class="token comment">// 保留最高使用优先级符号，供 OpenOCD 线程调试读取</span>
+    <span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token punctuation">)</span> uxTopUsedPriority<span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 为每个处理器核心创建内核空闲任务，配置静态或动态存储，并在 SMP 启动前建立每核当前任务与亲和关系
+ *
+ * 参数：
+ * 无
+ *
+ * 返回值：
+ * pdPASS  所有核心的空闲任务均创建成功
+ * pdFAIL  至少一个空闲任务创建失败
+ */</span>
+STATIC BaseType_t <span class="token function">prvCreateIdleTasks</span><span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 保存逐核创建空闲任务的总体结果</span>
+    BaseType_t xReturn <span class="token operator">=</span> pdPASS<span class="token punctuation">;</span>
+    <span class="token comment">// 标识当前正在创建空闲任务的核心</span>
+    BaseType_t xCoreID<span class="token punctuation">;</span>
+    <span class="token comment">// 保存基础空闲任务名以及 SMP 核心编号后缀</span>
+    <span class="token keyword">char</span> cIdleName<span class="token punctuation">[</span> configMAX_TASK_NAME_LEN <span class="token punctuation">]</span> <span class="token operator">=</span> <span class="token punctuation">{</span> <span class="token number">0</span> <span class="token punctuation">}</span><span class="token punctuation">;</span>
+    <span class="token comment">// 根据核心编号选择主动或被动空闲任务入口</span>
+    TaskFunction_t pxIdleTaskFunction <span class="token operator">=</span> <span class="token constant">NULL</span><span class="token punctuation">;</span>
+    <span class="token comment">// 记录基础任务名的有效字符末端</span>
+    UBaseType_t xIdleTaskNameIndex<span class="token punctuation">;</span>
+
+    <span class="token comment">// 在预留核心后缀和终止符的范围内复制配置的空闲任务名</span>
+    <span class="token keyword">for</span><span class="token punctuation">(</span> xIdleTaskNameIndex <span class="token operator">=</span> <span class="token number">0U</span><span class="token punctuation">;</span> xIdleTaskNameIndex <span class="token operator">&lt;</span> <span class="token punctuation">(</span> configMAX_TASK_NAME_LEN <span class="token operator">-</span> taskRESERVED_TASK_NAME_LENGTH <span class="token punctuation">)</span><span class="token punctuation">;</span> xIdleTaskNameIndex<span class="token operator">++</span> <span class="token punctuation">)</span>
+    <span class="token punctuation">{</span>
+
+        <span class="token comment">// 逐字符复制配置名称，目标数组边界由循环上限约束</span>
+        cIdleName<span class="token punctuation">[</span> xIdleTaskNameIndex <span class="token punctuation">]</span> <span class="token operator">=</span> configIDLE_TASK_NAME<span class="token punctuation">[</span> xIdleTaskNameIndex <span class="token punctuation">]</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 遇到源字符串终止符后停止复制</span>
+        <span class="token keyword">if</span><span class="token punctuation">(</span> cIdleName<span class="token punctuation">[</span> xIdleTaskNameIndex <span class="token punctuation">]</span> <span class="token operator">==</span> <span class="token punctuation">(</span> <span class="token keyword">char</span> <span class="token punctuation">)</span> <span class="token number">0x00</span> <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token keyword">break</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+        <span class="token keyword">else</span>
+        <span class="token punctuation">{</span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 即使配置名称达到复制上限，也显式补上字符串终止符</span>
+    cIdleName<span class="token punctuation">[</span> xIdleTaskNameIndex <span class="token punctuation">]</span> <span class="token operator">=</span> <span class="token char">'\0'</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 每个核心都需要一个最低优先级空闲任务作为无其他任务可运行时的后备</span>
+    <span class="token keyword">for</span><span class="token punctuation">(</span> xCoreID <span class="token operator">=</span> <span class="token punctuation">(</span> BaseType_t <span class="token punctuation">)</span> <span class="token number">0</span><span class="token punctuation">;</span> xCoreID <span class="token operator">&lt;</span> <span class="token punctuation">(</span> BaseType_t <span class="token punctuation">)</span> configNUMBER_OF_CORES<span class="token punctuation">;</span> xCoreID<span class="token operator">++</span> <span class="token punctuation">)</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 单核只有主动空闲入口，多核按核心编号区分主动与被动空闲入口</span>
+        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configNUMBER_OF_CORES <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 单核仅创建承担资源回收和低功耗协调的主动空闲任务</span>
+            pxIdleTaskFunction <span class="token operator">=</span> <span class="token operator">&amp;</span>prvIdleTask<span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">else</span> </span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// SMP 核心 0 使用主动空闲入口，其余核心使用被动空闲入口</span>
+            <span class="token keyword">if</span><span class="token punctuation">(</span> xCoreID <span class="token operator">==</span> <span class="token number">0</span> <span class="token punctuation">)</span>
+            <span class="token punctuation">{</span>
+                pxIdleTaskFunction <span class="token operator">=</span> <span class="token operator">&amp;</span>prvIdleTask<span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+            <span class="token keyword">else</span>
+            <span class="token punctuation">{</span>
+                pxIdleTaskFunction <span class="token operator">=</span> <span class="token operator">&amp;</span>prvPassiveIdleTask<span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+        <span class="token punctuation">}</span>
+        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+
+        <span class="token comment">/* 如果启用了多核，还需要给每个核心的空闲任务名称追加核心编号以区分各个核心的任务，此处略 */</span>
+
+        <span class="token comment">// configSUPPORT_STATIC_ALLOCATION 为 1 时通过内存回调取得静态 TCB 和栈</span>
+        <span class="token comment">// 该回调可由应用提供，也可在配置允许时由内核提供默认实现</span>
+        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configSUPPORT_STATIC_ALLOCATION <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 接收内存回调返回的空闲任务 TCB 存储区</span>
+            StaticTask_t <span class="token operator">*</span> pxIdleTaskTCBBuffer <span class="token operator">=</span> <span class="token constant">NULL</span><span class="token punctuation">;</span>
+            <span class="token comment">// 接收内存回调返回的空闲任务栈存储区</span>
+            StackType_t <span class="token operator">*</span> pxIdleTaskStackBuffer <span class="token operator">=</span> <span class="token constant">NULL</span><span class="token punctuation">;</span>
+            <span class="token comment">// 接收内存回调返回的空闲任务栈深度</span>
+            configSTACK_DEPTH_TYPE uxIdleTaskStackSize<span class="token punctuation">;</span>
+
+            <span class="token comment">// 单核使用主动空闲任务内存回调，多核按核心类型选择对应回调</span>
+            <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configNUMBER_OF_CORES <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 单核取得主动空闲任务的静态 TCB、栈和栈深度</span>
+                <span class="token function">vApplicationGetIdleTaskMemory</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span>pxIdleTaskTCBBuffer<span class="token punctuation">,</span> <span class="token operator">&amp;</span>pxIdleTaskStackBuffer<span class="token punctuation">,</span> <span class="token operator">&amp;</span>uxIdleTaskStackSize <span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+            <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">else</span></span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 当前是否正在创建核心 0 的空闲任务</span>
+                <span class="token keyword">if</span><span class="token punctuation">(</span> xCoreID <span class="token operator">==</span> <span class="token number">0</span> <span class="token punctuation">)</span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// SMP 核心 0 仍使用主动空闲任务静态内存回调</span>
+                    <span class="token function">vApplicationGetIdleTaskMemory</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span>pxIdleTaskTCBBuffer<span class="token punctuation">,</span> <span class="token operator">&amp;</span>pxIdleTaskStackBuffer<span class="token punctuation">,</span> <span class="token operator">&amp;</span>uxIdleTaskStackSize <span class="token punctuation">)</span><span class="token punctuation">;</span>
+                <span class="token punctuation">}</span>
+                <span class="token keyword">else</span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// 其余核心按从零开始的被动核心索引取得各自静态内存</span>
+                    <span class="token function">vApplicationGetPassiveIdleTaskMemory</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span>pxIdleTaskTCBBuffer<span class="token punctuation">,</span> <span class="token operator">&amp;</span>pxIdleTaskStackBuffer<span class="token punctuation">,</span> <span class="token operator">&amp;</span>uxIdleTaskStackSize<span class="token punctuation">,</span> <span class="token punctuation">(</span> BaseType_t <span class="token punctuation">)</span> <span class="token punctuation">(</span> xCoreID <span class="token operator">-</span> <span class="token number">1</span> <span class="token punctuation">)</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+                <span class="token punctuation">}</span>
+            <span class="token punctuation">}</span>
+            <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+            <span class="token comment">// 用静态内存创建当前核心的空闲任务并保存句柄</span>
+            xIdleTaskHandles<span class="token punctuation">[</span> xCoreID <span class="token punctuation">]</span> <span class="token operator">=</span> <span class="token function">xTaskCreateStatic</span><span class="token punctuation">(</span> pxIdleTaskFunction<span class="token punctuation">,</span>
+                                                             cIdleName<span class="token punctuation">,</span>
+                                                             uxIdleTaskStackSize<span class="token punctuation">,</span>
+                                                             <span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token operator">*</span> <span class="token punctuation">)</span> <span class="token constant">NULL</span><span class="token punctuation">,</span>
+                                                             portPRIVILEGE_BIT<span class="token punctuation">,</span>
+                                                             pxIdleTaskStackBuffer<span class="token punctuation">,</span>
+                                                             pxIdleTaskTCBBuffer <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// 静态创建通过返回的任务句柄判断成功或失败</span>
+            <span class="token keyword">if</span><span class="token punctuation">(</span> xIdleTaskHandles<span class="token punctuation">[</span> xCoreID <span class="token punctuation">]</span> <span class="token operator">!=</span> <span class="token constant">NULL</span> <span class="token punctuation">)</span>
+            <span class="token punctuation">{</span>
+                xReturn <span class="token operator">=</span> pdPASS<span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+            <span class="token keyword">else</span>
+            <span class="token punctuation">{</span>
+                xReturn <span class="token operator">=</span> pdFAIL<span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+        <span class="token punctuation">}</span>
+        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">else</span></span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 动态创建当前核心的空闲任务，并保存创建结果和句柄</span>
+            xReturn <span class="token operator">=</span> <span class="token function">xTaskCreate</span><span class="token punctuation">(</span> pxIdleTaskFunction<span class="token punctuation">,</span>
+                                   cIdleName<span class="token punctuation">,</span>
+                                   configMINIMAL_STACK_SIZE<span class="token punctuation">,</span>
+                                   <span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token operator">*</span> <span class="token punctuation">)</span> <span class="token constant">NULL</span><span class="token punctuation">,</span>
+                                   portPRIVILEGE_BIT<span class="token punctuation">,</span>
+                                   <span class="token operator">&amp;</span>xIdleTaskHandles<span class="token punctuation">[</span> xCoreID <span class="token punctuation">]</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+
+        <span class="token comment">// 任一核心创建失败后停止，调用者不会启动不完整的调度器</span>
+        <span class="token keyword">if</span><span class="token punctuation">(</span> xReturn <span class="token operator">!=</span> pdPASS <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token keyword">break</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+        <span class="token keyword">else</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">/* 如果启用了多核，初始化各核心对应的空闲任务，并设置每个核心的当前任务指针及可选核心亲和性，此处略 */</span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span>
+    <span class="token comment">// 向调度器启动流程返回全部空闲任务的创建结果</span>
+    <span class="token keyword">return</span> xReturn<span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 执行内核主动空闲任务：回收自删除任务资源、按配置让出、调用空闲钩子并协调 Tickless 低功耗入口
+ *
+ * 参数：
+ * pvParameters  输入任务入口参数，本实现不使用
+ *
+ * 返回值：
+ * 无返回值，此任务按配置无限循环
+ */</span>
+STATIC <span class="token function">portTASK_FUNCTION</span><span class="token punctuation">(</span> prvIdleTask<span class="token punctuation">,</span>
+                          pvParameters <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+
+    <span class="token comment">// 主动空闲任务不使用创建时参数</span>
+    <span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token punctuation">)</span> pvParameters<span class="token punctuation">;</span>
+
+    <span class="token comment">// 为可能由空闲任务回收的安全上下文准备最小安全栈资源</span>
+    <span class="token function">portALLOCATE_SECURE_CONTEXT</span><span class="token punctuation">(</span> configMINIMAL_SECURE_STACK_SIZE <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 多核配置下，主动空闲任务还需参与跨核任务清理</span>
+    <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configNUMBER_OF_CORES <span class="token operator">&gt;</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// SMP 各核心以空闲任务启动，首次让出使应用任务进入运行选择</span>
+        <span class="token function">taskYIELD</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+    <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+
+    <span class="token comment">// 持续执行资源回收、让出、钩子和低功耗协调</span>
+    <span class="token keyword">for</span><span class="token punctuation">(</span> <span class="token punctuation">;</span> <span class="token function">configCONTROL_INFINITE_LOOP</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span> <span class="token punctuation">)</span>
+    <span class="token punctuation">{</span>
+
+        <span class="token comment">// 回收自删除任务留在待终止链表中的 TCB、栈及附属资源</span>
+        <span class="token function">prvCheckTasksWaitingTermination</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 关闭抢占时，主动空闲任务必须主动让出处理器</span>
+        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configUSE_PREEMPTION <span class="token operator">==</span> <span class="token number">0</span> <span class="token punctuation">)</span></span></span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 协作式调度下每轮主动让出，允许其他就绪任务运行</span>
+            <span class="token function">taskYIELD</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+
+        <span class="token comment">// 抢占开启且配置空闲任务让出时，允许同优先级任务先执行</span>
+        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> <span class="token punctuation">(</span> configUSE_PREEMPTION <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span> <span class="token operator">&amp;&amp;</span> <span class="token punctuation">(</span> configIDLE_SHOULD_YIELD <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span> <span class="token punctuation">)</span></span></span>
+        <span class="token punctuation">{</span>
+
+            <span class="token comment">// 同优先级存在额外非空闲任务时提前让出本时间片</span>
+            <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token function">listCURRENT_LIST_LENGTH</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxReadyTasksLists<span class="token punctuation">[</span> tskIDLE_PRIORITY <span class="token punctuation">]</span> <span class="token punctuation">)</span> <span class="token punctuation">)</span> <span class="token operator">&gt;</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> configNUMBER_OF_CORES <span class="token punctuation">)</span>
+            <span class="token punctuation">{</span>
+                <span class="token function">taskYIELD</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+            <span class="token keyword">else</span>
+            <span class="token punctuation">{</span>
+            <span class="token punctuation">}</span>
+        <span class="token punctuation">}</span>
+        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+
+        <span class="token comment">// 启用空闲钩子时，在空闲循环中调用应用提供的钩子函数</span>
+        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configUSE_IDLE_HOOK <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+        <span class="token punctuation">{</span>
+
+            <span class="token comment">// 执行应用空闲钩子，调用者必须遵守空闲任务不可阻塞的约束</span>
+            <span class="token function">vApplicationIdleHook</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+
+        <span class="token comment">// 任意非零 Tickless 配置都编译低功耗判断，不限于配置值 1</span>
+        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configUSE_TICKLESS_IDLE <span class="token operator">!=</span> <span class="token number">0</span> <span class="token punctuation">)</span></span></span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 保存两阶段估算得到的可连续空闲 Tick 数</span>
+            TickType_t xExpectedIdleTime<span class="token punctuation">;</span>
+
+            <span class="token comment">// 先无锁粗略估算，避免每次空闲循环都暂停和恢复调度器</span>
+            xExpectedIdleTime <span class="token operator">=</span> <span class="token function">prvGetExpectedIdleTime</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// 粗估达到配置阈值后才进入受保护的精确确认阶段</span>
+            <span class="token keyword">if</span><span class="token punctuation">(</span> xExpectedIdleTime <span class="token operator">&gt;=</span> <span class="token punctuation">(</span> TickType_t <span class="token punctuation">)</span> configEXPECTED_IDLE_TIME_BEFORE_SLEEP <span class="token punctuation">)</span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 暂停调度器以冻结任务状态链表，再重新计算可睡眠时长</span>
+                <span class="token function">vTaskSuspendAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// 暂停后最近唤醒 Tick 不应早于当前 Tick，再据此取得稳定空闲窗口</span>
+                    <span class="token function">configASSERT</span><span class="token punctuation">(</span> xNextTaskUnblockTime <span class="token operator">&gt;=</span> xTickCount <span class="token punctuation">)</span><span class="token punctuation">;</span>
+                    xExpectedIdleTime <span class="token operator">=</span> <span class="token function">prvGetExpectedIdleTime</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+                    <span class="token comment">// 允许应用在最终决定前缩短或取消预期空闲时长</span>
+                    <span class="token function">configPRE_SUPPRESS_TICKS_AND_SLEEP_PROCESSING</span><span class="token punctuation">(</span> xExpectedIdleTime <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+                    <span class="token comment">// 二次结果仍达到阈值时由端口层抑制 Tick 并进入低功耗</span>
+                    <span class="token keyword">if</span><span class="token punctuation">(</span> xExpectedIdleTime <span class="token operator">&gt;=</span> <span class="token punctuation">(</span> TickType_t <span class="token punctuation">)</span> configEXPECTED_IDLE_TIME_BEFORE_SLEEP <span class="token punctuation">)</span>
+                    <span class="token punctuation">{</span>
+                        <span class="token function">portSUPPRESS_TICKS_AND_SLEEP</span><span class="token punctuation">(</span> xExpectedIdleTime <span class="token punctuation">)</span><span class="token punctuation">;</span>
+                    <span class="token punctuation">}</span>
+                    <span class="token keyword">else</span>
+                    <span class="token punctuation">{</span>
+                    <span class="token punctuation">}</span>
+                <span class="token punctuation">}</span>
+                <span class="token comment">// 恢复调度器并结算睡眠准备期间积累的 Tick 或就绪任务</span>
+                <span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token punctuation">)</span> <span class="token function">xTaskResumeAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+            <span class="token keyword">else</span>
+            <span class="token punctuation">{</span>
+                <span class="token function">mtCOVERAGE_TEST_MARKER</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+        <span class="token punctuation">}</span>
+        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+
+        <span class="token comment">// 多核且启用被动空闲钩子时，调用对应钩子函数</span>
+        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> <span class="token punctuation">(</span> configNUMBER_OF_CORES <span class="token operator">&gt;</span> <span class="token number">1</span> <span class="token punctuation">)</span> <span class="token operator">&amp;&amp;</span> <span class="token punctuation">(</span> configUSE_PASSIVE_IDLE_HOOK <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span> <span class="token punctuation">)</span></span></span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// SMP 主动空闲任务也可执行不可阻塞的被动空闲钩子</span>
+            <span class="token function">vApplicationPassiveIdleHook</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p><strong>③<code>xPortStartScheduler</code></strong></p>
+<blockquote>
+<p><strong>概述</strong>：主要负责端口层的<strong>调度环境初始化</strong>，包括<strong>关键中断配置</strong>、启动<code>SysTick</code>并调用<code>prvPortStartFirstTask</code>进入<strong>第一个任务</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> FreeRTOS调度系统的关键中断包括PendSV、SysTick和SVC，分别用于任务上下文切换、产生系统Tick以及启动第一个任务</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> PendSV和SysTick都被设置为最低优先级，避免任务切换和周期性Tick维护抢占实时应用中断，降低其对系统实时性的影响</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> SVC被设置为最高优先级，保证启动阶段能够优先执行任务上下文恢复流程，使系统可靠地进入第一个任务运行状态</div>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 校验端口与中断配置，初始化 Tick 和浮点环境，启动首个任务
+ *
+ * 参数：
+ * 无
+ *
+ * 返回值：
+ * 0  理论上不可达的回退返回值
+ */</span>
+BaseType_t <span class="token function">xPortStartScheduler</span><span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 排除需要专用移植层的 Cortex-M7 r0p0/r0p1 版本</span>
+    <span class="token function">configASSERT</span><span class="token punctuation">(</span> portCPUID <span class="token operator">!=</span> portCORTEX_M7_r0p1_ID <span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token function">configASSERT</span><span class="token punctuation">(</span> portCPUID <span class="token operator">!=</span> portCORTEX_M7_r0p0_ID <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// configCHECK_HANDLER_INSTALLATION 为 1 时，检查Cortex-M 异常向量表中的 SVC 和 PendSV 是否正确指向 FreeRTOS 处理函数</span>
+    <span class="token comment">// 使用自定义异常入口转发时，可将该配置设为 0 以跳过直接安装检查</span>
+    <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configCHECK_HANDLER_INSTALLATION <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 当前异常向量表基址</span>
+        <span class="token keyword">const</span> <span class="token class-name">portISR_t</span> <span class="token operator">*</span> <span class="token keyword">const</span> pxVectorTable <span class="token operator">=</span> portSCB_VTOR_REG<span class="token punctuation">;</span>
+
+        <span class="token comment">// 检查 SVC 和 PendSV 向量，Tick 中断可由其他定时器产生，因此不检查 SysTick 向量</span>
+        <span class="token function">configASSERT</span><span class="token punctuation">(</span> pxVectorTable<span class="token punctuation">[</span> portVECTOR_INDEX_SVC <span class="token punctuation">]</span> <span class="token operator">==</span> vPortSVCHandler <span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token function">configASSERT</span><span class="token punctuation">(</span> pxVectorTable<span class="token punctuation">[</span> portVECTOR_INDEX_PENDSV <span class="token punctuation">]</span> <span class="token operator">==</span> xPortPendSVHandler <span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+    <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+
+    <span class="token comment">/* 如果定义了 configASSERT_DEFINED 宏，启动调度器前需要校验 Cortex-M 的 NVIC 优先级配置
+     确认中断优先级位数、configMAX_SYSCALL_INTERRUPT_PRIORITY 和 PRIGROUP 设置满足 FreeRTOS 的运行要求，此处略 */</span>
+
+    <span class="token comment">// PendSV 与 SysTick 设为最低优先级，SVC 设为最高优先级</span>
+    portNVIC_SHPR3_REG <span class="token operator">|=</span> portNVIC_PENDSV_PRI<span class="token punctuation">;</span>
+    portNVIC_SHPR3_REG <span class="token operator">|=</span> portNVIC_SYSTICK_PRI<span class="token punctuation">;</span>
+    portNVIC_SHPR2_REG <span class="token operator">=</span> <span class="token number">0</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 配置并启动 Tick 定时器</span>
+    <span class="token function">vPortSetupTimerInterrupt</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 初始化临界区嵌套状态</span>
+    uxCriticalNesting <span class="token operator">=</span> <span class="token number">0</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 启用 VFP 并允许浮点上下文自动、延迟压栈</span>
+    <span class="token function">vPortEnableVFP</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token operator">*</span><span class="token punctuation">(</span> portFPCCR <span class="token punctuation">)</span> <span class="token operator">|=</span> portASPEN_AND_LSPEN_BITS<span class="token punctuation">;</span>
+
+    <span class="token comment">// 触发 SVC，转入第一个任务</span>
+    <span class="token function">prvPortStartFirstTask</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 以下是不可达的符号保留与错误回退路径</span>
+    <span class="token function">vTaskSwitchContext</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token function">prvTaskExitError</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 仅满足函数签名所需的回退返回</span>
+    <span class="token keyword">return</span> <span class="token number">0</span><span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 配置 SysTick 的时钟源、重装值与中断，以产生内核 Tick
+ *
+ * 参数：
+ * 无
+ *
+ * 返回值：
+ * 无返回值
+ */</span>
+<span class="token keyword">__attribute__</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> weak <span class="token punctuation">)</span> <span class="token punctuation">)</span> <span class="token keyword">void</span> <span class="token function">vPortSetupTimerInterrupt</span><span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">/* 如果定义了 configUSE_TICKLESS_IDLE 宏，需要预计算无节拍模式的周期、上限与停表补偿，此处略 */</span>
+
+    <span class="token comment">// 停止 SysTick 并清除当前计数</span>
+    portNVIC_SYSTICK_CTRL_REG <span class="token operator">=</span> <span class="token number">0UL</span><span class="token punctuation">;</span>
+    portNVIC_SYSTICK_CURRENT_VALUE_REG <span class="token operator">=</span> <span class="token number">0UL</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 按配置的 Tick 频率设置重装值，再启用计数器与中断</span>
+    portNVIC_SYSTICK_LOAD_REG <span class="token operator">=</span> <span class="token punctuation">(</span> configSYSTICK_CLOCK_HZ <span class="token operator">/</span> configTICK_RATE_HZ <span class="token punctuation">)</span> <span class="token operator">-</span> <span class="token number">1UL</span><span class="token punctuation">;</span>
+    portNVIC_SYSTICK_CTRL_REG <span class="token operator">=</span> <span class="token punctuation">(</span> portNVIC_SYSTICK_CLK_BIT_CONFIG <span class="token operator">|</span> portNVIC_SYSTICK_INT_BIT <span class="token operator">|</span> portNVIC_SYSTICK_ENABLE_BIT <span class="token punctuation">)</span><span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p><strong>④<code>prvPortStartFirstTask</code></strong></p>
+<blockquote>
+<p><strong>概述</strong>：主要负责<strong>启动首个任务</strong>，包括<strong>重置处理器运行环境</strong>、<strong>使能中断</strong>和触发<code>SVC</code>中断<strong>恢复第一个任务上下文</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 对于ARM Cortex-M4F处理器，需要重置MSP并将CONTROL清零，使系统处于特权级并使用主栈 MSP，建立统一的初始状态</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> vPortSVCHandler会从pxPortInitialiseStack初始化的任务栈中恢复任务的初始上下文并通过异常返回启动第一个任务</div>
+<blockquote>
+<p><code>pxPortInitialiseStack</code>初始化后的<strong>任务栈</strong>如下图所示，其中<code>R4~R11</code>和<code>EXC_RETURN</code>由<code>vPortSVCHandler</code>恢复随后触发<strong>异常返回</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 处理器和调度环境准备完成后，prvPortStartFirstTask才重新开放中断和故障异常，为触发SVC启动首个任务做准备</div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> prvPortStartFirstTask和vPortSVCHandler都直接操作处理器栈和异常上下文，需要被声明为naked</div>
+<blockquote>
+<p><code>naked</code>用于禁止编译器在<strong>普通函数进入和退出时自动插入汇编代码</strong>，使<strong>栈与寄存器操作</strong>完全由手写汇编控制</p>
+</blockquote>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">// prvPortStartFirstTask 函数声明</span>
+<span class="token keyword">static</span> <span class="token keyword">void</span> <span class="token function">prvPortStartFirstTask</span><span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token punctuation">)</span> <span class="token keyword">__attribute__</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> naked <span class="token punctuation">)</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+<span class="token comment">/*
+ * 函数功能：
+ * 重置异常主栈与处理器控制状态，触发 SVC 启动首个任务
+ *
+ * 参数：
+ * 无
+ *
+ * 返回值：
+ * 无返回值
+ */</span>
+<span class="token keyword">static</span> <span class="token keyword">void</span> <span class="token function">prvPortStartFirstTask</span><span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// naked 函数直接操作主栈和 CONTROL，避免编译器插入额外栈操作</span>
+    __asm <span class="token keyword">volatile</span> <span class="token punctuation">(</span>
+        <span class="token comment">// 从 VTOR 指向的向量表首项读取初始 MSP</span>
+        <span class="token string">" ldr r0, =0xE000ED08   \n"</span>
+        <span class="token string">" ldr r0, [r0]          \n"</span>
+        <span class="token string">" ldr r0, [r0]          \n"</span>
+        <span class="token string">" msr msp, r0           \n"</span>
+        <span class="token comment">// CONTROL 清零，恢复特权级、MSP 选择和浮点上下文状态</span>
+        <span class="token string">" mov r0, #0            \n"</span>
+        <span class="token string">" msr control, r0       \n"</span>
+        <span class="token comment">// 开放普通中断和故障异常，再同步前面的控制寄存器修改</span>
+        <span class="token string">" cpsie i               \n"</span>
+        <span class="token string">" cpsie f               \n"</span>
+        <span class="token string">" dsb                   \n"</span>
+        <span class="token string">" isb                   \n"</span>
+        <span class="token comment">// SVC 异常转入 vPortSVCHandler 恢复首个任务</span>
+        <span class="token string">" svc 0                 \n"</span>
+        <span class="token string">" nop                   \n"</span>
+        <span class="token comment">// 在此放置读取 VTOR 地址所需的汇编字面量池</span>
+        <span class="token string">" .ltorg                \n"</span>
+        <span class="token punctuation">)</span><span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">// vPortSVCHandler 函数声明</span>
+<span class="token keyword">void</span> <span class="token function">vPortSVCHandler</span><span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token punctuation">)</span> <span class="token keyword">__attribute__</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> naked <span class="token punctuation">)</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+<span class="token comment">/*
+ * 函数功能：
+ * 在 SVC 异常中恢复首个任务的寄存器及 PSP，并通过异常返回启动任务
+ *
+ * 参数：
+ * 无
+ *
+ * 返回值：
+ * 无返回值
+ */</span>
+<span class="token keyword">void</span> <span class="token function">vPortSVCHandler</span><span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// naked 异常入口不生成编译器序言和尾声，直接从当前 TCB 取初始栈帧</span>
+    __asm <span class="token keyword">volatile</span> <span class="token punctuation">(</span>
+        <span class="token comment">// 从当前 TCB 的首成员取得任务栈顶</span>
+        <span class="token string">"   ldr r3, =pxCurrentTCB           \n"</span>
+        <span class="token string">"   ldr r1, [r3]                    \n"</span>
+        <span class="token string">"   ldr r0, [r1]                    \n"</span>
+        <span class="token comment">// 恢复软件保存的核心寄存器与 EXC_RETURN</span>
+        <span class="token string">"   ldmia r0!, {r4-r11, r14}        \n"</span>
+        <span class="token comment">// 更新 PSP，解除 BASEPRI 屏蔽并按 EXC_RETURN 返回任务</span>
+        <span class="token string">"   msr psp, r0                     \n"</span>
+        <span class="token string">"   isb                             \n"</span>
+        <span class="token string">"   mov r0, #0                      \n"</span>
+        <span class="token string">"   msr basepri, r0                 \n"</span>
+        <span class="token string">"   bx r14                          \n"</span>
+        <span class="token string">"                                   \n"</span>
+        <span class="token comment">// 在此放置汇编字面量池，供上面的地址加载指令使用</span>
+        <span class="token string">"   .ltorg                          \n"</span>
+        <span class="token punctuation">)</span><span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-map" data-language="map"><code class="language-map"><span class="token memory-border">┌</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┐</span>
+<span class="token memory-border">│</span>        Alignment Space         <span class="token memory-border">│</span>
+<span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span>
+<span class="token memory-border">│</span>    xPSR = portINITIAL_XPSR     <span class="token memory-border">│</span>   <span class="token memory-border">┐</span>
+<span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span>   <span class="token memory-border">│</span>
+<span class="token memory-border">│</span>          PC = pxCode           <span class="token memory-border">│</span>   <span class="token memory-border">│</span>
+<span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span>   <span class="token memory-border">│</span>
+<span class="token memory-border">│</span>  LR = portTASK_RETURN_ADDRESS  <span class="token memory-border">│</span>   <span class="token memory-border">│</span>
+<span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span>   <span class="token memory-border">│</span>
+<span class="token memory-border">│</span>              R12               <span class="token memory-border">│</span>   <span class="token memory-border">│</span>
+<span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span>   <span class="token memory-border">│</span>  Cortex-M异常返回时
+<span class="token memory-border">│</span>               R3               <span class="token memory-border">│</span>   <span class="token memory-border">│</span>  由硬件自动恢复
+<span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span>   <span class="token memory-border">│</span>
+<span class="token memory-border">│</span>               R2               <span class="token memory-border">│</span>   <span class="token memory-border">│</span>
+<span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span>   <span class="token memory-border">│</span>
+<span class="token memory-border">│</span>               R1               <span class="token memory-border">│</span>   <span class="token memory-border">│</span>
+<span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span>   <span class="token memory-border">│</span>
+<span class="token memory-border">│</span>       R0 = pvParameters        <span class="token memory-border">│</span>   <span class="token memory-border">┘</span>
+<span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span>
+<span class="token memory-border">│</span>           EXC_RETURN           <span class="token memory-border">│</span>      vPortSVCHandler手动恢复到R14，从而触发异常返回
+<span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span>      
+<span class="token memory-border">│</span>              R11               <span class="token memory-border">│</span>   <span class="token memory-border">┐</span>
+<span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span>   <span class="token memory-border">│</span>
+<span class="token memory-border">│</span>              R10               <span class="token memory-border">│</span>   <span class="token memory-border">│</span>
+<span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span>   <span class="token memory-border">│</span>
+<span class="token memory-border">│</span>               R9               <span class="token memory-border">│</span>   <span class="token memory-border">│</span>
+<span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span>   <span class="token memory-border">│</span>
+<span class="token memory-border">│</span>               R8               <span class="token memory-border">│</span>   <span class="token memory-border">│</span>  vPortSVCHandler
+<span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span>   <span class="token memory-border">│</span>  手动恢复
+<span class="token memory-border">│</span>               R7               <span class="token memory-border">│</span>   <span class="token memory-border">│</span>
+<span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span>   <span class="token memory-border">│</span>
+<span class="token memory-border">│</span>               R6               <span class="token memory-border">│</span>   <span class="token memory-border">│</span>
+<span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span>   <span class="token memory-border">│</span>
+<span class="token memory-border">│</span>               R5               <span class="token memory-border">│</span>   <span class="token memory-border">│</span>
+<span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span>   <span class="token memory-border">│</span>
+<span class="token memory-border">│</span>               R4               <span class="token memory-border">│</span>   <span class="token memory-border">┘</span>
+<span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span> ← pxCurrentTCB-&gt;pxTopOfStack
+<span class="token memory-border">│</span>                                <span class="token memory-border">│</span>
+<span class="token memory-border">│</span>       Unused <span class="token region-name">Stack</span> Space       <span class="token memory-border">│</span>
+<span class="token memory-border">│</span>                                <span class="token memory-border">│</span>
+<span class="token memory-border">└</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┘</span> ← pxStack<span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p><strong>⑤SysTick中断</strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>Systick</code>会周期性产生中断，主要负责<strong>维护系统节拍</strong>、<strong>唤醒延时任务</strong>并根据<strong>调度策略</strong>和<code>xYieldPendings</code>决定是否<strong>触发调度</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> SysTick中断通过xTaskIncrementTick处理系统节拍，并根据其返回结果判断是否需要触发调度，本质上就是挂起一个PendSV中断</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 当更高优先级任务被唤醒且允许抢占、同优先级多个就绪任务需要时间片轮转或xYieldPendings被置位时会触发调度</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 由于xTickCount是volatile变量，重复读取会增加内存访问开销，因此先保存到局部变量xConstTickCount供后续判断使用</div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> portDISABLE_INTERRUPTS用于保护SysTick中的内核共享状态，防止可调用FreeRTOS API的中断并发修改调度数据</div>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 推进内核 Tick，并在需要调度时挂起 PendSV
+ *
+ * 参数：
+ * 无
+ *
+ * 返回值：
+ * 无返回值
+ */</span>
+<span class="token keyword">void</span> <span class="token function">xPortSysTickHandler</span><span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// SysTick 处于最低优先级，进入后提高 BASEPRI 保护 Tick 处理</span>
+    <span class="token function">portDISABLE_INTERRUPTS</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 推进 Tick 后是否需要请求任务切换</span>
+        <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token function">xTaskIncrementTick</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">!=</span> pdFALSE <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 挂起 PendSV，由它完成实际的任务上下文切换</span>
+            portNVIC_INT_CTRL_REG <span class="token operator">=</span> portNVIC_PENDSVSET_BIT<span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+        <span class="token keyword">else</span>
+        <span class="token punctuation">{</span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span>
+    <span class="token comment">// 解除本次 SysTick 处理中设置的 BASEPRI 屏蔽</span>
+    <span class="token function">portENABLE_INTERRUPTS</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 处理一次内核 Tick：推进计数、唤醒超时任务、执行时间片与 Tick Hook，并形成单核或 SMP 调度请求
+ *
+ * 参数：
+ * 无
+ *
+ * 返回值：
+ * pdTRUE   当前核心应执行上下文切换
+ * pdFALSE  当前核心无需立即切换
+ */</span>
+BaseType_t <span class="token function">xTaskIncrementTick</span><span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 指向当前检查或唤醒的延时链表头任务</span>
+    TCB_t <span class="token operator">*</span> pxTCB<span class="token punctuation">;</span>
+    <span class="token comment">// 保存延时链表头任务的绝对唤醒 Tick</span>
+    TickType_t xItemValue<span class="token punctuation">;</span>
+    <span class="token comment">// 累积当前核心是否应在 Tick 退出路径执行切换</span>
+    BaseType_t xSwitchRequired <span class="token operator">=</span> pdFALSE<span class="token punctuation">;</span>
+
+    <span class="token comment">// 调度器未暂停时立即执行完整 Tick 语义</span>
+    <span class="token keyword">if</span><span class="token punctuation">(</span> uxSchedulerSuspended <span class="token operator">==</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token number">0U</span> <span class="token punctuation">)</span>
+    <span class="token punctuation">{</span>
+
+        <span class="token comment">// 计算一次递增后的稳定 Tick 快照，后续链表判断都使用该值</span>
+        <span class="token keyword">const</span> TickType_t xConstTickCount <span class="token operator">=</span> xTickCount <span class="token operator">+</span> <span class="token punctuation">(</span> TickType_t <span class="token punctuation">)</span> <span class="token number">1</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 发布新 Tick；回绕到零时交换当前和溢出延时链表并更新溢出计数</span>
+        xTickCount <span class="token operator">=</span> xConstTickCount<span class="token punctuation">;</span>
+
+        <span class="token comment">// Tick 无符号回绕到零时，溢出延时链表成为新的当前延时链表</span>
+        <span class="token keyword">if</span><span class="token punctuation">(</span> xConstTickCount <span class="token operator">==</span> <span class="token punctuation">(</span> TickType_t <span class="token punctuation">)</span> <span class="token number">0U</span> <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token function">taskSWITCH_DELAYED_LISTS</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+        <span class="token keyword">else</span>
+        <span class="token punctuation">{</span>
+        <span class="token punctuation">}</span>
+
+        <span class="token comment">// 只有达到缓存的最近唤醒时刻 xNextTaskUnblockTime 才扫描按绝对 Tick 排序的延时链表</span>
+        <span class="token keyword">if</span><span class="token punctuation">(</span> xConstTickCount <span class="token operator">&gt;=</span> xNextTaskUnblockTime <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 连续处理延时列表所有已到期任务，遇到首个未到期任务停止</span>
+            <span class="token keyword">for</span><span class="token punctuation">(</span> <span class="token punctuation">;</span> <span class="token punctuation">;</span> <span class="token punctuation">)</span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 链表为空时用最大延时表示当前没有已知超时点</span>
+                <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token function">listLIST_IS_EMPTY</span><span class="token punctuation">(</span> pxDelayedTaskList <span class="token punctuation">)</span> <span class="token operator">!=</span> pdFALSE <span class="token punctuation">)</span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// 没有阻塞任务时，用最大 Tick 推迟下一次超时扫描</span>
+                    xNextTaskUnblockTime <span class="token operator">=</span> portMAX_DELAY<span class="token punctuation">;</span>
+                    <span class="token keyword">break</span><span class="token punctuation">;</span>
+                <span class="token punctuation">}</span>
+                <span class="token keyword">else</span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// 读取链表头任务及其状态项 xStateListItem 中编码的绝对唤醒 Tick</span>
+                    pxTCB <span class="token operator">=</span> <span class="token function">listGET_OWNER_OF_HEAD_ENTRY</span><span class="token punctuation">(</span> pxDelayedTaskList <span class="token punctuation">)</span><span class="token punctuation">;</span>
+                    xItemValue <span class="token operator">=</span> <span class="token function">listGET_LIST_ITEM_VALUE</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>xStateListItem <span class="token punctuation">)</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+                    <span class="token comment">// 队首尚未到期时，它就是新的最近唤醒时刻</span>
+                    <span class="token keyword">if</span><span class="token punctuation">(</span> xConstTickCount <span class="token operator">&lt;</span> xItemValue <span class="token punctuation">)</span>
+                    <span class="token punctuation">{</span>
+                        xNextTaskUnblockTime <span class="token operator">=</span> xItemValue<span class="token punctuation">;</span>
+                        <span class="token keyword">break</span><span class="token punctuation">;</span>
+                    <span class="token punctuation">}</span>
+                    <span class="token keyword">else</span>
+                    <span class="token punctuation">{</span>
+                    <span class="token punctuation">}</span>
+
+                    <span class="token comment">// 到期任务先从延时链表移除</span>
+                    <span class="token function">listREMOVE_ITEM</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>xStateListItem <span class="token punctuation">)</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+                    <span class="token comment">// 若同时等待内核对象，也从对象事件链表解除等待</span>
+                    <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token function">listLIST_ITEM_CONTAINER</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>xEventListItem <span class="token punctuation">)</span> <span class="token punctuation">)</span> <span class="token operator">!=</span> <span class="token constant">NULL</span> <span class="token punctuation">)</span>
+                    <span class="token punctuation">{</span>
+                        <span class="token function">listREMOVE_ITEM</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>xEventListItem <span class="token punctuation">)</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+                    <span class="token punctuation">}</span>
+                    <span class="token keyword">else</span>
+                    <span class="token punctuation">{</span>
+                    <span class="token punctuation">}</span>
+
+                    <span class="token comment">// 将到期任务按优先级加入就绪链表</span>
+                    <span class="token function">prvAddTaskToReadyList</span><span class="token punctuation">(</span> pxTCB <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+                    <span class="token comment">// 抢占式调度下，超时任务重新就绪后需检查是否应切换任务</span>
+                    <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configUSE_PREEMPTION <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+                    <span class="token punctuation">{</span>
+                        <span class="token comment">// 单核直接比较优先级，多核调用核心选择器为唤醒任务寻找运行机会</span>
+                        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configNUMBER_OF_CORES <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+                        <span class="token punctuation">{</span>
+
+                            <span class="token comment">// 单核抢占仅由更高优先级唤醒任务立即要求切换</span>
+                            <span class="token keyword">if</span><span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>uxPriority <span class="token operator">&gt;</span> pxCurrentTCB<span class="token operator">-&gt;</span>uxPriority <span class="token punctuation">)</span>
+                            <span class="token punctuation">{</span>
+                                xSwitchRequired <span class="token operator">=</span> pdTRUE<span class="token punctuation">;</span>
+                            <span class="token punctuation">}</span>
+                            <span class="token keyword">else</span>
+                            <span class="token punctuation">{</span>
+                            <span class="token punctuation">}</span>
+                        <span class="token punctuation">}</span>
+                        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">else</span></span>
+                        <span class="token punctuation">{</span>
+                            <span class="token comment">// SMP 选择能够运行该任务且应被抢占的核心</span>
+                            <span class="token function">prvYieldForTask</span><span class="token punctuation">(</span> pxTCB <span class="token punctuation">)</span><span class="token punctuation">;</span>
+                        <span class="token punctuation">}</span>
+                        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+                    <span class="token punctuation">}</span>
+                    <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+                <span class="token punctuation">}</span>
+            <span class="token punctuation">}</span>
+        <span class="token punctuation">}</span>
+
+        <span class="token comment">// 抢占与时间片均启用时，同优先级多个就绪任务应轮转</span>
+        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> <span class="token punctuation">(</span> configUSE_PREEMPTION <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span> <span class="token operator">&amp;&amp;</span> <span class="token punctuation">(</span> configUSE_TIME_SLICING <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span> <span class="token punctuation">)</span></span></span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 时间片轮转在单核检查当前优先级链表，在多核逐核心检查</span>
+            <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configNUMBER_OF_CORES <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 单核当前优先级链表除当前任务外还有成员时请求切换</span>
+                <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token function">listCURRENT_LIST_LENGTH</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxReadyTasksLists<span class="token punctuation">[</span> pxCurrentTCB<span class="token operator">-&gt;</span>uxPriority <span class="token punctuation">]</span> <span class="token punctuation">)</span> <span class="token punctuation">)</span> <span class="token operator">&gt;</span> <span class="token number">1U</span> <span class="token punctuation">)</span>
+                <span class="token punctuation">{</span>
+                    xSwitchRequired <span class="token operator">=</span> pdTRUE<span class="token punctuation">;</span>
+                <span class="token punctuation">}</span>
+                <span class="token keyword">else</span>
+                <span class="token punctuation">{</span>
+                <span class="token punctuation">}</span>
+            <span class="token punctuation">}</span>
+            <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">else</span></span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">/* SMP下每个核心分别检查当前优先级是否存在多个就绪任务，若存在则设置对应的xYieldPendings，请求后续执行时间片轮转，此处略 */</span>
+            <span class="token punctuation">}</span>
+            <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+        <span class="token punctuation">}</span>
+        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+
+        <span class="token comment">// 启用 Tick Hook 时在正常 tick 处理末尾调用应用提供的钩子</span>
+        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configUSE_TICK_HOOK <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 正常硬件 Tick 才调用 Hook，补处理挂起 Tick 时避免重复调用</span>
+            <span class="token keyword">if</span><span class="token punctuation">(</span> xPendedTicks <span class="token operator">==</span> <span class="token punctuation">(</span> TickType_t <span class="token punctuation">)</span> <span class="token number">0</span> <span class="token punctuation">)</span>
+            <span class="token punctuation">{</span>
+                <span class="token function">vApplicationTickHook</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+            <span class="token keyword">else</span>
+            <span class="token punctuation">{</span>
+            <span class="token punctuation">}</span>
+        <span class="token punctuation">}</span>
+        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+
+        <span class="token comment">// 抢占式调度下将本轮 tick 产生的让出请求交给对应核心</span>
+        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configUSE_PREEMPTION <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 单核返回本核切换需求，多核按每个核心的挂起让出标志处理</span>
+            <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configNUMBER_OF_CORES <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+            <span class="token punctuation">{</span>
+
+                <span class="token comment">// 若零号核心存在尚未处理的让出请求，则合并为本次 Tick 的任务切换请求</span>
+                <span class="token keyword">if</span><span class="token punctuation">(</span> xYieldPendings<span class="token punctuation">[</span> <span class="token number">0</span> <span class="token punctuation">]</span> <span class="token operator">!=</span> pdFALSE <span class="token punctuation">)</span>
+                <span class="token punctuation">{</span>
+                    xSwitchRequired <span class="token operator">=</span> pdTRUE<span class="token punctuation">;</span>
+                <span class="token punctuation">}</span>
+                <span class="token keyword">else</span>
+                <span class="token punctuation">{</span>
+                <span class="token punctuation">}</span>
+            <span class="token punctuation">}</span>
+            <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">else</span></span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">/* SMP下会遍历各核心的待让出请求，本核通过返回值请求切换，其他核心则调用prvYieldCore触发对应核心重新调度，此处略 */</span>
+            <span class="token punctuation">}</span>
+            <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+        <span class="token punctuation">}</span>
+        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+    <span class="token punctuation">}</span>
+    <span class="token keyword">else</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 调度器暂停时不改动 Tick 和任务链表，只累计待补处理 Tick</span>
+        xPendedTicks <span class="token operator">+=</span> <span class="token number">1U</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 配置的 Tick Hook 仍按实际定时中断频率调用</span>
+        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configUSE_TICK_HOOK <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+        <span class="token punctuation">{</span>
+            <span class="token function">vApplicationTickHook</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 返回当前核心是否需要在 Tick 中断退出时切换任务</span>
+    <span class="token keyword">return</span> xSwitchRequired<span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p><strong>⑥PendSV中断</strong></p>
+<blockquote>
+<p><strong>概述</strong>：负责执行真正的<strong>任务上下文切换</strong>，包括<strong>保存当前任务现场</strong>、调用<code>vTaskSwitchContext</code>选择下一任务并<strong>恢复目标任务上下文</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 软件上下文主要包括硬件不会自动保存的R4~R11、EXC_RETURN，以及使用FPU时的S16~S31，由PendSV手动保存和恢复</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> SysTick、任务主动 yield、高优先级任务解除阻塞、ISR 唤醒任务等都可能产生调度请求，所以使用PendSV中断专门负责调度</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> xPortPendSVHandler声明为naked，禁止编译器自动修改栈和寄存器，使任务上下文能够完全按照FreeRTOS预定的格式保存和恢复</div>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">//PendSV中断处理函数声明</span>
+<span class="token keyword">void</span> <span class="token function">xPortPendSVHandler</span><span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token punctuation">)</span> <span class="token keyword">__attribute__</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> naked <span class="token punctuation">)</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+<span class="token comment">/*
+ * 函数功能：
+ * 在 PendSV 中保存当前任务上下文、选择下个任务并恢复其上下文
+ *
+ * 参数：
+ * 无
+ *
+ * 返回值：
+ * 无返回值
+ */</span>
+<span class="token keyword">void</span> <span class="token function">xPortPendSVHandler</span><span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// naked 异常入口直接使用 PSP 和 MSP，不让编译器自动改动栈帧</span>
+    __asm <span class="token keyword">volatile</span>
+    <span class="token punctuation">(</span>
+        <span class="token comment">// 读取当前任务的 PSP 和 TCB</span>
+        <span class="token string">"   mrs r0, psp                         \n"</span>
+        <span class="token string">"   isb                                 \n"</span>
+        <span class="token string">"                                       \n"</span>
+        <span class="token string">"   ldr r3, =pxCurrentTCB               \n"</span>
+        <span class="token string">"   ldr r2, [r3]                        \n"</span>
+        <span class="token string">"                                       \n"</span>
+        <span class="token comment">// EXC_RETURN 第 4 位指示浮点上下文，需要时保存 S16 至 S31</span>
+        <span class="token string">"   tst r14, #0x10                      \n"</span>
+        <span class="token string">"   it eq                               \n"</span>
+        <span class="token string">"   vstmdbeq r0!, {s16-s31}             \n"</span>
+        <span class="token string">"                                       \n"</span>
+        <span class="token comment">// 保存 R4 至 R11 和 EXC_RETURN 到当前任务的 PSP 中，再将更新后的栈顶写回 TCB 首成员</span>
+        <span class="token string">"   stmdb r0!, {r4-r11, r14}            \n"</span>
+        <span class="token string">"   str r0, [r2]                        \n"</span>
+        <span class="token string">"                                       \n"</span>
+        <span class="token comment">// 在 MSP 上暂存工作寄存器 R0-R3</span>
+        <span class="token string">"   stmdb sp!, {r0, r3}                 \n"</span>
+        <span class="token comment">// 设置 BASEPRI 屏蔽可调用内核 API 的中断，保护任务选择过程，随后调用vTaskSwitchContext</span>
+        <span class="token string">"   mov r0, %0                          \n"</span>
+        <span class="token string">"   msr basepri, r0                     \n"</span>
+        <span class="token string">"   dsb                                 \n"</span>
+        <span class="token string">"   isb                                 \n"</span>
+        <span class="token string">"   bl vTaskSwitchContext               \n"</span>
+        <span class="token comment">// 选择完成后清除 BASEPRI，并从 MSP 恢复工作寄存器</span>
+        <span class="token string">"   mov r0, #0                          \n"</span>
+        <span class="token string">"   msr basepri, r0                     \n"</span>
+        <span class="token string">"   ldmia sp!, {r0, r3}                 \n"</span>
+        <span class="token string">"                                       \n"</span>
+        <span class="token comment">// 从更新后的 pxCurrentTCB 中取新任务的栈顶</span>
+        <span class="token string">"   ldr r1, [r3]                        \n"</span>
+        <span class="token string">"   ldr r0, [r1]                        \n"</span>
+        <span class="token string">"                                       \n"</span>
+        <span class="token comment">// 恢复新任务的软件保存寄存器与异常返回码</span>
+        <span class="token string">"   ldmia r0!, {r4-r11, r14}            \n"</span>
+        <span class="token string">"                                       \n"</span>
+        <span class="token comment">// 根据新任务 EXC_RETURN 恢复其高位浮点寄存器</span>
+        <span class="token string">"   tst r14, #0x10                      \n"</span>
+        <span class="token string">"   it eq                               \n"</span>
+        <span class="token string">"   vldmiaeq r0!, {s16-s31}             \n"</span>
+        <span class="token string">"                                       \n"</span>
+        <span class="token string">"   msr psp, r0                         \n"</span>
+        <span class="token string">"   isb                                 \n"</span>
+        <span class="token string">"                                       \n"</span>
+        <span class="token comment">// 定义 WORKAROUND_PMU_CM001 时，编译针对 XMC4000 PMU_CM001 勘误的可选返回路径</span>
+        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">ifdef</span> <span class="token expression">WORKAROUND_PMU_CM001</span></span>
+            <span class="token comment">// WORKAROUND_PMU_CM001 为 1 时，通过压栈和弹出 PC 返回</span>
+            <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression">WORKAROUND_PMU_CM001 <span class="token operator">==</span> <span class="token number">1</span></span></span>
+                <span class="token string">"           push { r14 }                \n"</span>
+                <span class="token string">"           pop { pc }                  \n"</span>
+            <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+        <span class="token comment">// 使用恢复出的 EXC_RETURN 触发异常返回，硬件自动恢复剩余任务上下文并返回线程模式</span>
+        <span class="token string">"                                       \n"</span>
+        <span class="token string">"   bx r14                              \n"</span>
+        <span class="token string">"                                       \n"</span>
+        <span class="token comment">// 汇编字面量池供 pxCurrentTCB 地址加载使用</span>
+        <span class="token string">"   .ltorg                              \n"</span>
+        <span class="token operator">::</span><span class="token string">"i"</span> <span class="token punctuation">(</span> configMAX_SYSCALL_INTERRUPT_PRIORITY <span class="token punctuation">)</span>
+    <span class="token punctuation">)</span><span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 在单核配置下保存被换出任务状态、选择最高优先级任务，并恢复新任务的运行时上下文附属状态
+ *
+ * 参数：
+ * 无
+ *
+ * 返回值：
+ * 无返回值
+ */</span>
+<span class="token keyword">void</span> <span class="token function">vTaskSwitchContext</span><span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+
+    <span class="token comment">// 调度器暂停时不能改动当前任务，仅留下待让出标志</span>
+    <span class="token keyword">if</span><span class="token punctuation">(</span> uxSchedulerSuspended <span class="token operator">!=</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token number">0U</span> <span class="token punctuation">)</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 保留切换请求，待最外层 `xTaskResumeAll()` 恢复调度时处理</span>
+        xYieldPendings<span class="token punctuation">[</span> <span class="token number">0</span> <span class="token punctuation">]</span> <span class="token operator">=</span> pdTRUE<span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+    <span class="token keyword">else</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 消费待让出标志并记录旧任务换出</span>
+        xYieldPendings<span class="token punctuation">[</span> <span class="token number">0</span> <span class="token punctuation">]</span> <span class="token operator">=</span> pdFALSE<span class="token punctuation">;</span>
+
+        <span class="token comment">/* 启用运行时间统计时，会在任务切出前计算本次运行时长并累计到当前任务的运行时间计数中，此处略 */</span>
+
+        <span class="token comment">// 在换出旧任务前执行配置的栈溢出检查</span>
+        <span class="token function">taskCHECK_FOR_STACK_OVERFLOW</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">/* 启用 POSIX errno 时，任务切出前会将当前errno保存到对应TCB中，此处略 */</span>
+
+        <span class="token comment">// 从最高优先级非空就绪链表选择下一任务</span>
+        <span class="token function">taskSELECT_HIGHEST_PRIORITY_TASK</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 允许端口在任务选择后更新 MPU 或栈监视点等上下文</span>
+        <span class="token function">portTASK_SWITCH_HOOK</span><span class="token punctuation">(</span> pxCurrentTCB <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">/* 启用 POSIX errno 时，任务切入后恢复新任务保存的 errno，此处略 */</span>
+
+        <span class="token comment">/* 启用C运行库TLS时，任务切入后会切换到该任务对应的TLS块，保证各任务使用独立的线程局部存储，此处略 */</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">taskSELECT_HIGHEST_PRIORITY_TASK</span><span class="token expression"><span class="token punctuation">(</span><span class="token punctuation">)</span>                                       </span><span class="token punctuation">\</span>
+<span class="token expression"><span class="token keyword">do</span> <span class="token punctuation">{</span>                                                                             </span><span class="token punctuation">\</span>
+    <span class="token expression">UBaseType_t uxTopPriority <span class="token operator">=</span> uxTopReadyPriority<span class="token punctuation">;</span>                              </span><span class="token punctuation">\</span>
+                                                                                 <span class="token punctuation">\</span>
+    <span class="token comment">/* 从最高优先级向下寻找第一个非空就绪列表 */</span>                                <span class="token punctuation">\</span>
+    <span class="token expression"><span class="token keyword">while</span><span class="token punctuation">(</span> <span class="token function">listLIST_IS_EMPTY</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxReadyTasksLists<span class="token punctuation">[</span> uxTopPriority <span class="token punctuation">]</span> <span class="token punctuation">)</span> <span class="token punctuation">)</span> <span class="token operator">!=</span> pdFALSE <span class="token punctuation">)</span> </span><span class="token punctuation">\</span>
+    <span class="token expression"><span class="token punctuation">{</span>                                                                            </span><span class="token punctuation">\</span>
+        <span class="token expression"><span class="token function">configASSERT</span><span class="token punctuation">(</span> uxTopPriority <span class="token punctuation">)</span><span class="token punctuation">;</span>                                           </span><span class="token punctuation">\</span>
+        <span class="token expression"><span class="token operator">--</span>uxTopPriority<span class="token punctuation">;</span>                                                         </span><span class="token punctuation">\</span>
+    <span class="token expression"><span class="token punctuation">}</span>                                                                            </span><span class="token punctuation">\</span>
+                                                                                 <span class="token punctuation">\</span>
+    <span class="token comment">/* 从该优先级就绪列表中轮转选择下一个任务 */</span>                                <span class="token punctuation">\</span>
+    <span class="token expression"><span class="token function">listGET_OWNER_OF_NEXT_ENTRY</span><span class="token punctuation">(</span>                                                 </span><span class="token punctuation">\</span>
+        <span class="token expression">pxCurrentTCB<span class="token punctuation">,</span>                                                            </span><span class="token punctuation">\</span>
+        <span class="token expression"><span class="token operator">&amp;</span><span class="token punctuation">(</span> pxReadyTasksLists<span class="token punctuation">[</span> uxTopPriority <span class="token punctuation">]</span> <span class="token punctuation">)</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>                               </span><span class="token punctuation">\</span>
+                                                                                 <span class="token punctuation">\</span>
+    <span class="token expression">uxTopReadyPriority <span class="token operator">=</span> uxTopPriority<span class="token punctuation">;</span>                                          </span><span class="token punctuation">\</span>
+<span class="token expression"><span class="token punctuation">}</span> <span class="token keyword">while</span><span class="token punctuation">(</span> <span class="token number">0</span> <span class="token punctuation">)</span></span></span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+                
+            </div>
+            <hr/>
+
+            
+
+    <div class="reprint" id="reprint-statement">
+        
+            <div class="reprint__author">
+                <span class="reprint-meta" style="font-weight: bold;">
+                    <i class="fas fa-user">
+                        文章作者:
+                    </i>
+                </span>
+                <span class="reprint-info">
+                    <a href="/about" rel="external nofollow noreferrer">Paopaozi</a>
+                </span>
+            </div>
+            <div class="reprint__type">
+                <span class="reprint-meta" style="font-weight: bold;">
+                    <i class="fas fa-link">
+                        文章链接:
+                    </i>
+                </span>
+                <span class="reprint-info">
+                    <a href="https://paopaoziye.github.io/2026/09/25/freertos-yuan-ma-yue-du-wu/">https://paopaoziye.github.io/2026/09/25/freertos-yuan-ma-yue-du-wu/</a>
+                </span>
+            </div>
+            <div class="reprint__notice">
+                <span class="reprint-meta" style="font-weight: bold;">
+                    <i class="fas fa-copyright">
+                        版权声明:
+                    </i>
+                </span>
+                <span class="reprint-info">
+                    本博客所有文章除特別声明外，均采用
+                    <a href="https://creativecommons.org/licenses/by/4.0/deed.zh" rel="external nofollow noopener noreferrer" target="_blank">CC BY 4.0</a>
+                    许可协议。转载请注明来源
+                    <a href="/about" target="_blank" rel="noopener noreferrer">Paopaozi</a>
+                    !
+                </span>
+            </div>
+        
+    </div>
+
+    <script async defer>
+      document.addEventListener("copy", function (e) {
+        let toastHTML = '<span>复制成功，请遵循本文的转载规则</span><button class="btn-flat toast-action" onclick="navToReprintStatement()" style="font-size: smaller">查看</a>';
+        M.toast({html: toastHTML})
+      });
+
+      function navToReprintStatement() {
+        $("html, body").animate({scrollTop: $("#reprint-statement").offset().top - 80}, 800);
+      }
+    </script>
+
+
+
+            <div class="tag_share" style="display: block;">
+                <div class="post-meta__tag-list" style="display: inline-block;">
+                    
+                        <div class="article-tag">
+                            
+                                <a href="/tags/FreeRTOS/">
+                                    <span class="chip bg-color">FreeRTOS</span>
+                                </a>
+                            
+                        </div>
+                    
+                </div>
+                <div class="post_share" style="zoom: 80%; width: fit-content; display: inline-block; float: right; margin: -0.15rem 0;">
+                    <link rel="stylesheet" type="text/css" href="/libs/share/css/share.min.css">
+<div id="article-share">
+
+    
+    <div class="social-share" data-sites="twitter,facebook,google,qq,qzone,wechat,weibo,douban,linkedin" data-wechat-qrcode-helper="<p>微信扫一扫即可分享！</p>"></div>
+    <script src="/libs/share/js/social-share.min.js"></script>
+    
+
+    
+
+</div>
+
+                </div>
+            </div>
+            
+        </div>
+    </div>
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+<article id="prenext-posts" class="prev-next articles">
+    <div class="row article-row">
+        
+        <div class="article col s12 m6" data-aos="fade-up">
+            <div class="article-badge left-badge text-color">
+                <i class="fas fa-chevron-left"></i>&nbsp;上一篇</div>
+            <div class="card">
+                <a href="/2026/09/28/linux-nei-cun-guan-li-yi/">
+                    <div class="card-image">
+                        
+                        <img src="/medias/featureimages/1.webp" class="responsive-img" alt="Linux内存管理（一）" loading="lazy" decoding="async">
+                        
+                        <span class="card-title">Linux内存管理（一）</span>
+                    </div>
+                </a>
+                <div class="card-content article-content">
+                    <div class="summary block-with-text">
+                        
+                            虚拟地址和物理地址
+                        
+                    </div>
+                    <div class="publish-info">
+                        <span class="publish-date">
+                            <i class="far fa-clock fa-fw icon-date"></i>2026-09-28
+                        </span>
+                        <span class="publish-author">
+                            
+                            <i class="fas fa-bookmark fa-fw icon-category"></i>
+                            
+                            <a href="/categories/Linux/" class="post-category">
+                                    Linux
+                                </a>
+                            
+                            
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="card-action article-tags">
+                    
+                    <a href="/tags/Linux-Kernel-7-1-0/">
+                        <span class="chip bg-color">Linux Kernel 7.1.0</span>
+                    </a>
+                    
+                </div>
+                
+            </div>
+        </div>
+        
+        
+        <div class="article col s12 m6" data-aos="fade-up">
+            <div class="article-badge right-badge text-color">
+                下一篇&nbsp;<i class="fas fa-chevron-right"></i>
+            </div>
+            <div class="card">
+                <a href="/2026/09/24/freertos-yuan-ma-yue-du-si/">
+                    <div class="card-image">
+                        
+                        <img src="/medias/featureimages/38.webp" class="responsive-img" alt="FreeRTOS源码阅读（四）" loading="lazy" decoding="async">
+                        
+                        <span class="card-title">FreeRTOS源码阅读（四）</span>
+                    </div>
+                </a>
+                <div class="card-content article-content">
+                    <div class="summary block-with-text">
+                        
+                            FreeRTOS的任务创建
+                        
+                    </div>
+                    <div class="publish-info">
+                            <span class="publish-date">
+                                <i class="far fa-clock fa-fw icon-date"></i>2026-09-24
+                            </span>
+                        <span class="publish-author">
+                            
+                            <i class="fas fa-bookmark fa-fw icon-category"></i>
+                            
+                            <a href="/categories/RTOS/" class="post-category">
+                                    RTOS
+                                </a>
+                            
+                            
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="card-action article-tags">
+                    
+                    <a href="/tags/FreeRTOS/">
+                        <span class="chip bg-color">FreeRTOS</span>
+                    </a>
+                    
+                </div>
+                
+            </div>
+        </div>
+        
+    </div>
+</article>
+
+</div>
+
+
+
+<!-- 代码块功能依赖 -->
+<script type="text/javascript" src="/libs/codeBlock/codeBlockFuction.js"></script>
+
+<!-- 代码语言 -->
+
+<script type="text/javascript" src="/libs/codeBlock/codeLang.js"></script>
+
+
+<!-- 代码块复制 -->
+
+<script type="text/javascript" src="/libs/codeBlock/codeCopy.js"></script>
+
+
+<!-- 代码块收缩 -->
+
+<script type="text/javascript" src="/libs/codeBlock/codeShrink.js"></script>
+
+
+    </div>
+    <div id="toc-aside" class="expanded col l3 hide-on-med-and-down">
+        <div class="toc-widget card" style="background-color: white;">
+            <div class="toc-title"><i class="far fa-list-alt"></i>&nbsp;&nbsp;目录</div>
+            <div id="toc-content"></div>
+        </div>
+    </div>
+</div>
+
+<!-- TOC 悬浮按钮. -->
+
+<div id="floating-toc-btn" class="hide-on-med-and-down">
+    <a class="btn-floating btn-large bg-color" href="#toc-content" aria-label="显示或隐藏目录" aria-controls="toc-content" aria-expanded="true">
+        <i class="fas fa-list-ul" aria-hidden="true"></i>
+    </a>
+</div>
+
+
+<script src="/libs/tocbot/tocbot.min.js"></script>
+<script>
+    $(function () {
+        tocbot.init({
+            tocSelector: '#toc-content',
+            contentSelector: '#articleContent',
+            headingsOffset: -($(window).height() * 0.4 - 45),
+            collapseDepth: Number('0'),
+            headingSelector: 'h2, h3, h4'
+        });
+
+        // modify the toc link href to support Chinese.
+        let i = 0;
+        let tocHeading = 'toc-heading-';
+        $('#toc-content a').each(function () {
+            $(this).attr('href', '#' + tocHeading + (++i));
+        });
+
+        // modify the heading title id to support Chinese.
+        i = 0;
+        $('#articleContent').children('h2, h3, h4').each(function () {
+            $(this).attr('id', tocHeading + (++i));
+        });
+
+        // Set scroll toc fixed.
+        let tocHeight = parseInt($(window).height() * 0.4 - 64);
+        let $tocWidget = $('.toc-widget');
+        $(window).scroll(function () {
+            let scroll = $(window).scrollTop();
+            /* add post toc fixed. */
+            if (scroll > tocHeight) {
+                $tocWidget.addClass('toc-fixed');
+            } else {
+                $tocWidget.removeClass('toc-fixed');
+            }
+        });
+
+        
+        /* 修复文章卡片 div 的宽度. */
+        let fixPostCardWidth = function (srcId, targetId) {
+            let srcDiv = $('#' + srcId);
+            if (srcDiv.length === 0) {
+                return;
+            }
+
+            let w = srcDiv.width();
+            if (w >= 450) {
+                w = w + 21;
+            } else if (w >= 350 && w < 450) {
+                w = w + 18;
+            } else if (w >= 300 && w < 350) {
+                w = w + 16;
+            } else {
+                w = w + 14;
+            }
+            $('#' + targetId).width(w);
+        };
+
+        // 切换TOC目录展开收缩的相关操作.
+        const expandedClass = 'expanded';
+        let $tocAside = $('#toc-aside');
+        let $mainContent = $('#main-content');
+        $('#floating-toc-btn .btn-floating').click(function (event) {
+            event.preventDefault();
+            let expanded = $tocAside.hasClass(expandedClass);
+            if (expanded) {
+                $tocAside.removeClass(expandedClass).hide();
+                $mainContent.removeClass('l9');
+            } else {
+                $tocAside.addClass(expandedClass).show();
+                $mainContent.addClass('l9');
+            }
+            $(this).attr('aria-expanded', String(!expanded));
+            fixPostCardWidth('artDetail', 'prenext-posts');
+        });
+        
+    });
+</script>
+
+    
+
+</main>
+
+
+
+
+    <footer class="page-footer bg-color">
+    
+    <div class="container row center-align" style="margin-bottom: 15px !important;">
+        <div class="col s12 m8 l8 copy-right">
+            Copyright&nbsp;&copy;
+            
+                <span id="year">2023-2026</span>
+            
+            <a href="/about" target="_blank" rel="noopener noreferrer">Paopaozi</a>
+            |&nbsp;Powered by&nbsp;<a href="https://hexo.io/" target="_blank" rel="noopener noreferrer">Hexo</a>
+            |&nbsp;Theme&nbsp;<a href="https://github.com/blinkfox/hexo-theme-matery" target="_blank" rel="noopener noreferrer">Matery</a>
+            <br>
+            
+            
+            
+            
+            
+            
+            <span id="busuanzi_container_site_pv">
+                |&nbsp;<i class="far fa-eye"></i>&nbsp;总访问量:&nbsp;<span id="busuanzi_value_site_pv"
+                    class="white-color"></span>&nbsp;次
+            </span>
+            
+            
+            <span id="busuanzi_container_site_uv">
+                |&nbsp;<i class="fas fa-users"></i>&nbsp;总访问人数:&nbsp;<span id="busuanzi_value_site_uv"
+                    class="white-color"></span>&nbsp;人
+            </span>
+            
+            <br>
+            
+            <span id="sitetime">载入运行时间...</span>
+            <script>
+                function siteTime() {
+                    var seconds = 1000;
+                    var minutes = seconds * 60;
+                    var hours = minutes * 60;
+                    var days = hours * 24;
+                    var years = days * 365;
+                    var today = new Date();
+                    var startYear = "2023";
+                    var startMonth = "2";
+                    var startDate = "22";
+                    var startHour = "0";
+                    var startMinute = "0";
+                    var startSecond = "0";
+                    var todayYear = today.getFullYear();
+                    var start = new Date(
+                        Number(startYear), Number(startMonth) - 1, Number(startDate),
+                        Number(startHour), Number(startMinute), Number(startSecond)
+                    );
+                    var diff = Date.now() - start.getTime();
+                    var diffYears = todayYear - start.getFullYear();
+                    var anniversary = new Date(start);
+                    anniversary.setFullYear(start.getFullYear() + diffYears);
+                    if (anniversary.getTime() > Date.now()) {
+                        diffYears--;
+                        anniversary.setFullYear(start.getFullYear() + diffYears);
+                    }
+                    diff = Date.now() - anniversary.getTime();
+                    var diffDays = Math.floor(diff / days);
+                    var diffHours = Math.floor((diff - diffDays * days) / hours);
+                    var diffMinutes = Math.floor((diff - diffDays * days - diffHours * hours) / minutes);
+                    var diffSeconds = Math.floor((diff - diffDays * days - diffHours * hours -
+                        diffMinutes * minutes) / seconds);
+                    if (startYear == todayYear) {
+                        document.getElementById("year").innerHTML = todayYear;
+                        document.getElementById("sitetime").innerHTML = "本站已安全运行 " + diffDays + " 天 " + diffHours +
+                            " 小时 " + diffMinutes + " 分钟 " + diffSeconds + " 秒";
+                    } else {
+                        document.getElementById("year").innerHTML = startYear + " - " + todayYear;
+                        document.getElementById("sitetime").innerHTML = "本站已安全运行 " + diffYears + " 年 " + diffDays +
+                            " 天 " + diffHours + " 小时 " + diffMinutes + " 分钟 " + diffSeconds + " 秒";
+                    }
+                }
+                siteTime();
+                setInterval(siteTime, 1000);
+            </script>
+            
+            <br>
+            
+        </div>
+        <div class="col s12 m4 l4 social-link social-statis">
+    <a href="https://github.com/paopaoziye" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="访问我的GitHub" data-position="top" data-delay="50">
+        <i class="fab fa-github"></i>
+    </a>
+
+
+
+    <a href="mailto:1781206070@qq.com" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="邮件联系我" data-position="top" data-delay="50">
+        <i class="fas fa-envelope-open"></i>
+    </a>
+
+
+
+
+
+
+
+    <a href="tencent://AddContact/?fromId=50&fromSubId=1&subcmd=all&uin=1781206070" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="QQ联系我: 1781206070" data-position="top" data-delay="50">
+        <i class="fab fa-qq"></i>
+    </a>
+
+
+
+
+
+
+
+    <a href="/atom.xml" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="RSS 订阅" data-position="top" data-delay="50">
+        <i class="fas fa-rss"></i>
+    </a>
+
+</div>
+    </div>
+</footer>
+
+<div class="progress-bar"></div>
+
+
+    <!-- 搜索遮罩框 -->
+<div id="searchModal" class="modal">
+    <div class="modal-content">
+        <div class="search-header">
+            <span class="title"><i class="fas fa-search" aria-hidden="true"></i>&nbsp;&nbsp;搜索</span>
+            <input type="search" id="searchInput" name="s" placeholder="请输入搜索的关键字"
+                   aria-label="搜索" class="search-input">
+        </div>
+        <div id="searchResult"></div>
+    </div>
+</div>
+
+<script type="text/javascript" src="/js/search.js"></script>
+<script type="text/javascript">
+$(function () {
+    searchFunc('/search.xml', 'searchInput', 'searchResult');
+});
+</script>
+
+    <!-- 回到顶部按钮 -->
+<div id="backTop" class="top-scroll">
+    <a class="btn-floating btn-large waves-effect waves-light" href="#!" aria-label="返回顶部">
+        <i class="fas fa-arrow-up" aria-hidden="true"></i>
+    </a>
+</div>
+
+
+    <script src="/libs/materialize/materialize.min.js"></script>
+    <script src="/libs/masonry/masonry.pkgd.min.js"></script>
+    <script src="/libs/aos/aos.js"></script>
+    <script src="/libs/scrollprogress/scrollProgress.min.js"></script>
+    <script src="/libs/lightGallery/js/lightgallery-all.min.js"></script>
+    <script src="/js/effects.js"></script>
+    <script src="/js/matery.js"></script>
+
+    <!-- Baidu Analytics -->
+
+    <!-- Baidu Push -->
+
+<script>
+    (function () {
+        var bp = document.createElement('script');
+        bp.src = 'https://zz.bdstatic.com/linksubmit/push.js';
+        var s = document.getElementsByTagName("script")[0];
+        s.parentNode.insertBefore(bp, s);
+    })();
+</script>
+
+    
+    <script async src="/libs/others/busuanzi.pure.mini.js"></script>
+    
+
+    
+
+    
+
+	
+    
+    <script>
+        window.MateryEffects.init({
+            effects: [
+                {
+                    name: 'clicklove',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/others/clicklove.js",
+                    options: { maxHearts: 32 }
+                },
+                {
+                    name: 'canvasNest',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/background/canvas-nest.js",
+                    options: {
+                        color: "0,0,255",
+                        opacity: 0.7,
+                        zIndex: -1,
+                        count: 99,
+                        fps: 30
+                    }
+                },
+                {
+                    name: 'ribbon',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/background/ribbon.min.js",
+                    options: {
+                        size: 150,
+                        alpha: 0.6,
+                        zIndex: -1,
+                        clickChange: true
+                    }
+                },
+                {
+                    name: 'ribbonDynamic',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/background/ribbon-dynamic.js",
+                    options: { fps: 30 }
+                },
+                {
+                    name: 'cursor',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/js/cursor.js",
+                    options: { maxParticles: 80 }
+                }
+            ],
+            typed: window.materyTypedConfig || null,
+            live2d: {"enabled":true,"src":"/live2dw/lib/L2Dwidget.min.js?094cbace49a39548bed64abff5988b05","options":{"pluginRootPath":"live2dw/","pluginJsPath":"lib/","pluginModelPath":"assets/","tagMode":true,"debug":false,"model":{"jsonPath":"/live2dw/assets/shizuku.model.json"},"display":{"position":"left","width":145,"height":315},"mobile":{"show":false,"scale":0.5},"react":{"opacityDefault":0.7,"opacityOnHover":0.8},"log":false}}
+        });
+    </script>
+
+    
+    <script src="/libs/instantpage/instantpage.js" type="module"></script>
+    
+
+        <style>
+            [bg-lazy] {
+                background-image: none !important;
+                background-color: #eee !important;
+            }
+        </style>
+        <script>
+            window.imageLazyLoadSetting = {
+                isSPA: false,
+                preloadRatio: 1,
+                processImages: null,
+            };
+        </script><script>window.addEventListener("load",function(){var t=/\.(gif|jpg|jpeg|tiff|png)$/i,r=/^data:image\/[a-z]+;base64,/;Array.prototype.slice.call(document.querySelectorAll("img[data-original]")).forEach(function(a){var e=a.parentNode;"A"===e.tagName&&(e.href.match(t)||e.href.match(r))&&(e.href=a.dataset.original)})});</script><script>!function(r){r.imageLazyLoadSetting.processImages=t;var e=r.imageLazyLoadSetting.isSPA,n=r.imageLazyLoadSetting.preloadRatio||1,c=a();function a(){var t=Array.prototype.slice.call(document.querySelectorAll("img[data-original]")),e=Array.prototype.slice.call(document.querySelectorAll("[bg-lazy]"));return t.concat(e)}function t(){e&&(c=a());for(var t,o=0;o<c.length;o++)0<=(t=(t=c[o]).getBoundingClientRect()).bottom&&0<=t.left&&t.top<=(r.innerHeight*n||document.documentElement.clientHeight*n)&&function(){var t,e,n,a,i=c[o];e=function(){c=c.filter(function(t){return i!==t}),r.imageLazyLoadSetting.onImageLoaded&&r.imageLazyLoadSetting.onImageLoaded(i)},(t=i).hasAttribute("bg-lazy")?(t.removeAttribute("bg-lazy"),e&&e()):(n=new Image,a=t.getAttribute("data-original"),n.onload=function(){t.src=a,t.removeAttribute("data-original"),e&&e()},t.src!==a&&(n.src=a))}()}function i(){clearTimeout(t.tId),t.tId=setTimeout(t,500)}t(),document.addEventListener("scroll",i),r.addEventListener("resize",i),r.addEventListener("orientationchange",i)}(this);</script></body>
+
+</html>

@@ -1,0 +1,1301 @@
+<!DOCTYPE HTML>
+<html lang="zh-CN">
+
+
+
+<head>
+    <meta charset="utf-8">
+    <meta name="keywords" content="Linux内存管理（四）, Zfk&#39;s Study Notes">
+    <meta name="description" content="物理内存初始化">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="canonical" href="https://paopaoziye.github.io/2026/11/09/linux-nei-cun-guan-li-si/">
+    <link rel="alternate" type="application/atom+xml" title="Zfk&#39;s Study Notes Atom Feed" href="/atom.xml">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Linux内存管理（四） | Zfk&#39;s Study Notes">
+    <meta property="og:description" content="物理内存初始化">
+    <meta property="og:url" content="https://paopaoziye.github.io/2026/11/09/linux-nei-cun-guan-li-si/">
+    <meta property="og:site_name" content="Zfk&#39;s Study Notes">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Linux内存管理（四） | Zfk&#39;s Study Notes">
+    <meta name="twitter:description" content="物理内存初始化">
+    <meta name="twitter:url" content="https://paopaoziye.github.io/2026/11/09/linux-nei-cun-guan-li-si/">
+    <meta name="renderer" content="webkit|ie-stand|ie-comp">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <!-- Global site tag (gtag.js) - Google Analytics -->
+
+
+    <title>Linux内存管理（四） | Zfk&#39;s Study Notes</title>
+    <link rel="icon" type="image/png" href="/favicon.png">
+
+    <link rel="stylesheet" type="text/css" href="/libs/awesome/css/all.css">
+    <link rel="stylesheet" type="text/css" href="/libs/materialize/materialize.min.css">
+    <link rel="stylesheet" type="text/css" href="/libs/aos/aos.css">
+    <link rel="stylesheet" type="text/css" href="/libs/animate/animate.min.css">
+    <link rel="stylesheet" type="text/css" href="/libs/lightGallery/css/lightgallery.min.css">
+    <link rel="stylesheet" type="text/css" href="/css/matery.css">
+    <link rel="stylesheet" type="text/css" href="/css/my.css">
+
+    <script src="/libs/jquery/jquery.min.js"></script>
+
+    <style type="text/css">
+        .uk-alert {
+            margin-bottom: 5px;
+            padding: 5px;
+            background: #ebf7fd;
+            color: #2d7091;
+            border: 0px solid #ffffff;
+            border-radius: 4px;
+            text-shadow: 0 1px 0 #ffffff;
+        }
+        .uk-alert-success {
+            background: rgba(120, 199, 9, 0.1);
+            color: rgba(120, 199, 9);
+            border-left: 6px solid rgba(120, 199, 9);
+            font-weight: 600;
+        }
+        .uk-alert-warning {
+            background: #FFF8E9;
+            color: #FFB91F;
+            border-left: 6px solid #FFB91F;
+            font-weight: 600;
+        }
+        .uk-alert-danger {
+            background: #FFE6E6;
+            color: #FF7979;
+            border-left: 6px solid#FF7979;
+            font-weight: 600;
+        }
+        .uk-alert-list {
+            background: #ECF7FE;
+            color: #3CACF4;
+            border-left: 6px solid#3CACF4;
+            font-weight: 600;
+        }
+ </style>
+<meta name="generator" content="Hexo 5.4.2">
+<style>.github-emoji { position: relative; display: inline-block; width: 1.2em; min-height: 1.2em; overflow: hidden; vertical-align: top; color: transparent; }  .github-emoji > span { position: relative; z-index: 10; }  .github-emoji img, .github-emoji .fancybox { margin: 0 !important; padding: 0 !important; border: none !important; outline: none !important; text-decoration: none !important; user-select: none !important; cursor: auto !important; }  .github-emoji img { height: 1.2em !important; width: 1.2em !important; position: absolute !important; left: 50% !important; top: 50% !important; transform: translate(-50%, -50%) !important; user-select: none !important; cursor: auto !important; } .github-emoji-fallback { color: inherit; } .github-emoji-fallback img { opacity: 0 !important; }</style>
+</head>
+
+
+
+<body>
+    <header class="navbar-fixed">
+    <nav id="headNav" class="bg-color nav-transparent">
+        <div id="navContainer" class="nav-wrapper container">
+            <div class="brand-logo">
+                <a href="/" class="waves-effect waves-light">
+                    
+                    <img src="/medias/my_logo.png" class="logo-img" alt="LOGO">
+                    
+                    <span class="logo-span">Zfk&#39;s Study Notes</span>
+                </a>
+            </div>
+            
+
+<a href="#" data-target="mobile-nav" class="sidenav-trigger button-collapse" aria-label="打开导航菜单"><i class="fas fa-bars" aria-hidden="true"></i></a>
+<ul class="right nav-menu">
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/" class="waves-effect waves-light">
+      
+      <i class="fas fa-home" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>首页</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/tags" class="waves-effect waves-light">
+      
+      <i class="fas fa-tags" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>标签</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/categories" class="waves-effect waves-light">
+      
+      <i class="fas fa-bookmark" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>分类</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/archives" class="waves-effect waves-light">
+      
+      <i class="fas fa-archive" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>归档</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/about" class="waves-effect waves-light">
+      
+      <i class="fas fa-user-circle" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>关于</span>
+    </a>
+    
+  </li>
+  
+  <li>
+    <a href="#searchModal" class="modal-trigger waves-effect waves-light" aria-label="搜索">
+      <i id="searchIcon" class="fas fa-search" aria-hidden="true" style="zoom: 0.85;"></i>
+    </a>
+  </li>
+</ul>
+
+
+<div id="mobile-nav" class="side-nav sidenav">
+
+    <div class="mobile-head bg-color">
+        
+        <img src="/medias/my_logo.png" class="logo-img circle responsive-img" alt="Zfk&#39;s Study Notes">
+        
+        <div class="logo-name">Zfk&#39;s Study Notes</div>
+        <div class="logo-desc">
+            
+            嵌入式系统、通信协议、RTOS 与软件开发学习笔记
+            
+        </div>
+    </div>
+
+    
+
+    <ul class="menu-list mobile-menu-list">
+        
+        <li class="m-nav-item">
+	  
+		<a href="/" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-home"></i>
+			
+			首页
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/tags" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-tags"></i>
+			
+			标签
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/categories" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-bookmark"></i>
+			
+			分类
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/archives" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-archive"></i>
+			
+			归档
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/about" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-user-circle"></i>
+			
+			关于
+		</a>
+          
+        </li>
+        
+        
+    </ul>
+</div>
+
+
+        </div>
+
+        
+    </nav>
+
+</header>
+
+    
+
+
+
+<div class="bg-cover pd-header post-cover" style="background-image: url('/medias/featureimages/1.webp')">
+    <div class="container" style="right: 0px;left: 0px;">
+        <div class="row">
+            <div class="col s12 m12 l12">
+                <div class="brand">
+                    <h1 class="description center-align post-title">Linux内存管理（四）</h1>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+<main class="post-container content">
+
+    
+    <link rel="stylesheet" href="/libs/tocbot/tocbot.css">
+<style>
+    #articleContent h1::before,
+    #articleContent h2::before,
+    #articleContent h3::before,
+    #articleContent h4::before,
+    #articleContent h5::before,
+    #articleContent h6::before {
+        display: block;
+        content: " ";
+        height: 100px;
+        margin-top: -100px;
+        visibility: hidden;
+    }
+
+    #articleContent :focus-visible {
+        outline: 2px solid #42b983;
+        outline-offset: 3px;
+    }
+
+    #articleContent :focus-visible {
+        outline: 2px solid #42b983;
+        outline-offset: 3px;
+    }
+
+    .toc-fixed {
+        position: fixed;
+        top: 64px;
+    }
+
+    .toc-widget {
+        width: 345px;
+        padding-left: 20px;
+    }
+
+    .toc-widget .toc-title {
+        padding: 35px 0 15px 17px;
+        font-size: 1.5rem;
+        font-weight: bold;
+        line-height: 1.5rem;
+    }
+
+    .toc-widget ol {
+        padding: 0;
+        list-style: none;
+    }
+
+    #toc-content {
+        padding-bottom: 30px;
+        overflow: auto;
+    }
+
+    #toc-content ol {
+        padding-left: 10px;
+    }
+
+    #toc-content ol li {
+        padding-left: 10px;
+    }
+
+    #toc-content .toc-link:hover {
+        color: #42b983;
+        font-weight: 700;
+        text-decoration: underline;
+    }
+
+    #toc-content .toc-link::before {
+        background-color: transparent;
+        max-height: 25px;
+
+        position: absolute;
+        right: 23.5vw;
+        display: block;
+    }
+
+    #toc-content .is-active-link {
+        color: #42b983;
+    }
+
+    #floating-toc-btn {
+        position: fixed;
+        right: 15px;
+        bottom: 76px;
+        padding-top: 15px;
+        margin-bottom: 0;
+        z-index: 998;
+    }
+
+    #floating-toc-btn .btn-floating {
+        width: 48px;
+        height: 48px;
+    }
+
+    #floating-toc-btn .btn-floating i {
+        line-height: 48px;
+        font-size: 1.4rem;
+    }
+</style>
+<div class="row">
+    <div id="main-content" class="col s12 m12 l9">
+        <!-- 文章内容详情 -->
+<div id="artDetail">
+    <div class="card">
+        <div class="card-content article-info">
+            <div class="row tag-cate">
+                <div class="col s7">
+                    
+                    <div class="article-tag">
+                        
+                            <a href="/tags/Linux-Kernel-7-1-0/">
+                                <span class="chip bg-color">Linux Kernel 7.1.0</span>
+                            </a>
+                        
+                    </div>
+                    
+                </div>
+                <div class="col s5 right-align">
+                    
+                    <div class="post-cate">
+                        <i class="fas fa-bookmark fa-fw icon-category"></i>
+                        
+                            <a href="/categories/Linux/" class="post-category">
+                                Linux
+                            </a>
+                        
+                    </div>
+                    
+                </div>
+            </div>
+
+            <div class="post-info">
+                
+                <div class="post-date info-break-policy">
+                    <i class="far fa-calendar-minus fa-fw"></i>发布日期:&nbsp;&nbsp;
+                    2026-11-09
+                </div>
+                
+
+                
+
+                
+
+                
+
+                
+            </div>
+        </div>
+        <hr class="clearfix">
+
+        
+        <!-- 是否加载使用自带的 prismjs. -->
+        <link rel="stylesheet" href="/libs/prism/prism.css">
+        
+
+        
+
+        <div class="card-content article-card-content">
+            <div id="articleContent">
+                <h1 id="Linux内核"><a href="#Linux内核" class="headerlink" title="Linux内核"></a>Linux内核</h1><h2 id="Linux内存管理"><a href="#Linux内存管理" class="headerlink" title="Linux内存管理"></a>Linux内存管理</h2><h3 id="Linux内存管理（四）"><a href="#Linux内存管理（四）" class="headerlink" title="Linux内存管理（四）"></a>Linux内存管理（四）</h3><h4 id="内存初始化"><a href="#内存初始化" class="headerlink" title="内存初始化"></a>内存初始化</h4><p><strong>①引言</strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>Linux</code>在启动过程中，会逐步<strong>识别物理内存布局</strong>、<strong>建立内存管理结构</strong>并<strong>初始化页面分配器</strong>，为后续物理内存管理提供基础</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 由于Linux启动早期Node、Zone、Page等管理结构及伙伴系统尚未初始化完成，内核通过memblock管理物理内存及保留区域</div>
+<blockquote>
+<p><code>memblock</code>采用简单的<strong>地址区间管理机制</strong>，无需依赖完整的<strong>物理页面管理结构</strong>，即可完成启动早期的<strong>内存分配与预留</strong></p>
+</blockquote>
+<blockquote>
+<p><code>memblock</code>主要记录<code>memblock.memory</code>和<code>memblock.reserved</code>，分别为<strong>内核识别的物理内存范围</strong>和<strong>已分配及需要保留的内存区域</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> memblock通过静态初始化建立基本管理结构，无需依赖尚未就绪的常规内存分配器，其静态初始化代码如下所示</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> memblock.memory与memblock.reserved并非相互独立的内存区域，后者记录的保留范围可以位于前者之内，允许存在地址重叠</div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> memblock.reserved中的内存并非永久保留，部分区域可在完成特定任务后解除保留并释放，重新交由常规页面分配器管理</div>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/* 静态分配物理内存区域描述符数组 */</span>
+<span class="token keyword">static</span> <span class="token keyword">struct</span> <span class="token class-name">memblock_region</span>
+    memblock_memory_init_regions<span class="token punctuation">[</span>INIT_MEMBLOCK_MEMORY_REGIONS<span class="token punctuation">]</span><span class="token punctuation">;</span>     <span class="token comment">// 保存已识别的物理内存区域</span>
+
+<span class="token comment">/* 静态分配保留内存区域描述符数组 */</span>
+<span class="token keyword">static</span> <span class="token keyword">struct</span> <span class="token class-name">memblock_region</span>
+    memblock_reserved_init_regions<span class="token punctuation">[</span>INIT_MEMBLOCK_RESERVED_REGIONS<span class="token punctuation">]</span><span class="token punctuation">;</span> <span class="token comment">// 保存已分配及需要保留的区域</span>
+
+<span class="token comment">/* 静态初始化全局 memblock 管理结构 */</span>
+<span class="token keyword">struct</span> <span class="token class-name">memblock</span> memblock __initdata_memblock <span class="token operator">=</span> <span class="token punctuation">{</span>
+
+    <span class="token comment">/* 物理内存区域管理 */</span>
+    <span class="token punctuation">.</span>memory<span class="token punctuation">.</span>regions   <span class="token operator">=</span> memblock_memory_init_regions<span class="token punctuation">,</span>               <span class="token comment">// 指向物理内存区域数组</span>
+    <span class="token punctuation">.</span>memory<span class="token punctuation">.</span>max       <span class="token operator">=</span> INIT_MEMBLOCK_MEMORY_REGIONS<span class="token punctuation">,</span>               <span class="token comment">// 区域数组的初始容量</span>
+    <span class="token punctuation">.</span>memory<span class="token punctuation">.</span>name      <span class="token operator">=</span> <span class="token string">"memory"</span><span class="token punctuation">,</span>                                   <span class="token comment">// 内存区域集合名称</span>
+
+    <span class="token comment">/* 保留内存区域管理 */</span>
+    <span class="token punctuation">.</span>reserved<span class="token punctuation">.</span>regions <span class="token operator">=</span> memblock_reserved_init_regions<span class="token punctuation">,</span>             <span class="token comment">// 指向保留内存区域数组</span>
+    <span class="token punctuation">.</span>reserved<span class="token punctuation">.</span>max     <span class="token operator">=</span> INIT_MEMBLOCK_RESERVED_REGIONS<span class="token punctuation">,</span>             <span class="token comment">// 保留区域数组的初始容量</span>
+    <span class="token punctuation">.</span>reserved<span class="token punctuation">.</span>name    <span class="token operator">=</span> <span class="token string">"reserved"</span><span class="token punctuation">,</span>                                 <span class="token comment">// 保留区域集合名称</span>
+
+    <span class="token comment">/* 内存分配策略 */</span>
+    <span class="token punctuation">.</span>bottom_up        <span class="token operator">=</span> false<span class="token punctuation">,</span>                                      <span class="token comment">// 默认从高地址向低地址查找空闲内存</span>
+    <span class="token punctuation">.</span>current_limit    <span class="token operator">=</span> MEMBLOCK_ALLOC_ANYWHERE<span class="token punctuation">,</span>                    <span class="token comment">// 初始不限制分配的物理地址上限</span>
+<span class="token punctuation">}</span><span class="token punctuation">;</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p><strong>②内存识别</strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>Linux</code>在启动早期通过<strong>设备树或固件提供的内存信息</strong>识别系统的物理内存布局，确定<code>RAM</code><strong>地址范围</strong>及<strong>需要保留的内存区域</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 在ARM64的传统设备树启动协议中，Bootloader通过x0寄存器向内核传递DTB的物理地址，供其读取设备树中的硬件描述信息</div>
+<blockquote>
+<p>设备树的<code>memory</code>节点用于描述<strong>物理内存的起始地址及大小</strong>，<code>reserved-memory</code>节点则用于声明<strong>特殊用途的保留内存区域</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 相关函数调用链如下所示，Linux通过memblock_add登记物理内存范围，并利用fdt_scan_reserved_mem解析保留内存区域</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 设备树描述的RAM并非全部可供普通内存分配，部分区域可能被内核、固件或设备保留，需要在初始化过程中加以保护</div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> reserved-memory并不总是直接登记到memblock.reserved，可能通过特殊内存属性排除在常规映射与分配范围之外</div>
+<blockquote>
+<p><code>reserved-memory</code>属性被设置为<code>no-map</code>时，<code>Linux</code>会将其排除在<strong>常规内核线性映射及普通页面分配范围之外</strong></p>
+</blockquote>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/* ARM64 Linux 启动早期识别 RAM 地址范围的调用流程 */</span>
+<span class="token function">start_kernel</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                                                  <span class="token comment">// Linux 内核通用初始化入口</span>
+    └── <span class="token function">setup_arch</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                                            <span class="token comment">// 执行 ARM64 架构相关初始化</span>
+          └── <span class="token function">setup_machine_fdt</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                               <span class="token comment">// 映射并解析设备树</span>
+                └── <span class="token function">early_init_dt_scan</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                        <span class="token comment">// 扫描设备树早期启动信息</span>
+                      └── <span class="token function">early_init_dt_scan_memory</span><span class="token punctuation">(</span><span class="token punctuation">)</span>           <span class="token comment">// 识别 RAM 节点并提取地址范围</span>
+                            └── <span class="token function">early_init_dt_add_memory_arch</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token comment">// 检查并调整内存范围及页对齐</span>
+                                  └── <span class="token function">memblock_add</span><span class="token punctuation">(</span><span class="token punctuation">)</span>            <span class="token comment">// 将 RAM 范围登记到 memblock.memory</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/* ARM64 Linux 启动早期识别保留内存区域的调用流程 */</span>
+<span class="token function">start_kernel</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                                                         <span class="token comment">// Linux 内核通用初始化入口</span>
+    └── <span class="token function">setup_arch</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                                                   <span class="token comment">// 执行 ARM64 架构相关初始化</span>
+          └── <span class="token function">arm64_memblock_init</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                                    <span class="token comment">// 初始化早期内存布局及保留区域</span>
+                └── <span class="token function">early_init_fdt_scan_reserved_mem</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                 <span class="token comment">// 扫描设备树保留内存信息</span>
+                      └── <span class="token function">fdt_scan_reserved_mem</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                      <span class="token comment">// 解析 reserved-memory 节点</span>
+                            └── <span class="token function">__reserved_mem_reserve_reg</span><span class="token punctuation">(</span><span class="token punctuation">)</span>           <span class="token comment">// 读取静态保留区域的 reg 属性</span>
+                                  └── <span class="token function">early_init_dt_reserve_memory</span><span class="token punctuation">(</span><span class="token punctuation">)</span>   <span class="token comment">// 根据属性选择内存保留方式</span>
+                                        ├── <span class="token function">memblock_reserve</span><span class="token punctuation">(</span><span class="token punctuation">)</span>         <span class="token comment">// 将普通保留区域登记到 reserved</span>
+                                        └── <span class="token function">memblock_mark_nomap</span><span class="token punctuation">(</span><span class="token punctuation">)</span>      <span class="token comment">// 标记禁止普通线性映射的区域</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p><strong>③区间描述</strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>Linux</code>通过<code>memblock</code>、<code>memblock_type</code>和<code>memblock_region</code>等数据结构按<strong>物理地址区间</strong>管理<strong>早期物理内存及保留区域</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> memblock统一组织内存区域集合，memblock_type维护对应的区域描述符数组，memblock_region则记录物理地址范围及属性</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 常见的内存区域属性有MEMBLOCK_NONE、MEMBLOCK_HOTPLUG、MEMBLOCK_NOMAP和MEMBLOCK_RSRV_KERN等</div>
+<blockquote>
+<p><code>MEMBLOCK_NONE</code>表示内存区域<strong>无特殊管理属性</strong>，通常用于描述<strong>普通物理内存</strong>，未被保留时可按默认规则参与<strong>早期内存分配</strong></p>
+</blockquote>
+<blockquote>
+<p><code>MEMBLOCK_HOTPLUG</code>表示内存区域具有<strong>热插拔属性</strong>，通常用于标记<strong>可热插拔的物理内存</strong>，便于后续进行<strong>内存上线与下线管理</strong></p>
+</blockquote>
+<blockquote>
+<p><code>MEMBLOCK_NOMAP</code>表示内存区域<strong>禁止常规内核线性映射</strong>，通常用于<strong>保护固件或设备专用内存</strong>，避免被普通内存分配机制使用</p>
+</blockquote>
+<blockquote>
+<p><code>MEMBLOCK_RSRV_KERN</code>表示内存区域<strong>保留供内核使用</strong>，通常用于标记<strong>启动早期分配或内核专用的内存</strong>，防止被其他请求占用</p>
+</blockquote>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> memblock_region的flags采用位标志机制，同一内存区域可同时具有多种属性，不能将不同属性标志理解为互斥的内存类型</div>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/* 启动早期物理内存管理器 */</span>
+<span class="token keyword">struct</span> <span class="token class-name">memblock</span> <span class="token punctuation">{</span>
+    bool bottom_up<span class="token punctuation">;</span>                  <span class="token comment">// 内存分配的地址搜索方向</span>
+    <span class="token class-name">phys_addr_t</span> current_limit<span class="token punctuation">;</span>       <span class="token comment">// 当前分配所使用的物理地址上限</span>
+    <span class="token keyword">struct</span> <span class="token class-name">memblock_type</span> memory<span class="token punctuation">;</span>     <span class="token comment">// 已登记的物理内存区域集合</span>
+    <span class="token keyword">struct</span> <span class="token class-name">memblock_type</span> reserved<span class="token punctuation">;</span>   <span class="token comment">// 已分配及保留的内存区域集合</span>
+<span class="token punctuation">}</span><span class="token punctuation">;</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/* 管理同一类别的物理内存区间 */</span>
+<span class="token keyword">struct</span> <span class="token class-name">memblock_type</span> <span class="token punctuation">{</span>
+    <span class="token keyword">unsigned</span> <span class="token keyword">long</span> cnt<span class="token punctuation">;</span>                 <span class="token comment">// 当前有效区域数量</span>
+    <span class="token keyword">unsigned</span> <span class="token keyword">long</span> max<span class="token punctuation">;</span>                 <span class="token comment">// 区域数组的容量，即最多能容纳多少个空间</span>
+    <span class="token class-name">phys_addr_t</span> total_size<span class="token punctuation">;</span>            <span class="token comment">// 所有区域的总大小，不包含地址空洞</span>
+    <span class="token keyword">struct</span> <span class="token class-name">memblock_region</span> <span class="token operator">*</span>regions<span class="token punctuation">;</span>   <span class="token comment">// 指向区域描述符数组</span>
+    <span class="token keyword">char</span> <span class="token operator">*</span>name<span class="token punctuation">;</span>                        <span class="token comment">// 区域集合名称</span>
+<span class="token punctuation">}</span><span class="token punctuation">;</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/* 描述一段物理内存区间及其属性 */</span>
+<span class="token keyword">struct</span> <span class="token class-name">memblock_region</span> <span class="token punctuation">{</span>
+    <span class="token class-name">phys_addr_t</span> base<span class="token punctuation">;</span>          <span class="token comment">// 物理内存区间的起始地址</span>
+    <span class="token class-name">phys_addr_t</span> size<span class="token punctuation">;</span>          <span class="token comment">// 物理内存区间的大小</span>
+    <span class="token keyword">enum</span> <span class="token class-name">memblock_flags</span> flags<span class="token punctuation">;</span> <span class="token comment">// 内存区域的属性标志</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">ifdef</span> <span class="token expression">CONFIG_NUMA</span></span>
+    <span class="token keyword">int</span> nid<span class="token punctuation">;</span>                   <span class="token comment">// 区域所属的 NUMA 节点编号</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+<span class="token punctuation">}</span><span class="token punctuation">;</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p><strong>④区间操作</strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>Linux</code>可通过<code>memblock</code>提供的<strong>区间管理接口</strong>完成物理内存区域的<strong>添加</strong>、<strong>移除</strong>、<strong>预留</strong>和<strong>解除预留</strong>，详细如下所示</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> memblock的常用区间管理接口包括memblock_add、memblock_remove、memblock_reserve和memblock_phys_free等</div>
+<blockquote>
+<p><code>memblock_add</code>用于向<code>memblock.memory</code><strong>添加新的内存区间</strong>，<code>memblock_remove</code>则用于从中<strong>移除指定的内存区间</strong></p>
+</blockquote>
+<blockquote>
+<p><code>memblock_reserve</code>用于将指定地址范围<strong>登记为保留区域</strong>，<code>memblock_phys_free</code>则用于<strong>释放早期内存预留并在适当阶段归还</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 当memblock_add添加的内存区域与已有区域物理地址连续，且属性标志及NUMA节点归属相同时，Linux会自动将其合并</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> memblock_reserve不会从memblock.memory中移除对应的物理内存区间，而是将其单独登记到memblock.reserved中</div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> memblock_add仅将内存区间登记到管理结构中，不代表该区域均可分配，实际分配仍需排除已保留及禁止常规分配的内存区域</div>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 将物理地址区间 [base, base + size) 登记到 memblock.memory，描述系统的物理内存范围
+ * 已有重叠部分不会重复添加；相邻且属性兼容的区域可合并
+ *
+ * 参数：
+ * base      输入，待登记区域的起始物理地址
+ * size      输入，待登记区域的大小，单位为字节
+ *
+ * 返回值：
+ * 0         登记成功
+ * 负错误码  登记失败，例如区域描述符数组无法扩容
+ */</span>
+<span class="token keyword">int</span> <span class="token function">memblock_add</span><span class="token punctuation">(</span><span class="token class-name">phys_addr_t</span> base<span class="token punctuation">,</span> <span class="token class-name">phys_addr_t</span> size<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+<span class="token comment">/*
+ * 函数功能：
+ * 从 memblock.memory 中移除物理地址区间 [base, base + size) 的登记
+ * 按需拆分已有区域，使移除部分不再属于 memblock 管理的系统内存范围
+ *
+ * 参数：
+ * base      输入，待移除区域的起始物理地址
+ * size      输入，待移除区域的大小，单位为字节
+ *
+ * 返回值：
+ * 0         移除操作成功，目标区间没有登记时也可返回成功
+ * 负错误码  移除失败，例如拆分区域所需的描述符空间不足
+ */</span>
+<span class="token keyword">int</span> <span class="token function">memblock_remove</span><span class="token punctuation">(</span><span class="token class-name">phys_addr_t</span> base<span class="token punctuation">,</span> <span class="token class-name">phys_addr_t</span> size<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+<span class="token comment">/*
+ * 函数功能：
+ * 将物理地址区间 [base, base + size) 加入 memblock.reserved，供分配器避开该区域
+ * static 限定内部链接；__always_inline 向编译器请求强制内联
+ *
+ * 参数：
+ * base      输入，待保留区域的起始物理地址
+ * size      输入，待保留区域的大小，单位为字节
+ *
+ * 返回值：
+ * 0         保留操作成功
+ * 负错误码  保留失败，例如区域描述符数组无法扩容
+ */</span>
+<span class="token keyword">static</span> __always_inline <span class="token keyword">int</span> <span class="token function">memblock_reserve</span><span class="token punctuation">(</span><span class="token class-name">phys_addr_t</span> base<span class="token punctuation">,</span> <span class="token class-name">phys_addr_t</span> size<span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+	<span class="token comment">// NUMA_NO_NODE 表示保留记录不指定 NUMA 节点；0 表示不附加区域标志</span>
+	<span class="token comment">// 将指定区间登记到 memblock.reserved，并返回登记结果</span>
+	<span class="token keyword">return</span> <span class="token function">__memblock_reserve</span><span class="token punctuation">(</span>base<span class="token punctuation">,</span> size<span class="token punctuation">,</span> NUMA_NO_NODE<span class="token punctuation">,</span> <span class="token number">0</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+<span class="token punctuation">}</span>
+
+<span class="token comment">/*
+ * 函数功能：
+ * 释放启动期分配的物理内存；早期通过移除 memblock.reserved 中的保留记录完成
+ * slab 已可用时调用保留页释放路径，处理区间内可归还伙伴系统的完整页面
+ * CONFIG_ARCH_KEEP_MEMBLOCK 启用时，后期仍同步移除 memblock 的保留记录
+ *
+ * 参数：
+ * base      输入，待释放内存块的起始物理地址
+ * size      输入，待释放内存块的大小，单位为字节
+ *
+ * 返回值：
+ * 0         保留记录移除成功，或当前阶段无需更新保留记录
+ * 负错误码  移除保留记录失败
+ *
+ * 返回值反映保留记录处理结果；后期归还伙伴系统的结果不通过此返回值报告
+ */</span>
+<span class="token keyword">int</span> <span class="token function">memblock_phys_free</span><span class="token punctuation">(</span><span class="token class-name">phys_addr_t</span> base<span class="token punctuation">,</span> <span class="token class-name">phys_addr_t</span> size<span class="token punctuation">)</span><span class="token punctuation">;</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p><strong>⑤早期分配</strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>Linux</code>在启动早期可通过<code>memblock</code>提供的<strong>内存分配接口</strong>从已登记的物理内存中查找<strong>满足条件的可用内存区间</strong>进行分配</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 常用的memblock内存分配接口有memblock_alloc和memblock_phys_alloc，分别返回内核虚拟地址和物理地址，声明如下所示</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> memblock默认从高地址向低地址搜索空闲内存，分配成功后将对应区域登记到memblock.reserved，防止后续重复分配</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 实际分配时memblock需排除已保留及禁止常规分配的内存区域，并满足内存大小、地址对齐、物理地址范围及NUMA节点等约束</div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> memblock_alloc需要通过phys_to_virt将物理地址转换为内核虚拟地址，因此要求分配的物理内存已建立有效的内核线性映射</div>
+<blockquote>
+<p><code>Linux</code>通常会为可映射的系统<code>RAM</code>建立<strong>内核线性映射</strong>，并将映射关系记录在<strong>内核页表</strong>中，但会排除<code>MEMBLOCK_NOMAP</code>等区域</p>
+</blockquote>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 在启动早期分配并保留一块物理连续内存，清零申请的 size 字节，返回内核虚拟地址
+ * static 限定函数的内部链接；__always_inline 向编译器请求强制内联
+ *
+ * 参数：
+ * size      输入，申请的内存大小，单位为字节
+ * align     输入，分配起始地址的对齐要求，单位为字节
+ *
+ * 返回值：
+ * 非 NULL   分配成功，返回已清零内存的内核虚拟地址
+ * NULL      分配失败
+ */</span>
+<span class="token keyword">static</span> __always_inline <span class="token keyword">void</span> <span class="token operator">*</span><span class="token function">memblock_alloc</span><span class="token punctuation">(</span><span class="token class-name">phys_addr_t</span> size<span class="token punctuation">,</span>
+                                             <span class="token class-name">phys_addr_t</span> align<span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// MEMBLOCK_LOW_LIMIT 为搜索的物理地址下界，本版本定义为 0；底层仍会避开第一个物理页</span>
+    <span class="token comment">// MEMBLOCK_ALLOC_ACCESSIBLE 是上界标记，底层将其解释为 memblock.current_limit</span>
+    <span class="token comment">// NUMA_NO_NODE 表示不限定 NUMA 节点</span>
+    <span class="token comment">// 委托底层分配并保留物理内存，转换为内核虚拟地址，再清零 size 字节</span>
+    <span class="token keyword">return</span> <span class="token function">memblock_alloc_try_nid</span><span class="token punctuation">(</span>size<span class="token punctuation">,</span> align<span class="token punctuation">,</span> MEMBLOCK_LOW_LIMIT<span class="token punctuation">,</span>
+                                  MEMBLOCK_ALLOC_ACCESSIBLE<span class="token punctuation">,</span> NUMA_NO_NODE<span class="token punctuation">)</span><span class="token punctuation">;</span>
+<span class="token punctuation">}</span>
+
+<span class="token comment">/*
+ * 函数功能：
+ * 在启动早期分配并保留一块物理连续内存，返回物理地址；此接口不保证将内存清零
+ * static 限定函数的内部链接；__always_inline 向编译器请求强制内联
+ *
+ * 参数：
+ * size      输入，申请的内存大小，单位为字节
+ * align     输入，分配起始物理地址的对齐要求，单位为字节
+ *
+ * 返回值：
+ * 非 0      分配成功，返回内存块的起始物理地址
+ * 0         分配失败
+ */</span>
+<span class="token keyword">static</span> __always_inline <span class="token class-name">phys_addr_t</span> <span class="token function">memblock_phys_alloc</span><span class="token punctuation">(</span><span class="token class-name">phys_addr_t</span> size<span class="token punctuation">,</span>
+                                                        <span class="token class-name">phys_addr_t</span> align<span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 第三个参数 0 指定物理地址搜索下界；底层会将实际下界至少提高到 PAGE_SIZE</span>
+    <span class="token comment">// MEMBLOCK_ALLOC_ACCESSIBLE 指定使用 memblock.current_limit 作为搜索上界</span>
+    <span class="token comment">// 底层不限定 NUMA 节点，分配并保留内存后直接返回物理地址</span>
+    <span class="token keyword">return</span> <span class="token function">memblock_phys_alloc_range</span><span class="token punctuation">(</span>size<span class="token punctuation">,</span> align<span class="token punctuation">,</span> <span class="token number">0</span><span class="token punctuation">,</span>
+                                     MEMBLOCK_ALLOC_ACCESSIBLE<span class="token punctuation">)</span><span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token function">memblock_alloc</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                                                    <span class="token comment">// 申请早期内存，返回内核虚拟地址</span>
+    └── <span class="token function">memblock_alloc_try_nid</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                                    <span class="token comment">// 根据地址范围及 NUMA 节点尝试分配</span>
+          ├── <span class="token function">memblock_alloc_internal</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                             <span class="token comment">// 执行内存分配并转换为虚拟地址</span>
+          │     └── <span class="token function">memblock_alloc_range_nid</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                      <span class="token comment">// 查找并分配满足条件的物理内存</span>
+          │           ├── <span class="token function">memblock_find_in_range_node</span><span class="token punctuation">(</span><span class="token punctuation">)</span>             <span class="token comment">// 查找符合约束的空闲区域</span>
+          │           │     ├── <span class="token function">__memblock_find_range_bottom_up</span><span class="token punctuation">(</span><span class="token punctuation">)</span>   <span class="token comment">// 从低地址向高地址搜索</span>
+          │           │     └── <span class="token function">__memblock_find_range_top_down</span><span class="token punctuation">(</span><span class="token punctuation">)</span>    <span class="token comment">// 从高地址向低地址搜索</span>
+          │           └── <span class="token function">__memblock_reserve</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                      <span class="token comment">// 将分配区域登记为内核保留内存</span>
+          └── <span class="token function">memset</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                                              <span class="token comment">// 将分配的内存清零</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p><strong>⑥内存交接</strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>Linux</code>在完成内存识别及早期分配后，会根据<code>memblock</code>信息初始化<code>Node</code>、<code>Zone</code>及<code>Page</code>，并将空闲页面移交<strong>伙伴系统</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> Linux根据已识别的物理内存布局初始化Node、Zone管理结构，并为有效物理页帧建立Page描述符，包括内核保留及NOMAP区域</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> Linux会从.memory中筛选空闲内存并转换为物理页帧范围，再按阶数组织连续页面块，更新页面管理状态并加入伙伴系统空闲链表</div>
+<blockquote>
+<p><code>Linux</code>通过<strong>物理页帧号</strong><code>PFN</code>标识物理内存中的每个页面，并提供实现<code>PHYS_PFN</code>和<code>PFN_PHYS</code>实现<code>PFN</code>和<strong>页起始物理地址</strong>的转换</p>
+</blockquote>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> memblock_free_all仅将未被保留且允许常规分配的完整物理页面移交伙伴系统，不包含内核保留及MEMBLOCK_NOMAP区域</div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> 内存交接不会移动实际内存数据，也不会取消已有的内核线性映射，主要改变页面管理状态及其在伙伴系统中的管理关系</div>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token function">start_kernel</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                                                   <span class="token comment">// Linux 内核启动入口</span>
+    ├── <span class="token function">setup_arch</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                                             <span class="token comment">// 完成架构相关的早期内存初始化</span>
+    ├── <span class="token function">mm_core_init_early</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                                     <span class="token comment">// 建立物理内存管理结构</span>
+    │     └── <span class="token function">free_area_init</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                                   <span class="token comment">// 组织 Node、Zone、Page 初始化</span>
+    │           ├── <span class="token function">sparse_init</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                                <span class="token comment">// 建立稀疏内存元数据</span>
+    │           ├── <span class="token function">free_area_init_node</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                        <span class="token comment">// 初始化节点及 Zone</span>
+    │           │     └── <span class="token function">free_area_init_core</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                  <span class="token comment">// 设置 Zone 内部管理结构</span>
+    │           └── <span class="token function">memmap_init</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                                <span class="token comment">// 初始化 struct page</span>
+    └── <span class="token function">mm_core_init</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                                           <span class="token comment">// 初始化常规内存分配机制</span>
+          └── <span class="token function">memblock_free_all</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                                <span class="token comment">// 移交未保留的可用页面</span>
+                └── <span class="token function">free_low_memory_core_early</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                 <span class="token comment">// 遍历可用的物理地址区间</span>
+                      └── <span class="token function">__free_memory_core</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                   <span class="token comment">// 换算完整的物理页面范围</span>
+                            └── <span class="token function">__free_pages_memory</span><span class="token punctuation">(</span><span class="token punctuation">)</span>            <span class="token comment">// 根据对齐与大小拆分页面块</span>
+                                  └── <span class="token function">memblock_free_pages</span><span class="token punctuation">(</span><span class="token punctuation">)</span>      <span class="token comment">// 将页面块释放到伙伴系统</span>
+                                        └── <span class="token function">__free_pages_core</span><span class="token punctuation">(</span><span class="token punctuation">)</span>  <span class="token comment">// 更新页面状态并加入空闲管理</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+
+
+                
+            </div>
+            <hr/>
+
+            
+
+    <div class="reprint" id="reprint-statement">
+        
+            <div class="reprint__author">
+                <span class="reprint-meta" style="font-weight: bold;">
+                    <i class="fas fa-user">
+                        文章作者:
+                    </i>
+                </span>
+                <span class="reprint-info">
+                    <a href="/about" rel="external nofollow noreferrer">Paopaozi</a>
+                </span>
+            </div>
+            <div class="reprint__type">
+                <span class="reprint-meta" style="font-weight: bold;">
+                    <i class="fas fa-link">
+                        文章链接:
+                    </i>
+                </span>
+                <span class="reprint-info">
+                    <a href="https://paopaoziye.github.io/2026/11/09/linux-nei-cun-guan-li-si/">https://paopaoziye.github.io/2026/11/09/linux-nei-cun-guan-li-si/</a>
+                </span>
+            </div>
+            <div class="reprint__notice">
+                <span class="reprint-meta" style="font-weight: bold;">
+                    <i class="fas fa-copyright">
+                        版权声明:
+                    </i>
+                </span>
+                <span class="reprint-info">
+                    本博客所有文章除特別声明外，均采用
+                    <a href="https://creativecommons.org/licenses/by/4.0/deed.zh" rel="external nofollow noopener noreferrer" target="_blank">CC BY 4.0</a>
+                    许可协议。转载请注明来源
+                    <a href="/about" target="_blank" rel="noopener noreferrer">Paopaozi</a>
+                    !
+                </span>
+            </div>
+        
+    </div>
+
+    <script async defer>
+      document.addEventListener("copy", function (e) {
+        let toastHTML = '<span>复制成功，请遵循本文的转载规则</span><button class="btn-flat toast-action" onclick="navToReprintStatement()" style="font-size: smaller">查看</a>';
+        M.toast({html: toastHTML})
+      });
+
+      function navToReprintStatement() {
+        $("html, body").animate({scrollTop: $("#reprint-statement").offset().top - 80}, 800);
+      }
+    </script>
+
+
+
+            <div class="tag_share" style="display: block;">
+                <div class="post-meta__tag-list" style="display: inline-block;">
+                    
+                        <div class="article-tag">
+                            
+                                <a href="/tags/Linux-Kernel-7-1-0/">
+                                    <span class="chip bg-color">Linux Kernel 7.1.0</span>
+                                </a>
+                            
+                        </div>
+                    
+                </div>
+                <div class="post_share" style="zoom: 80%; width: fit-content; display: inline-block; float: right; margin: -0.15rem 0;">
+                    <link rel="stylesheet" type="text/css" href="/libs/share/css/share.min.css">
+<div id="article-share">
+
+    
+    <div class="social-share" data-sites="twitter,facebook,google,qq,qzone,wechat,weibo,douban,linkedin" data-wechat-qrcode-helper="<p>微信扫一扫即可分享！</p>"></div>
+    <script src="/libs/share/js/social-share.min.js"></script>
+    
+
+    
+
+</div>
+
+                </div>
+            </div>
+            
+        </div>
+    </div>
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+<article id="prenext-posts" class="prev-next articles">
+    <div class="row article-row">
+        
+        <div class="article col s12 m6" data-aos="fade-up">
+            <div class="article-badge left-badge text-color">
+                <i class="fas fa-chevron-left"></i>&nbsp;上一篇</div>
+            <div class="card">
+                <a href="/2026/11/10/linux-nei-cun-guan-li-wu/">
+                    <div class="card-image">
+                        
+                        <img src="/medias/featureimages/1.webp" class="responsive-img" alt="Linux内存管理（五）" loading="lazy" decoding="async">
+                        
+                        <span class="card-title">Linux内存管理（五）</span>
+                    </div>
+                </a>
+                <div class="card-content article-content">
+                    <div class="summary block-with-text">
+                        
+                            伙伴系统简介
+                        
+                    </div>
+                    <div class="publish-info">
+                        <span class="publish-date">
+                            <i class="far fa-clock fa-fw icon-date"></i>2026-11-10
+                        </span>
+                        <span class="publish-author">
+                            
+                            <i class="fas fa-bookmark fa-fw icon-category"></i>
+                            
+                            <a href="/categories/Linux/" class="post-category">
+                                    Linux
+                                </a>
+                            
+                            
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="card-action article-tags">
+                    
+                    <a href="/tags/Linux-Kernel-7-1-0/">
+                        <span class="chip bg-color">Linux Kernel 7.1.0</span>
+                    </a>
+                    
+                </div>
+                
+            </div>
+        </div>
+        
+        
+        <div class="article col s12 m6" data-aos="fade-up">
+            <div class="article-badge right-badge text-color">
+                下一篇&nbsp;<i class="fas fa-chevron-right"></i>
+            </div>
+            <div class="card">
+                <a href="/2026/11/09/linux-nei-cun-guan-li-san/">
+                    <div class="card-image">
+                        
+                        <img src="/medias/featureimages/1.webp" class="responsive-img" alt="Linux内存管理（三）" loading="lazy" decoding="async">
+                        
+                        <span class="card-title">Linux内存管理（三）</span>
+                    </div>
+                </a>
+                <div class="card-content article-content">
+                    <div class="summary block-with-text">
+                        
+                            物理内存管理
+                        
+                    </div>
+                    <div class="publish-info">
+                            <span class="publish-date">
+                                <i class="far fa-clock fa-fw icon-date"></i>2026-11-09
+                            </span>
+                        <span class="publish-author">
+                            
+                            <i class="fas fa-bookmark fa-fw icon-category"></i>
+                            
+                            <a href="/categories/Linux/" class="post-category">
+                                    Linux
+                                </a>
+                            
+                            
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="card-action article-tags">
+                    
+                    <a href="/tags/Linux-Kernel-7-1-0/">
+                        <span class="chip bg-color">Linux Kernel 7.1.0</span>
+                    </a>
+                    
+                </div>
+                
+            </div>
+        </div>
+        
+    </div>
+</article>
+
+</div>
+
+
+
+<!-- 代码块功能依赖 -->
+<script type="text/javascript" src="/libs/codeBlock/codeBlockFuction.js"></script>
+
+<!-- 代码语言 -->
+
+<script type="text/javascript" src="/libs/codeBlock/codeLang.js"></script>
+
+
+<!-- 代码块复制 -->
+
+<script type="text/javascript" src="/libs/codeBlock/codeCopy.js"></script>
+
+
+<!-- 代码块收缩 -->
+
+<script type="text/javascript" src="/libs/codeBlock/codeShrink.js"></script>
+
+
+    </div>
+    <div id="toc-aside" class="expanded col l3 hide-on-med-and-down">
+        <div class="toc-widget card" style="background-color: white;">
+            <div class="toc-title"><i class="far fa-list-alt"></i>&nbsp;&nbsp;目录</div>
+            <div id="toc-content"></div>
+        </div>
+    </div>
+</div>
+
+<!-- TOC 悬浮按钮. -->
+
+<div id="floating-toc-btn" class="hide-on-med-and-down">
+    <a class="btn-floating btn-large bg-color" href="#toc-content" aria-label="显示或隐藏目录" aria-controls="toc-content" aria-expanded="true">
+        <i class="fas fa-list-ul" aria-hidden="true"></i>
+    </a>
+</div>
+
+
+<script src="/libs/tocbot/tocbot.min.js"></script>
+<script>
+    $(function () {
+        tocbot.init({
+            tocSelector: '#toc-content',
+            contentSelector: '#articleContent',
+            headingsOffset: -($(window).height() * 0.4 - 45),
+            collapseDepth: Number('0'),
+            headingSelector: 'h2, h3, h4'
+        });
+
+        // modify the toc link href to support Chinese.
+        let i = 0;
+        let tocHeading = 'toc-heading-';
+        $('#toc-content a').each(function () {
+            $(this).attr('href', '#' + tocHeading + (++i));
+        });
+
+        // modify the heading title id to support Chinese.
+        i = 0;
+        $('#articleContent').children('h2, h3, h4').each(function () {
+            $(this).attr('id', tocHeading + (++i));
+        });
+
+        // Set scroll toc fixed.
+        let tocHeight = parseInt($(window).height() * 0.4 - 64);
+        let $tocWidget = $('.toc-widget');
+        $(window).scroll(function () {
+            let scroll = $(window).scrollTop();
+            /* add post toc fixed. */
+            if (scroll > tocHeight) {
+                $tocWidget.addClass('toc-fixed');
+            } else {
+                $tocWidget.removeClass('toc-fixed');
+            }
+        });
+
+        
+        /* 修复文章卡片 div 的宽度. */
+        let fixPostCardWidth = function (srcId, targetId) {
+            let srcDiv = $('#' + srcId);
+            if (srcDiv.length === 0) {
+                return;
+            }
+
+            let w = srcDiv.width();
+            if (w >= 450) {
+                w = w + 21;
+            } else if (w >= 350 && w < 450) {
+                w = w + 18;
+            } else if (w >= 300 && w < 350) {
+                w = w + 16;
+            } else {
+                w = w + 14;
+            }
+            $('#' + targetId).width(w);
+        };
+
+        // 切换TOC目录展开收缩的相关操作.
+        const expandedClass = 'expanded';
+        let $tocAside = $('#toc-aside');
+        let $mainContent = $('#main-content');
+        $('#floating-toc-btn .btn-floating').click(function (event) {
+            event.preventDefault();
+            let expanded = $tocAside.hasClass(expandedClass);
+            if (expanded) {
+                $tocAside.removeClass(expandedClass).hide();
+                $mainContent.removeClass('l9');
+            } else {
+                $tocAside.addClass(expandedClass).show();
+                $mainContent.addClass('l9');
+            }
+            $(this).attr('aria-expanded', String(!expanded));
+            fixPostCardWidth('artDetail', 'prenext-posts');
+        });
+        
+    });
+</script>
+
+    
+
+</main>
+
+
+
+
+    <footer class="page-footer bg-color">
+    
+    <div class="container row center-align" style="margin-bottom: 15px !important;">
+        <div class="col s12 m8 l8 copy-right">
+            Copyright&nbsp;&copy;
+            
+                <span id="year">2023-2026</span>
+            
+            <a href="/about" target="_blank" rel="noopener noreferrer">Paopaozi</a>
+            |&nbsp;Powered by&nbsp;<a href="https://hexo.io/" target="_blank" rel="noopener noreferrer">Hexo</a>
+            |&nbsp;Theme&nbsp;<a href="https://github.com/blinkfox/hexo-theme-matery" target="_blank" rel="noopener noreferrer">Matery</a>
+            <br>
+            
+            
+            
+            
+            
+            
+            <span id="busuanzi_container_site_pv">
+                |&nbsp;<i class="far fa-eye"></i>&nbsp;总访问量:&nbsp;<span id="busuanzi_value_site_pv"
+                    class="white-color"></span>&nbsp;次
+            </span>
+            
+            
+            <span id="busuanzi_container_site_uv">
+                |&nbsp;<i class="fas fa-users"></i>&nbsp;总访问人数:&nbsp;<span id="busuanzi_value_site_uv"
+                    class="white-color"></span>&nbsp;人
+            </span>
+            
+            <br>
+            
+            <span id="sitetime">载入运行时间...</span>
+            <script>
+                function siteTime() {
+                    var seconds = 1000;
+                    var minutes = seconds * 60;
+                    var hours = minutes * 60;
+                    var days = hours * 24;
+                    var years = days * 365;
+                    var today = new Date();
+                    var startYear = "2023";
+                    var startMonth = "2";
+                    var startDate = "22";
+                    var startHour = "0";
+                    var startMinute = "0";
+                    var startSecond = "0";
+                    var todayYear = today.getFullYear();
+                    var start = new Date(
+                        Number(startYear), Number(startMonth) - 1, Number(startDate),
+                        Number(startHour), Number(startMinute), Number(startSecond)
+                    );
+                    var diff = Date.now() - start.getTime();
+                    var diffYears = todayYear - start.getFullYear();
+                    var anniversary = new Date(start);
+                    anniversary.setFullYear(start.getFullYear() + diffYears);
+                    if (anniversary.getTime() > Date.now()) {
+                        diffYears--;
+                        anniversary.setFullYear(start.getFullYear() + diffYears);
+                    }
+                    diff = Date.now() - anniversary.getTime();
+                    var diffDays = Math.floor(diff / days);
+                    var diffHours = Math.floor((diff - diffDays * days) / hours);
+                    var diffMinutes = Math.floor((diff - diffDays * days - diffHours * hours) / minutes);
+                    var diffSeconds = Math.floor((diff - diffDays * days - diffHours * hours -
+                        diffMinutes * minutes) / seconds);
+                    if (startYear == todayYear) {
+                        document.getElementById("year").innerHTML = todayYear;
+                        document.getElementById("sitetime").innerHTML = "本站已安全运行 " + diffDays + " 天 " + diffHours +
+                            " 小时 " + diffMinutes + " 分钟 " + diffSeconds + " 秒";
+                    } else {
+                        document.getElementById("year").innerHTML = startYear + " - " + todayYear;
+                        document.getElementById("sitetime").innerHTML = "本站已安全运行 " + diffYears + " 年 " + diffDays +
+                            " 天 " + diffHours + " 小时 " + diffMinutes + " 分钟 " + diffSeconds + " 秒";
+                    }
+                }
+                siteTime();
+                setInterval(siteTime, 1000);
+            </script>
+            
+            <br>
+            
+        </div>
+        <div class="col s12 m4 l4 social-link social-statis">
+    <a href="https://github.com/paopaoziye" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="访问我的GitHub" data-position="top" data-delay="50">
+        <i class="fab fa-github"></i>
+    </a>
+
+
+
+    <a href="mailto:1781206070@qq.com" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="邮件联系我" data-position="top" data-delay="50">
+        <i class="fas fa-envelope-open"></i>
+    </a>
+
+
+
+
+
+
+
+    <a href="tencent://AddContact/?fromId=50&fromSubId=1&subcmd=all&uin=1781206070" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="QQ联系我: 1781206070" data-position="top" data-delay="50">
+        <i class="fab fa-qq"></i>
+    </a>
+
+
+
+
+
+
+
+    <a href="/atom.xml" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="RSS 订阅" data-position="top" data-delay="50">
+        <i class="fas fa-rss"></i>
+    </a>
+
+</div>
+    </div>
+</footer>
+
+<div class="progress-bar"></div>
+
+
+    <!-- 搜索遮罩框 -->
+<div id="searchModal" class="modal">
+    <div class="modal-content">
+        <div class="search-header">
+            <span class="title"><i class="fas fa-search" aria-hidden="true"></i>&nbsp;&nbsp;搜索</span>
+            <input type="search" id="searchInput" name="s" placeholder="请输入搜索的关键字"
+                   aria-label="搜索" class="search-input">
+        </div>
+        <div id="searchResult"></div>
+    </div>
+</div>
+
+<script type="text/javascript" src="/js/search.js"></script>
+<script type="text/javascript">
+$(function () {
+    searchFunc('/search.xml', 'searchInput', 'searchResult');
+});
+</script>
+
+    <!-- 回到顶部按钮 -->
+<div id="backTop" class="top-scroll">
+    <a class="btn-floating btn-large waves-effect waves-light" href="#!" aria-label="返回顶部">
+        <i class="fas fa-arrow-up" aria-hidden="true"></i>
+    </a>
+</div>
+
+
+    <script src="/libs/materialize/materialize.min.js"></script>
+    <script src="/libs/masonry/masonry.pkgd.min.js"></script>
+    <script src="/libs/aos/aos.js"></script>
+    <script src="/libs/scrollprogress/scrollProgress.min.js"></script>
+    <script src="/libs/lightGallery/js/lightgallery-all.min.js"></script>
+    <script src="/js/effects.js"></script>
+    <script src="/js/matery.js"></script>
+
+    <!-- Baidu Analytics -->
+
+    <!-- Baidu Push -->
+
+<script>
+    (function () {
+        var bp = document.createElement('script');
+        bp.src = 'https://zz.bdstatic.com/linksubmit/push.js';
+        var s = document.getElementsByTagName("script")[0];
+        s.parentNode.insertBefore(bp, s);
+    })();
+</script>
+
+    
+    <script async src="/libs/others/busuanzi.pure.mini.js"></script>
+    
+
+    
+
+    
+
+	
+    
+    <script>
+        window.MateryEffects.init({
+            effects: [
+                {
+                    name: 'clicklove',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/others/clicklove.js",
+                    options: { maxHearts: 32 }
+                },
+                {
+                    name: 'canvasNest',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/background/canvas-nest.js",
+                    options: {
+                        color: "0,0,255",
+                        opacity: 0.7,
+                        zIndex: -1,
+                        count: 99,
+                        fps: 30
+                    }
+                },
+                {
+                    name: 'ribbon',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/background/ribbon.min.js",
+                    options: {
+                        size: 150,
+                        alpha: 0.6,
+                        zIndex: -1,
+                        clickChange: true
+                    }
+                },
+                {
+                    name: 'ribbonDynamic',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/background/ribbon-dynamic.js",
+                    options: { fps: 30 }
+                },
+                {
+                    name: 'cursor',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/js/cursor.js",
+                    options: { maxParticles: 80 }
+                }
+            ],
+            typed: window.materyTypedConfig || null,
+            live2d: {"enabled":true,"src":"/live2dw/lib/L2Dwidget.min.js?094cbace49a39548bed64abff5988b05","options":{"pluginRootPath":"live2dw/","pluginJsPath":"lib/","pluginModelPath":"assets/","tagMode":true,"debug":false,"model":{"jsonPath":"/live2dw/assets/shizuku.model.json"},"display":{"position":"left","width":145,"height":315},"mobile":{"show":false,"scale":0.5},"react":{"opacityDefault":0.7,"opacityOnHover":0.8},"log":false}}
+        });
+    </script>
+
+    
+    <script src="/libs/instantpage/instantpage.js" type="module"></script>
+    
+
+        <style>
+            [bg-lazy] {
+                background-image: none !important;
+                background-color: #eee !important;
+            }
+        </style>
+        <script>
+            window.imageLazyLoadSetting = {
+                isSPA: false,
+                preloadRatio: 1,
+                processImages: null,
+            };
+        </script><script>window.addEventListener("load",function(){var t=/\.(gif|jpg|jpeg|tiff|png)$/i,r=/^data:image\/[a-z]+;base64,/;Array.prototype.slice.call(document.querySelectorAll("img[data-original]")).forEach(function(a){var e=a.parentNode;"A"===e.tagName&&(e.href.match(t)||e.href.match(r))&&(e.href=a.dataset.original)})});</script><script>!function(r){r.imageLazyLoadSetting.processImages=t;var e=r.imageLazyLoadSetting.isSPA,n=r.imageLazyLoadSetting.preloadRatio||1,c=a();function a(){var t=Array.prototype.slice.call(document.querySelectorAll("img[data-original]")),e=Array.prototype.slice.call(document.querySelectorAll("[bg-lazy]"));return t.concat(e)}function t(){e&&(c=a());for(var t,o=0;o<c.length;o++)0<=(t=(t=c[o]).getBoundingClientRect()).bottom&&0<=t.left&&t.top<=(r.innerHeight*n||document.documentElement.clientHeight*n)&&function(){var t,e,n,a,i=c[o];e=function(){c=c.filter(function(t){return i!==t}),r.imageLazyLoadSetting.onImageLoaded&&r.imageLazyLoadSetting.onImageLoaded(i)},(t=i).hasAttribute("bg-lazy")?(t.removeAttribute("bg-lazy"),e&&e()):(n=new Image,a=t.getAttribute("data-original"),n.onload=function(){t.src=a,t.removeAttribute("data-original"),e&&e()},t.src!==a&&(n.src=a))}()}function i(){clearTimeout(t.tId),t.tId=setTimeout(t,500)}t(),document.addEventListener("scroll",i),r.addEventListener("resize",i),r.addEventListener("orientationchange",i)}(this);</script></body>
+
+</html>

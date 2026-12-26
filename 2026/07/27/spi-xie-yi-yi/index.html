@@ -5,20 +5,20 @@
 
 <head>
     <meta charset="utf-8">
-    <meta name="keywords" content="SPI,串行通信,通信协议,时序">
-    <meta name="description" content="SPI 总线通信模式、时序与数据传输">
+    <meta name="keywords" content="SPI">
+    <meta name="description" content="SPI协议简介">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="canonical" href="https://paopaoziye.github.io/2026/07/27/spi-xie-yi-yi/">
     <link rel="alternate" type="application/atom+xml" title="Zfk&#39;s Study Notes Atom Feed" href="/atom.xml">
     <meta property="og:type" content="article">
     <meta property="og:title" content="SPI协议（一） | Zfk&#39;s Study Notes">
-    <meta property="og:description" content="SPI 总线通信模式、时序与数据传输">
+    <meta property="og:description" content="SPI协议简介">
     <meta property="og:url" content="https://paopaoziye.github.io/2026/07/27/spi-xie-yi-yi/">
     <meta property="og:site_name" content="Zfk&#39;s Study Notes">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="SPI协议（一） | Zfk&#39;s Study Notes">
-    <meta name="twitter:description" content="SPI 总线通信模式、时序与数据传输">
+    <meta name="twitter:description" content="SPI协议简介">
     <meta name="twitter:url" content="https://paopaoziye.github.io/2026/07/27/spi-xie-yi-yi/">
     <meta name="renderer" content="webkit|ie-stand|ie-comp">
     <meta name="mobile-web-app-capable" content="yes">
@@ -429,81 +429,110 @@
             <div id="articleContent">
                 <h1 id="串行协议"><a href="#串行协议" class="headerlink" title="串行协议"></a>串行协议</h1><h2 id="SPI协议"><a href="#SPI协议" class="headerlink" title="SPI协议"></a>SPI协议</h2><h3 id="SPI协议（一）"><a href="#SPI协议（一）" class="headerlink" title="SPI协议（一）"></a>SPI协议（一）</h3><h4 id="协议简介"><a href="#协议简介" class="headerlink" title="协议简介"></a>协议简介</h4><p><strong>①引言</strong></p>
 <blockquote>
-<p><strong>概述</strong>：也称为<strong>串行外设接口</strong>，是一种常用的<strong>同步全双工串行通信方式</strong>，主要用于<code>MCU</code>与<strong>外围器件</strong>之间的<strong>短距离高速通信</strong></p>
+<p><strong>概述</strong>：<code>SPI</code>是一种常用的<strong>同步串行通信接口</strong>，典型四线<code>SPI</code>支持<strong>全双工数据传输</strong>，主要用于<code>MCU</code>与<strong>外围器件</strong>间的<strong>短距离高速通信</strong></p>
 </blockquote>
-<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 典型SPI通常由SCLK、MOSI、MISO和CS/NSS四根信号线组成，分别用于提供同步时钟、发送数据、接收数据和片选</div>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 典型SPI由SCLK、MOSI、MISO和CS信号线组成，分别用于提供同步时钟、主设备发送数据、主设备接收数据和选择通信从设备</div>
 <blockquote>
 <p><code>SPI</code>将设备分为<strong>主设备和从设备</strong>，前者负责产生<strong>时钟信号</strong>并控制<strong>片选信号</strong>，后者主要根据前者提供的时钟<strong>完成数据收发</strong></p>
 </blockquote>
 <blockquote>
-<p><code>CS/NSS</code>为片选信号，通常由主机控制且<strong>低电平有效</strong>，主机通过拉低对应<code>CS</code>选择从设备，<strong>通信结束</strong>后再将其拉高</p>
+<p>多个从设备通常可以共享<code>SCLK</code>、<code>MOSI</code>和<code>MISO</code>信号线，通过独立<code>CS</code>进行选择，<strong>未选中的从设备</strong>通常将<code>MISO</code><strong>设为高阻态</strong></p>
+</blockquote>
+<blockquote>
+<p><code>CS</code>通常由主设备控制且<strong>低电平有效</strong>，主设备通过拉低对应<code>CS</code>选择从设备并<strong>保持整个通信期间有效</strong>，通信结束后再将其<strong>拉高</strong></p>
 </blockquote>
 <div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> SPI结构简单、协议开销较小，支持较高的通信速率和全双工数据传输，适合MCU与高速外设之间进行高效的数据交换</div>
 <div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> SPI缺少统一的设备寻址、错误校验和总线仲裁机制，连接多个从设备时通常需要增加独立片选线，不适合复杂的多节点通信场景</div>
-<p><strong>②帧格式</strong></p>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> 在部分SPI Flash中，CS的上升沿标志着当前指令事务结束，传输期间应保持CS有效避免指令执行异常或数据传输不完整</div>
+<p><img src="/images/loading.gif" data-original="/image/SPI_1.png" alt="SPI硬件连接示意图"><br><strong>②收发原理</strong></p>
 <blockquote>
-<p><strong>概述</strong>：<code>SPI</code>没有<strong>统一固定的帧格式</strong>，一次通信通常由<code>CS</code>有效开始，在<code>SCLK</code>驱动下连续<strong>传输若干位数据</strong>，并在<code>CS</code>失效后结束</p>
+<p><strong>概述</strong>：典型<code>SPI</code>采用<strong>全双工同步通信</strong>，主机在产生<code>SCLK</code>的同时，通过<code>MOSI</code><strong>发送数据</strong>，并通过<code>MISO</code><strong>同步接收</strong>从机返回的数据</p>
 </blockquote>
-<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> SPI本身主要规定基本的数据传输时序即时钟极性CPOL、时钟相位CPHA、传输顺序和数据宽度，保证主从设备安全完成数据交互</div>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> SPI控制器主要由总线接口、寄存器组、数据缓冲器、移位寄存器、时钟发生器和通信控制逻辑等模块组成，详细如下图所示</div>
+<blockquote>
+<p><strong>发送通路</strong>为<code>CPU -&gt; TXDR -&gt; TX FIFO -&gt; TX Shift Register -&gt; MOSI</code>，<strong>接收通路</strong>为<code>MISO -&gt; RX Shift Register -&gt; RX FIFO -&gt; RXDR -&gt; CPU</code></p>
+</blockquote>
+<blockquote>
+<p><code>SPI</code>收发过程中，可通过<code>TXE</code>、<code>TXP</code>、<code>RXNE</code>、<code>RXP</code>、<code>RXWNE</code>和<code>BSY/EOT</code>等标志位判断<strong>收发缓冲区状态</strong>及<strong>传输是否完成</strong></p>
+</blockquote>
+<blockquote>
+<p><code>TXE</code>表示<strong>发送数据寄存器为空</strong>，<code>TXP</code>表示<code>TX FIFO</code>中具有<strong>容纳下一数据包的可用空间</strong>，<code>RXNE</code>表示<strong>接收数据寄存器非空</strong></p>
+</blockquote>
+<blockquote>
+<p><code>RXWNE</code>表示<code>RX FIFO</code>中至少存在<strong>一个完整的数据字</strong>，<code>BSY</code>表示<code>SPI</code>当前仍处于<strong>数据传输状态</strong>，<code>EOT</code>表示<strong>本次配置的数据传输结束</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 不同芯片甚至同一芯片内部的SPI控制器，在硬件架构、数据缓冲和功能支持上可能存在差异，以适应不同外设的通信需求</div>
+<blockquote>
+<p>比如说<code>RK3576 SoC</code>内部就集成了通用<code>SPI</code>与<code>FSPI</code>，前者主要用于<strong>常规外设通信</strong>，后者针对<strong>串行<code>Flash</code>存储器</strong>进行了<strong>专门优化</strong></p>
+</blockquote>
+<blockquote>
+<p><code>STM32F407</code>的<code>SPI</code>控制器采用<strong>单级收发缓冲器</strong>，而<code>STM32H7B0</code>的<code>SPI</code>控制器采用<code>FIFO</code><strong>缓冲结构</strong>，具有更高的<strong>数据传输效率</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> TXE和TXP仅反映发送缓冲区的可写状态，不代表数据已经发送完成，实际传输结束需结合对应控制器的完成状态进行判断</div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> SPI接收数据时仍需由主设备持续产生SCLK时钟，典型全双工模式下，即使只需接收数据也通常发送占位数据Dummy Data</div>
+<blockquote>
+<p>部分<code>SPI</code>控制器支持<strong>专用接收模式</strong>，可以自动产生<strong>接收时钟</strong>驱动从设备输出数据，无需软件显式发送<code>Dummy Data</code></p>
+</blockquote>
+<p><img src="/images/loading.gif" data-original="/image/SPI_2.png" alt="SPI控制器架构"><br><strong>③通信时序</strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>SPI</code>没有<strong>统一的通信帧格式</strong>，一次通信通常由<code>CS</code>有效开始，在<code>SCLK</code>驱动下连续<strong>传输若干位数据</strong>，并在<code>CS</code>失效后结束</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> SPI通过时钟极性、时钟相位、数据传输顺序及数据位宽等参数约定传输方式，确保主从设备按照兼容的时序完成数据交换</div>
 <blockquote>
 <p><strong>时钟极性</strong>规定<code>SCLK</code>在<strong>空闲状态</strong>下保持高电平还是低电平，<strong>时钟相位</strong>规定数据在<code>SCLK</code>的第一个还是第二个<strong>有效边沿</strong>进行采样</p>
 </blockquote>
 <blockquote>
 <p><strong>传输顺序</strong>规定数据按<code>MSB First</code>还是<code>LSB First</code>逐位发送，<strong>数据宽度</strong>规定一次基本传输包含的<strong>有效数据位数</strong>，如<code>8 bit</code>或<code>16 bit</code></p>
 </blockquote>
-<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> SPI对帧内容限制较少，不同外设可以根据自身需求灵活定义命令、地址和数据等字段，具体结合对应的数据手册确定实际通信格式</div>
 <blockquote>
-<p>以<code>W25Q64</code>存储器为例，其<strong>读数据指令</strong>通常为<code>03H:[24位地址]:[数据]</code>，其中<code>03H</code>为读操作码</p>
+<p><strong>时钟极性</strong>和<strong>时钟相位</strong>可以两两组合形成<code>Mode 0-3</code>四种工作模式，详细如下图所示，主从设备需要采用<strong>兼容的时序配置</strong></p>
 </blockquote>
-<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 主从设备的CPOL、CPHA、传输顺序和数据宽度必须保持一致，否则可能导致数据错位或通信异常</div>
-<p><strong>③收发流程</strong></p>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> SPI不统一规定设备的命令格式、寄存器地址及数据帧结构，允许不同外设根据自身需求灵活设计通信协议与数据组织方式</div>
 <blockquote>
-<p><strong>概述</strong>：<code>SPI</code>采用<strong>全双工同步通信</strong>，主机在产生<code>SCLK</code>的同时，通过<code>MOSI</code><strong>发送数据</strong>，并通过<code>MISO</code><strong>同步接收</strong>从机返回的数据</p>
+<p>以<code>W25Q64</code>为例，读指令由<code>8</code>位操作码<code>03H</code>、<code>24</code>位地址及<strong>连续数据阶段</strong>组成，主机发送命令和地址后，从设备返回数据</p>
 </blockquote>
-<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> SPI收发本质上是主从设备的移位寄存器随SCLK同步移位，每个时钟周期同时完成一位数据的发送和接收</div>
-<blockquote>
-<p><code>SPI</code>收发流程为<code>CPU -&gt; TXDR -&gt; TX FIFO -&gt; TX Shift Register -&gt; MOSI</code>和<code>MISO -&gt; RX Shift Register -&gt; RX FIFO -&gt; RXDR -&gt; CPU</code></p>
-</blockquote>
-<blockquote>
-<p><code>SPI</code>收发过程中，可通过<code>TXE</code>、<code>TXP</code>、<code>RXNE</code>、<code>RXP</code>、<code>RXWNE</code>和<code>BSY/EOT</code>等标志位判断<strong>收发缓冲区状态</strong>及<strong>传输是否完成</strong></p>
-</blockquote>
-<blockquote>
-<p><code>TXE</code>表示<strong>发送数据寄存器为空</strong>，<code>TXP</code>表示<code>TX FIFO</code>中存在<strong>可写空间</strong>，<code>RXNE</code>表示<strong>接收数据寄存器非空</strong></p>
-</blockquote>
-<blockquote>
-<p><code>RXWNE</code>表示<code>RX FIFO</code>中至少存在<strong>一个完整的数据字</strong>，<code>BSY</code>表示<code>SPI</code>当前仍处于<strong>数据传输状态</strong>，<code>EOT</code>表示<strong>本次配置的数据传输结束</strong></p>
-</blockquote>
-<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> TX/RX FIFO可在CPU与移位寄存器之间缓存数据，减少CPU频繁访问数据寄存器的开销，但是不是所有SPI都支持TX/RX FIFO</div>
-<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> SPI接收数据时仍需要主机持续产生SCLK，因此纯接收场景下通常也需要发送Dummy Data以提供传输时钟</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> SPI主从设备的CPOL、CPHA、数据传输顺序及数据位宽等参数必须相互匹配，否则可能导致数据采样错误、位序错乱或通信异常</div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> SPI时钟频率过高会缩短数据稳定时间，可能导致数据的建立时间或保持时间不足，使接收端在采样时刻无法获取稳定数据</div>
+<p><img src="/images/loading.gif" data-original="/image/SPI_3.png" alt="SPI模式时序图"></p>
 <p><strong>④错误标志</strong></p>
 <blockquote>
-<p><strong>概述</strong>：<code>SPI</code>在通信过程中可通过<code>OVR</code>、<code>UDR</code>和<code>MODF</code>等错误标志判断是否发生<strong>接收溢出</strong>、<strong>发送下溢</strong>和<strong>模式冲突</strong></p>
+<p><strong>概述</strong>：用于记录<code>SPI</code>控制器在<strong>数据收发</strong>、<strong>通信控制</strong>及<strong>数据校验</strong>过程中检测到的各类硬件异常，并通过<strong>状态寄存器</strong>反映故障信息</p>
 </blockquote>
-<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 常见SPI错误主要集中在收发缓冲、主从模式和总线状态等方面，可结合对应标志位进行定位</div>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 常见SPI错误状态标志有OVR、UDR和MODF等，分别表示接收溢出、发送欠载和主模式故障，具体支持情况因控制器而异</div>
 <blockquote>
-<p><code>OVR</code>：表示<strong>旧的接收数据尚未及时读取</strong>时新的数据再次到达即发生<strong>接收溢出</strong>，通常由<code>CPU</code><strong>处理不及时</strong>或<strong>接收速率过高</strong>引起</p>
-</blockquote>
-<blockquote>
-<p><code>UDR</code>：表示需要发送数据时发送端<strong>未及时提供新的数据</strong>即发生<strong>发送下溢</strong>，通常由<strong>数据准备不及时</strong>或<strong>从机响应速度不足</strong>引起</p>
+<p><code>OVR</code>：表示<strong>旧的接收数据尚未及时读取</strong>后续数据到达且无法保存，通常由<code>CPU</code>或<code>DMA</code><strong>处理不及时</strong>或<strong>接收速率过高</strong>引起</p>
 </blockquote>
 <blockquote>
-<p><code>MODF</code>：表示<code>SPI</code>发生<strong>主从模式冲突</strong>，通常与主机模式下<code>NSS/CS</code><strong>状态异常</strong>或<strong>多个主设备同时驱动总线</strong>有关</p>
+<p><code>UDR</code>：表示需要发送数据时发送缓冲区<strong>未及时提供有效数据</strong>，常见于<strong>从设备模式</strong>，通常由<strong>数据准备不及时</strong>或<strong>响应速度不足</strong>引起</p>
+</blockquote>
+<blockquote>
+<p><code>MODF</code>：表示<code>SPI</code>控制器发生<strong>主模式故障</strong>，通常由主模式下<code>NSS</code><strong>信号状态异常</strong>、<strong>软件片选配置错误</strong>或<strong>多个主设备争用总线</strong>引起</p>
 </blockquote>
 <div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> SPI协议本身不规定CRC校验，但部分SPI控制器支持硬件CRC功能，启用后可通过CRCERR等标志判断是否发生CRC校验错误</div>
-<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 不同SPI控制器支持的错误类型并不完全一致，部分标志仅在特定工作模式或功能开启后才会产生</div>
-<p><strong>⑤功能扩展</strong></p>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> SPI控制器无法检测所有通信异常，例如CPOL/CPHA配置错误和从设备未响应，即使未产生错误标志，也不代表通信数据正确</div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> 错误标志通常需要按照控制器规定的寄存器操作顺序清除，部分异常还需重新配置或初始化SPI控制器，才能恢复正常通信</div>
+<p><img src="/images/loading.gif" data-original="/image/SPI_4.png" alt="SPI错误标志"><br><strong>⑤扩展接口</strong></p>
 <blockquote>
-<p><strong>概述</strong>：为了<strong>减少引脚数量或提高数据吞吐率</strong>，<code>SPI</code>又发展出了<code>3-Wire SPI</code>、<code>Dual SPI</code>、<code>Quad SPI</code>和<code>OctoSPI</code>等扩展形式</p>
+<p><strong>概述</strong>：在传统<code>SPI</code>基础上，通过调整<strong>连接方式</strong>、<strong>并行数据线数量</strong>和<strong>传输模式</strong>，实现<strong>更灵活的通信方式与更高的数据传输效率</strong></p>
 </blockquote>
-<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 3-Wire SPI主要用于减少引脚占用，而Dual/Quad/OctoSPI主要通过增加并行数据线提高单位时钟周期的数据传输能力简洁一点</div>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> SPI扩展接口主要有3-Wire SPI、Dual SPI、QSPI和OSPI，其中3-Wire SPI主要用于减少引脚占用，其余接口主要用于提高传输效率</div>
 <blockquote>
-<p><code>3-Wire SPI</code>：将<code>MOSI</code>和<code>MISO</code>合并为一根<strong>双向数据线</strong><code>SDIO</code>，以减少引脚占用，变为<strong>半双工通信</strong></p>
+<p><code>3-Wire SPI</code>：将<code>MOSI</code>和<code>MISO</code>合并为一根<strong>双向数据线</strong><code>SDIO</code>以减少引脚占用，由全双工通信变为<strong>半双工通信</strong></p>
 </blockquote>
 <blockquote>
-<p><code>Dual SPI</code>、<code>Quad SPI</code>和<code>OctoSPI</code>分别使用<code>2</code>、<code>4</code>、<code>8</code>根数据线<strong>并行传输</strong>，以提高<strong>单位时钟周期的数据传输能力</strong></p>
+<p><code>Dual SPI</code>、<code>QSPI</code>和<code>OSPI</code>分别采用<code>2</code>、<code>4</code>、<code>8</code>根<strong>双向数据线</strong>提高<strong>数据传输位宽</strong>，兼容传统<code>SPI</code>，多线传输通常采用<strong>半双工通信</strong></p>
 </blockquote>
-<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> Dual/Quad/OctoSPI可在指令、地址和数据阶段使用不同数量的数据线，并可结合DDR/DTR进一步提高传输带宽</div>
-<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 3-Wire SPI、Dual SPI、Quad SPI和OctoSPI并非所有设备都支持，具体的数据线切换、Dummy Cycle和时钟要求需参考芯片手册</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> Dual SPI、Quad和OSPI可在指令、地址和数据阶段使用不同数量的数据线，并可结合DDR/DTR传输模式进一步提高传输带宽</div>
+<blockquote>
+<p>以<code>QSPI</code>为例，常见传输模式有<code>1-1-4</code>、<code>1-4-4</code>和<code>4-4-4</code>等，其中<code>1-1-4</code>表示命令和地址使用<strong>单线传输</strong>，数据使用<strong>四线传输</strong></p>
+</blockquote>
+<blockquote>
+<p><code>DDR/DTR</code>通过在<code>SCLK</code>的<strong>上升沿和下降沿</strong>分别传输数据，使每根数据线在一个时钟周期内传输<code>2 bit</code>，从而实现<strong>理论传输速率翻倍</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> Dual SPI、QSPI和OSPI采用多线传输时，需按通信阶段切换数据线收发方向，读取时由从设备驱动数据线，写入时由主设备驱动</div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> 3-Wire SPI、Dual SPI、Quad SPI和OctoSPI并非所有设备都支持，具体的数据线切换、Dummy Cycle和时钟要求需参考芯片手册</div>
+<p><img src="/images/loading.gif" data-original="/image/SPI_5.png" alt="SPI扩展接口"></p>
+
                 
             </div>
             <hr/>

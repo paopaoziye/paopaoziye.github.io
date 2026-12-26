@@ -5,7 +5,7 @@
 
 <head>
     <meta charset="utf-8">
-    <meta name="keywords" content="LittleFS,文件系统,源码阅读">
+    <meta name="keywords" content="LittleFS">
     <meta name="description" content="LittleFS文件系统源码阅读">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -427,7 +427,38 @@
 
         <div class="card-content article-card-content">
             <div id="articleContent">
-                
+                <h1 id="文件系统"><a href="#文件系统" class="headerlink" title="文件系统"></a>文件系统</h1><h2 id="LittleFS源码阅读"><a href="#LittleFS源码阅读" class="headerlink" title="LittleFS源码阅读"></a>LittleFS源码阅读</h2><h3 id="LittleFS源码阅读（一）"><a href="#LittleFS源码阅读（一）" class="headerlink" title="LittleFS源码阅读（一）"></a>LittleFS源码阅读（一）</h3><h4 id="系统简介"><a href="#系统简介" class="headerlink" title="系统简介"></a>系统简介</h4><p><strong>①引言</strong></p>
+<blockquote>
+<p><strong>概述</strong>：一个面向嵌入式设备的<strong>轻量级开源文件系统</strong>，可以在<a target="_blank" rel="noopener" href="https://github.com/littlefs-project/littlefs?utm_source=chatgpt.com">官方网站</a>获取其源码，其目录结构如下所示</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> LittleFS在底层Flash驱动之上提供文件和目录管理功能，通过统一的文件操作接口实现数据的存储、读取与管理</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> LittleFS支持写时复制、断电保护和动态磨损均衡等机制，提高数据存储的可靠性与Flash使用寿命，并且具有较高的可移植性</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> LittleFS的写时复制及元数据管理会带来额外的存储空间和读写开销，不适合对高吞吐量和大容量存储有较高要求的场景</div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> LittleFS本身不直接操作Flash硬件，而是通过块设备抽象接口访问底层存储，需要用户实现根据实际硬件特性相关接口完成适配</div>
+<pre class="line-numbers language-tree" data-language="tree"><code class="language-tree"><span class="token tree-root">littlefs/</span>
+<span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">lfs.c</span>             <span class="token tree-comment comment"># 文件系统核心实现</span>
+<span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">lfs.h</span>             <span class="token tree-comment comment"># 文件系统数据结构及API声明</span>
+<span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">lfs_util.c</span>        <span class="token tree-comment comment"># 辅助工具函数</span>
+<span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">lfs_util.h</span>        <span class="token tree-comment comment"># 辅助宏及工具函数声明</span>
+<span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">bd/</span>               <span class="token tree-comment comment"># 模拟块设备与测试用存储驱动</span>
+<span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">benches/</span>          <span class="token tree-comment comment"># 性能基准测试</span>
+<span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">runners/</span>          <span class="token tree-comment comment"># 测试运行器</span>
+<span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">tests/</span>            <span class="token tree-comment comment"># 文件系统功能与可靠性测试</span>
+<span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">scripts/</span>          <span class="token tree-comment comment"># 辅助脚本</span>
+<span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">DESIGN.md</span>         <span class="token tree-comment comment"># 文件系统设计原理</span>
+<span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">SPEC.md</span>           <span class="token tree-comment comment"># 文件系统存储格式规范</span>
+<span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">README.md</span>         <span class="token tree-comment comment"># 项目介绍及使用示例</span>
+<span class="token tree-glyph">└</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">Makefile</span>          <span class="token tree-comment comment"># 构建及测试规则</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p><strong>②基本架构</strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>LittleFS</code>从功能上可以划分为<strong>文件与目录管理</strong>、<strong>数据与元数据管理</strong>、<strong>缓存管理与块分配</strong>和<strong>一致性与磨损管理</strong>四个逻辑模块</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 应用程序通过文件操作接口访问数据，LittleFS负责文件组织、元数据维护、缓存及存储块管理，并通过底层回调完成实际Flash操作</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> LittleFS通过块设备抽象接口将文件操作与Flash硬件操作进行解耦，使同一套文件系统核心能够适配不同的存储设备和嵌入式平台</div>
+<blockquote>
+<p>块设备抽象接口主要由<code>lfs_config</code>中的<strong>函数指针</strong>和<strong>相关配置参数</strong>组成，<code>LittleFS</code>内部通过这些接口与<strong>用户提供的存储驱动</strong>交互</p>
+</blockquote>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> </div>
                 
             </div>
             <hr/>
@@ -540,23 +571,23 @@
             <div class="article-badge left-badge text-color">
                 <i class="fas fa-chevron-left"></i>&nbsp;上一篇</div>
             <div class="card">
-                <a href="/2026/09/20/uart-xie-yi-er/">
+                <a href="/2026/09/11/modbus-xie-yi-yi/">
                     <div class="card-image">
                         
-                        <img src="/medias/featureimages/29.webp" class="responsive-img" alt="UART协议（二）" loading="lazy" decoding="async">
+                        <img src="/medias/featureimages/29.webp" class="responsive-img" alt="Modbus协议（一）" loading="lazy" decoding="async">
                         
-                        <span class="card-title">UART协议（二）</span>
+                        <span class="card-title">Modbus协议（一）</span>
                     </div>
                 </a>
                 <div class="card-content article-content">
                     <div class="summary block-with-text">
                         
-                            基于STM32F407VET6撰写裸机驱动
+                            Modbus Application Protocol简介
                         
                     </div>
                     <div class="publish-info">
                         <span class="publish-date">
-                            <i class="far fa-clock fa-fw icon-date"></i>2026-09-20
+                            <i class="far fa-clock fa-fw icon-date"></i>2026-09-11
                         </span>
                         <span class="publish-author">
                             
@@ -599,7 +630,7 @@
                 <div class="card-content article-content">
                     <div class="summary block-with-text">
                         
-                            FreeRTOS任务调度
+                            FreeRTOS列表结构，主要围绕list.c和list.h
                         
                     </div>
                     <div class="publish-info">

@@ -1,0 +1,2177 @@
+<!DOCTYPE HTML>
+<html lang="zh-CN">
+
+
+
+<head>
+    <meta charset="utf-8">
+    <meta name="keywords" content="FreeRTOS源码阅读（九）, Zfk&#39;s Study Notes">
+    <meta name="description" content="FreeRTOS信号量与互斥量">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="canonical" href="https://paopaoziye.github.io/2026/09/30/freertos-yuan-ma-yue-du-jiu/">
+    <link rel="alternate" type="application/atom+xml" title="Zfk&#39;s Study Notes Atom Feed" href="/atom.xml">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="FreeRTOS源码阅读（九） | Zfk&#39;s Study Notes">
+    <meta property="og:description" content="FreeRTOS信号量与互斥量">
+    <meta property="og:url" content="https://paopaoziye.github.io/2026/09/30/freertos-yuan-ma-yue-du-jiu/">
+    <meta property="og:site_name" content="Zfk&#39;s Study Notes">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="FreeRTOS源码阅读（九） | Zfk&#39;s Study Notes">
+    <meta name="twitter:description" content="FreeRTOS信号量与互斥量">
+    <meta name="twitter:url" content="https://paopaoziye.github.io/2026/09/30/freertos-yuan-ma-yue-du-jiu/">
+    <meta name="renderer" content="webkit|ie-stand|ie-comp">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <!-- Global site tag (gtag.js) - Google Analytics -->
+
+
+    <title>FreeRTOS源码阅读（九） | Zfk&#39;s Study Notes</title>
+    <link rel="icon" type="image/png" href="/favicon.png">
+
+    <link rel="stylesheet" type="text/css" href="/libs/awesome/css/all.css">
+    <link rel="stylesheet" type="text/css" href="/libs/materialize/materialize.min.css">
+    <link rel="stylesheet" type="text/css" href="/libs/aos/aos.css">
+    <link rel="stylesheet" type="text/css" href="/libs/animate/animate.min.css">
+    <link rel="stylesheet" type="text/css" href="/libs/lightGallery/css/lightgallery.min.css">
+    <link rel="stylesheet" type="text/css" href="/css/matery.css">
+    <link rel="stylesheet" type="text/css" href="/css/my.css">
+
+    <script src="/libs/jquery/jquery.min.js"></script>
+
+    <style type="text/css">
+        .uk-alert {
+            margin-bottom: 5px;
+            padding: 5px;
+            background: #ebf7fd;
+            color: #2d7091;
+            border: 0px solid #ffffff;
+            border-radius: 4px;
+            text-shadow: 0 1px 0 #ffffff;
+        }
+        .uk-alert-success {
+            background: rgba(120, 199, 9, 0.1);
+            color: rgba(120, 199, 9);
+            border-left: 6px solid rgba(120, 199, 9);
+            font-weight: 600;
+        }
+        .uk-alert-warning {
+            background: #FFF8E9;
+            color: #FFB91F;
+            border-left: 6px solid #FFB91F;
+            font-weight: 600;
+        }
+        .uk-alert-danger {
+            background: #FFE6E6;
+            color: #FF7979;
+            border-left: 6px solid#FF7979;
+            font-weight: 600;
+        }
+        .uk-alert-list {
+            background: #ECF7FE;
+            color: #3CACF4;
+            border-left: 6px solid#3CACF4;
+            font-weight: 600;
+        }
+ </style>
+<meta name="generator" content="Hexo 5.4.2">
+<style>.github-emoji { position: relative; display: inline-block; width: 1.2em; min-height: 1.2em; overflow: hidden; vertical-align: top; color: transparent; }  .github-emoji > span { position: relative; z-index: 10; }  .github-emoji img, .github-emoji .fancybox { margin: 0 !important; padding: 0 !important; border: none !important; outline: none !important; text-decoration: none !important; user-select: none !important; cursor: auto !important; }  .github-emoji img { height: 1.2em !important; width: 1.2em !important; position: absolute !important; left: 50% !important; top: 50% !important; transform: translate(-50%, -50%) !important; user-select: none !important; cursor: auto !important; } .github-emoji-fallback { color: inherit; } .github-emoji-fallback img { opacity: 0 !important; }</style>
+</head>
+
+
+
+<body>
+    <header class="navbar-fixed">
+    <nav id="headNav" class="bg-color nav-transparent">
+        <div id="navContainer" class="nav-wrapper container">
+            <div class="brand-logo">
+                <a href="/" class="waves-effect waves-light">
+                    
+                    <img src="/medias/my_logo.png" class="logo-img" alt="LOGO">
+                    
+                    <span class="logo-span">Zfk&#39;s Study Notes</span>
+                </a>
+            </div>
+            
+
+<a href="#" data-target="mobile-nav" class="sidenav-trigger button-collapse" aria-label="打开导航菜单"><i class="fas fa-bars" aria-hidden="true"></i></a>
+<ul class="right nav-menu">
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/" class="waves-effect waves-light">
+      
+      <i class="fas fa-home" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>首页</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/tags" class="waves-effect waves-light">
+      
+      <i class="fas fa-tags" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>标签</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/categories" class="waves-effect waves-light">
+      
+      <i class="fas fa-bookmark" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>分类</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/archives" class="waves-effect waves-light">
+      
+      <i class="fas fa-archive" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>归档</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/about" class="waves-effect waves-light">
+      
+      <i class="fas fa-user-circle" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>关于</span>
+    </a>
+    
+  </li>
+  
+  <li>
+    <a href="#searchModal" class="modal-trigger waves-effect waves-light" aria-label="搜索">
+      <i id="searchIcon" class="fas fa-search" aria-hidden="true" style="zoom: 0.85;"></i>
+    </a>
+  </li>
+</ul>
+
+
+<div id="mobile-nav" class="side-nav sidenav">
+
+    <div class="mobile-head bg-color">
+        
+        <img src="/medias/my_logo.png" class="logo-img circle responsive-img" alt="Zfk&#39;s Study Notes">
+        
+        <div class="logo-name">Zfk&#39;s Study Notes</div>
+        <div class="logo-desc">
+            
+            嵌入式系统、通信协议、RTOS 与软件开发学习笔记
+            
+        </div>
+    </div>
+
+    
+
+    <ul class="menu-list mobile-menu-list">
+        
+        <li class="m-nav-item">
+	  
+		<a href="/" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-home"></i>
+			
+			首页
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/tags" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-tags"></i>
+			
+			标签
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/categories" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-bookmark"></i>
+			
+			分类
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/archives" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-archive"></i>
+			
+			归档
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/about" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-user-circle"></i>
+			
+			关于
+		</a>
+          
+        </li>
+        
+        
+    </ul>
+</div>
+
+
+        </div>
+
+        
+    </nav>
+
+</header>
+
+    
+
+
+
+<div class="bg-cover pd-header post-cover" style="background-image: url('/medias/featureimages/38.webp')">
+    <div class="container" style="right: 0px;left: 0px;">
+        <div class="row">
+            <div class="col s12 m12 l12">
+                <div class="brand">
+                    <h1 class="description center-align post-title">FreeRTOS源码阅读（九）</h1>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+<main class="post-container content">
+
+    
+    <link rel="stylesheet" href="/libs/tocbot/tocbot.css">
+<style>
+    #articleContent h1::before,
+    #articleContent h2::before,
+    #articleContent h3::before,
+    #articleContent h4::before,
+    #articleContent h5::before,
+    #articleContent h6::before {
+        display: block;
+        content: " ";
+        height: 100px;
+        margin-top: -100px;
+        visibility: hidden;
+    }
+
+    #articleContent :focus-visible {
+        outline: 2px solid #42b983;
+        outline-offset: 3px;
+    }
+
+    #articleContent :focus-visible {
+        outline: 2px solid #42b983;
+        outline-offset: 3px;
+    }
+
+    .toc-fixed {
+        position: fixed;
+        top: 64px;
+    }
+
+    .toc-widget {
+        width: 345px;
+        padding-left: 20px;
+    }
+
+    .toc-widget .toc-title {
+        padding: 35px 0 15px 17px;
+        font-size: 1.5rem;
+        font-weight: bold;
+        line-height: 1.5rem;
+    }
+
+    .toc-widget ol {
+        padding: 0;
+        list-style: none;
+    }
+
+    #toc-content {
+        padding-bottom: 30px;
+        overflow: auto;
+    }
+
+    #toc-content ol {
+        padding-left: 10px;
+    }
+
+    #toc-content ol li {
+        padding-left: 10px;
+    }
+
+    #toc-content .toc-link:hover {
+        color: #42b983;
+        font-weight: 700;
+        text-decoration: underline;
+    }
+
+    #toc-content .toc-link::before {
+        background-color: transparent;
+        max-height: 25px;
+
+        position: absolute;
+        right: 23.5vw;
+        display: block;
+    }
+
+    #toc-content .is-active-link {
+        color: #42b983;
+    }
+
+    #floating-toc-btn {
+        position: fixed;
+        right: 15px;
+        bottom: 76px;
+        padding-top: 15px;
+        margin-bottom: 0;
+        z-index: 998;
+    }
+
+    #floating-toc-btn .btn-floating {
+        width: 48px;
+        height: 48px;
+    }
+
+    #floating-toc-btn .btn-floating i {
+        line-height: 48px;
+        font-size: 1.4rem;
+    }
+</style>
+<div class="row">
+    <div id="main-content" class="col s12 m12 l9">
+        <!-- 文章内容详情 -->
+<div id="artDetail">
+    <div class="card">
+        <div class="card-content article-info">
+            <div class="row tag-cate">
+                <div class="col s7">
+                    
+                    <div class="article-tag">
+                        
+                            <a href="/tags/FreeRTOS/">
+                                <span class="chip bg-color">FreeRTOS</span>
+                            </a>
+                        
+                    </div>
+                    
+                </div>
+                <div class="col s5 right-align">
+                    
+                    <div class="post-cate">
+                        <i class="fas fa-bookmark fa-fw icon-category"></i>
+                        
+                            <a href="/categories/RTOS/" class="post-category">
+                                RTOS
+                            </a>
+                        
+                    </div>
+                    
+                </div>
+            </div>
+
+            <div class="post-info">
+                
+                <div class="post-date info-break-policy">
+                    <i class="far fa-calendar-minus fa-fw"></i>发布日期:&nbsp;&nbsp;
+                    2026-09-30
+                </div>
+                
+
+                
+
+                
+
+                
+
+                
+            </div>
+        </div>
+        <hr class="clearfix">
+
+        
+        <!-- 是否加载使用自带的 prismjs. -->
+        <link rel="stylesheet" href="/libs/prism/prism.css">
+        
+
+        
+
+        <div class="card-content article-card-content">
+            <div id="articleContent">
+                <h1 id="RTOS"><a href="#RTOS" class="headerlink" title="RTOS"></a>RTOS</h1><h2 id="FreeRTOS源码阅读"><a href="#FreeRTOS源码阅读" class="headerlink" title="FreeRTOS源码阅读"></a>FreeRTOS源码阅读</h2><h3 id="FreeRTOS源码阅读（九）"><a href="#FreeRTOS源码阅读（九）" class="headerlink" title="FreeRTOS源码阅读（九）"></a>FreeRTOS源码阅读（九）</h3><h4 id="信号量与互斥量"><a href="#信号量与互斥量" class="headerlink" title="信号量与互斥量"></a>信号量与互斥量</h4><p><strong>①引言</strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>FreeRTOS</code>的信号量和互斥量是基于<code>Queue_t</code>实现的<strong>特殊队列</strong>，提供<code>xSemaphoreCreateCounting</code>等接口创建信号量和互斥量</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 由信号量和互斥量的创建接口可知，其本质就是数据项大小为0的特殊队列，不存储实际消息，仅复用队列的计数、阻塞与唤醒机制</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 普通信号量和消息队列的pcHead会被设置为一个非空地址，而互斥量则特意将其设置为NULL，用于运行时识别互斥量</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> queueQUEUE_TYPE_*宏也用于记录具体的队列对象类型，主要服务于跟踪和调试，仅在开启configUSE_TRACE_FACILITY时有效</div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> 互斥量依赖任务所有权和优先级继承机制，而中断没有任务身份，无法参与优先级继承，因此不能在中断中获取或释放互斥量</div>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/* semphr.h */</span>
+<span class="token comment">/* 信号量句柄与队列句柄共用表示，区别由对象类型和零长度载荷语义决定 */</span>
+<span class="token keyword">typedef</span> QueueHandle_t SemaphoreHandle_t<span class="token punctuation">;</span>
+
+<span class="token comment">/* 信号量对队列容量、载荷与等待时间的约定 */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name">semBINARY_SEMAPHORE_QUEUE_LENGTH</span>    <span class="token expression"><span class="token punctuation">(</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token number">1U</span> <span class="token punctuation">)</span> </span><span class="token comment">// 二值信号量的最大可用计数为 1</span></span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name">semSEMAPHORE_QUEUE_ITEM_LENGTH</span>      <span class="token expression"><span class="token punctuation">(</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token number">0U</span> <span class="token punctuation">)</span> </span><span class="token comment">// 信号量的数据项长度为 0，只维护计数，不复制载荷</span></span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name">semGIVE_BLOCK_TIME</span>                  <span class="token expression"><span class="token punctuation">(</span> <span class="token punctuation">(</span> TickType_t <span class="token punctuation">)</span> <span class="token number">0U</span> <span class="token punctuation">)</span>  </span><span class="token comment">// 释放信号量时不等待，最长阻塞时间固定为 0 tick</span></span>
+
+<span class="token comment">/* queue.c */</span>
+<span class="token comment">/* 复用pcHead成员作为互斥量标记，用于运行时识别 */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name">uxQueueType</span>         <span class="token expression">pcHead</span></span>
+
+<span class="token comment">/* pcHead为NULL表示互斥量，非NULL表示普通队列或信号量 */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name">queueQUEUE_IS_MUTEX</span> <span class="token expression"><span class="token constant">NULL</span></span></span>
+
+<span class="token comment">/* queue.h */</span>
+<span class="token comment">/* 队列对象类型标识 */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name">queueQUEUE_TYPE_BASE</span>                <span class="token expression"><span class="token punctuation">(</span> <span class="token punctuation">(</span> <span class="token class-name">uint8_t</span> <span class="token punctuation">)</span> <span class="token number">0U</span> <span class="token punctuation">)</span> </span><span class="token comment">// 普通消息队列</span></span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name">queueQUEUE_TYPE_MUTEX</span>               <span class="token expression"><span class="token punctuation">(</span> <span class="token punctuation">(</span> <span class="token class-name">uint8_t</span> <span class="token punctuation">)</span> <span class="token number">1U</span> <span class="token punctuation">)</span> </span><span class="token comment">// 普通互斥量</span></span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name">queueQUEUE_TYPE_COUNTING_SEMAPHORE</span>  <span class="token expression"><span class="token punctuation">(</span> <span class="token punctuation">(</span> <span class="token class-name">uint8_t</span> <span class="token punctuation">)</span> <span class="token number">2U</span> <span class="token punctuation">)</span> </span><span class="token comment">// 计数信号量</span></span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name">queueQUEUE_TYPE_BINARY_SEMAPHORE</span>    <span class="token expression"><span class="token punctuation">(</span> <span class="token punctuation">(</span> <span class="token class-name">uint8_t</span> <span class="token punctuation">)</span> <span class="token number">3U</span> <span class="token punctuation">)</span> </span><span class="token comment">// 二值信号量</span></span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name">queueQUEUE_TYPE_RECURSIVE_MUTEX</span>     <span class="token expression"><span class="token punctuation">(</span> <span class="token punctuation">(</span> <span class="token class-name">uint8_t</span> <span class="token punctuation">)</span> <span class="token number">4U</span> <span class="token punctuation">)</span> </span><span class="token comment">// 递归互斥量</span></span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 创建初始计数为 0 的二值信号量，需先 give 才能 take
+ *
+ * 参数：
+ * 无
+ *
+ * 返回值：
+ * 对象句柄  成功创建的二值信号量
+ * NULL      对象创建失败
+ */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">xSemaphoreCreateBinary</span><span class="token expression"><span class="token punctuation">(</span><span class="token punctuation">)</span>    <span class="token function">xQueueGenericCreate</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token number">1</span><span class="token punctuation">,</span> semSEMAPHORE_QUEUE_ITEM_LENGTH<span class="token punctuation">,</span> queueQUEUE_TYPE_BINARY_SEMAPHORE <span class="token punctuation">)</span></span></span>
+
+<span class="token comment">/*
+ * 函数功能：
+ * 创建最大计数 uxMaxCount、初始计数 uxInitialCount 的信号量
+ *
+ * 参数：
+ * uxMaxCount      输入，计数信号量允许的最大计数，必须大于 0
+ * uxInitialCount  输入，初始可用计数，不得超过 uxMaxCount
+ *
+ * 返回值：
+ * 对象句柄  成功创建的计数信号量
+ * NULL      对象创建失败
+ */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">xSemaphoreCreateCounting</span><span class="token expression"><span class="token punctuation">(</span> uxMaxCount<span class="token punctuation">,</span> uxInitialCount <span class="token punctuation">)</span>    <span class="token function">xQueueCreateCountingSemaphore</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> uxMaxCount <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> uxInitialCount <span class="token punctuation">)</span> <span class="token punctuation">)</span></span></span>
+
+ <span class="token comment">/*
+ * 函数功能：
+ * 动态创建初始可用的普通互斥锁，支持优先级继承，仅能在任务上下文获取和释放
+ *
+ * 参数：
+ * 无
+ *
+ * 返回值：
+ * 对象句柄  成功创建的互斥锁
+ * NULL      对象创建失败
+ */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">xSemaphoreCreateMutex</span><span class="token expression"><span class="token punctuation">(</span><span class="token punctuation">)</span>    <span class="token function">xQueueCreateMutex</span><span class="token punctuation">(</span> queueQUEUE_TYPE_MUTEX <span class="token punctuation">)</span></span></span>
+
+ <span class="token comment">/*
+  * 函数功能：
+  * 动态创建递归互斥锁，需配套使用 TakeRecursive 与 GiveRecursive
+  *
+  * 参数：
+  * 无
+  *
+  * 返回值：
+  * 对象句柄  成功创建的递归互斥锁
+  * NULL      对象创建失败
+  */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">xSemaphoreCreateRecursiveMutex</span><span class="token expression"><span class="token punctuation">(</span><span class="token punctuation">)</span>    <span class="token function">xQueueCreateMutex</span><span class="token punctuation">(</span> queueQUEUE_TYPE_RECURSIVE_MUTEX <span class="token punctuation">)</span></span></span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 动态创建计数信号量并设置初始计数
+ *
+ * 参数：
+ * uxMaxCount      输入，最大计数
+ * uxInitialCount  输入，初始计数，不得大于最大计数
+ *
+ * 返回值：
+ * 非 NULL         创建成功的信号量句柄
+ * NULL            参数无效或分配失败
+ */</span>
+QueueHandle_t <span class="token function">xQueueCreateCountingSemaphore</span><span class="token punctuation">(</span> <span class="token keyword">const</span> UBaseType_t uxMaxCount<span class="token punctuation">,</span>
+                                                <span class="token keyword">const</span> UBaseType_t uxInitialCount <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 保存动态创建得到的计数信号量句柄</span>
+    QueueHandle_t xHandle <span class="token operator">=</span> <span class="token constant">NULL</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 最大计数必须非零，初始计数不能超过最大计数</span>
+    <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> uxMaxCount <span class="token operator">!=</span> <span class="token number">0U</span> <span class="token punctuation">)</span> <span class="token operator">&amp;&amp;</span>
+        <span class="token punctuation">(</span> uxInitialCount <span class="token operator">&lt;=</span> uxMaxCount <span class="token punctuation">)</span> <span class="token punctuation">)</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 动态创建项目大小为 0 的队列，容量等于最大计数</span>
+        xHandle <span class="token operator">=</span> <span class="token function">xQueueGenericCreate</span><span class="token punctuation">(</span> uxMaxCount<span class="token punctuation">,</span> queueSEMAPHORE_QUEUE_ITEM_LENGTH<span class="token punctuation">,</span> queueQUEUE_TYPE_COUNTING_SEMAPHORE <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 队列创建成功，才能填写信号量的初始计数</span>
+        <span class="token keyword">if</span><span class="token punctuation">(</span> xHandle <span class="token operator">!=</span> <span class="token constant">NULL</span> <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 设置初始可用计数，之后释放时加一、获取时减一</span>
+            <span class="token punctuation">(</span> <span class="token punctuation">(</span> Queue_t <span class="token operator">*</span> <span class="token punctuation">)</span> xHandle <span class="token punctuation">)</span><span class="token operator">-&gt;</span>uxMessagesWaiting <span class="token operator">=</span> uxInitialCount<span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span>
+    <span class="token keyword">else</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 最大计数为零或初始计数越界时触发断言</span>
+        <span class="token function">configASSERT</span><span class="token punctuation">(</span> xHandle <span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token keyword">return</span> xHandle<span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 动态创建并初始化普通或递归互斥量
+ *
+ * 参数：
+ * ucQueueType  输入，互斥量类型
+ *
+ * 返回值：
+ * 非 NULL      创建成功的互斥量句柄
+ * NULL         内存分配失败
+ */</span>
+QueueHandle_t <span class="token function">xQueueCreateMutex</span><span class="token punctuation">(</span> <span class="token keyword">const</span> <span class="token class-name">uint8_t</span> ucQueueType <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 保存队列创建结果，随后用它初始化互斥量</span>
+    QueueHandle_t xNewQueue<span class="token punctuation">;</span>
+
+    <span class="token comment">// 保存互斥量所用队列的容量和项目大小，交给通用创建函数</span>
+    <span class="token keyword">const</span> UBaseType_t uxMutexLength <span class="token operator">=</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token number">1</span><span class="token punctuation">,</span> uxMutexSize <span class="token operator">=</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token number">0</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 调用通用创建函数申请队列，失败时得到 NULL</span>
+    xNewQueue <span class="token operator">=</span> <span class="token function">xQueueGenericCreate</span><span class="token punctuation">(</span> uxMutexLength<span class="token punctuation">,</span> uxMutexSize<span class="token punctuation">,</span> ucQueueType <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 把新队列初始化为互斥量；创建失败时，由初始化函数记录失败</span>
+    <span class="token function">prvInitialiseMutex</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> Queue_t <span class="token operator">*</span> <span class="token punctuation">)</span> xNewQueue <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token keyword">return</span> xNewQueue<span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 把已创建的容量为 1、项目大小为 0 的队列初始化为互斥量
+ *
+ * 参数：
+ * pxNewQueue  输入输出，待配置的队列控制块
+ *
+ * 返回值：
+ * 无返回值
+ */</span>
+<span class="token keyword">static</span> <span class="token keyword">void</span> <span class="token function">prvInitialiseMutex</span><span class="token punctuation">(</span> Queue_t <span class="token operator">*</span> pxNewQueue <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 队列创建成功，才可以把它初始化为互斥量</span>
+    <span class="token keyword">if</span><span class="token punctuation">(</span> pxNewQueue <span class="token operator">!=</span> <span class="token constant">NULL</span> <span class="token punctuation">)</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 新互斥量尚无持有任务，清空持有者句柄</span>
+        pxNewQueue<span class="token operator">-&gt;</span>u<span class="token punctuation">.</span>xSemaphore<span class="token punctuation">.</span>xMutexHolder <span class="token operator">=</span> <span class="token constant">NULL</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 通过 uxQueueType 访问 pcHead，将它设为 NULL，标记这是互斥量</span>
+        pxNewQueue<span class="token operator">-&gt;</span>uxQueueType <span class="token operator">=</span> queueQUEUE_IS_MUTEX<span class="token punctuation">;</span>
+
+        <span class="token comment">// 重复获取次数清零，新互斥量还没有被任何任务获取</span>
+        pxNewQueue<span class="token operator">-&gt;</span>u<span class="token punctuation">.</span>xSemaphore<span class="token punctuation">.</span>uxRecursiveCallCount <span class="token operator">=</span> <span class="token number">0</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 不等待地归还一个计数，使新互斥量一开始就能被获取</span>
+        <span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token punctuation">)</span> <span class="token function">xQueueGenericSend</span><span class="token punctuation">(</span> pxNewQueue<span class="token punctuation">,</span> <span class="token constant">NULL</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> TickType_t <span class="token punctuation">)</span> <span class="token number">0U</span><span class="token punctuation">,</span> queueSEND_TO_BACK <span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p><strong>②获取与释放</strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>FreeRTOS</code>提供<code>xSemaphoreTake</code>和<code>xSemaphoreGive</code>两个接口实现<strong>信号量与普通互斥量的获取和释放</strong>，如下所示</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> xSemaphoreTake的底层实现为xQueueSemaphoreTake，xSemaphoreGive的底层实现为xQueueGenericSend</div>
+<blockquote>
+<p><code>xQueueSemaphoreTake</code>负责检查并扣减<strong>可用计数</strong>，计数为<code>0</code>时按需<strong>阻塞等待</strong>，并处理互斥量的<strong>任务所有权</strong>和<strong>优先级继承</strong></p>
+</blockquote>
+<blockquote>
+<p><code>xSemaphoreGive</code>负责增加可用计数并按需<strong>唤醒等待任务</strong>，释放互斥量时还需<strong>清除任务所有权</strong>，并根据情况<strong>恢复持有任务优先级</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 信号量主要用于事件同步和资源计数，互斥量主要用于保护共享资源，防止多个任务同时访问，并通过优先级继承缓解优先级反转</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 普通互斥量不支持同一任务重复获取，未释放前再次阻塞等待可能导致死锁，且互斥量应由持有任务负责释放</div>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 任务获取二值或计数信号量、普通互斥锁，等待单位为 tick
+ *
+ * 参数：
+ * xSemaphore  输入，信号量或互斥锁句柄，允许的对象类型见接口契约
+ * xBlockTime  输入，获取对象的最长等待时间，单位 tick，0 表示立即尝试
+ *
+ * 返回值：
+ * pdTRUE   成功取得信号量或相应互斥锁
+ * pdFALSE  等待结束时仍未取得对象
+ */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">xSemaphoreTake</span><span class="token expression"><span class="token punctuation">(</span> xSemaphore<span class="token punctuation">,</span> xBlockTime <span class="token punctuation">)</span>    <span class="token function">xQueueSemaphoreTake</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> xSemaphore <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> xBlockTime <span class="token punctuation">)</span> <span class="token punctuation">)</span></span></span>
+
+<span class="token comment">/*
+ * 函数功能：
+ * 释放二值或计数信号量、普通互斥锁，等待时间固定为 0；普通互斥锁必须由拥有者释放
+ *
+ * 参数：
+ * xSemaphore  输入，信号量或互斥锁句柄，允许的对象类型见接口契约
+ *
+ * 返回值：
+ * pdTRUE   成功释放信号量或相应层次的互斥锁持有
+ * pdFALSE  对象不允许本次释放
+ */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">xSemaphoreGive</span><span class="token expression"><span class="token punctuation">(</span> xSemaphore <span class="token punctuation">)</span>    <span class="token function">xQueueGenericSend</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> QueueHandle_t <span class="token punctuation">)</span> <span class="token punctuation">(</span> xSemaphore <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token constant">NULL</span><span class="token punctuation">,</span> semGIVE_BLOCK_TIME<span class="token punctuation">,</span> queueSEND_TO_BACK <span class="token punctuation">)</span></span></span>
+
+<span class="token comment">/*
+ * 函数功能：
+ * 从中断无等待获取二值或计数信号量，不可用于互斥锁
+ *
+ * 参数：
+ * xSemaphore                 输入，信号量或互斥锁句柄，允许的对象类型见接口契约
+ * pxHigherPriorityTaskWoken  输入输出，调用前通常初始化为 pdFALSE；唤醒更高优先级任务时置 pdTRUE，中断退出前据此请求切换
+ *
+ * 返回值：
+ * pdTRUE   成功获取信号量
+ * pdFALSE  信号量计数为零
+ */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">xSemaphoreTakeFromISR</span><span class="token expression"><span class="token punctuation">(</span> xSemaphore<span class="token punctuation">,</span> pxHigherPriorityTaskWoken <span class="token punctuation">)</span>    <span class="token function">xQueueReceiveFromISR</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> QueueHandle_t <span class="token punctuation">)</span> <span class="token punctuation">(</span> xSemaphore <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token constant">NULL</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> pxHigherPriorityTaskWoken <span class="token punctuation">)</span> <span class="token punctuation">)</span></span></span>
+
+<span class="token comment">/*
+ * 函数功能：
+ * 从中断释放二值或计数信号量，不可用于互斥锁
+ *
+ * 参数：
+ * xSemaphore                 输入，信号量或互斥锁句柄，允许的对象类型见接口契约
+ * pxHigherPriorityTaskWoken  输入输出，调用前通常初始化为 pdFALSE；唤醒更高优先级任务时置 pdTRUE，中断退出前据此请求切换
+ *
+ * 返回值：
+ * pdTRUE   成功增加二值或计数信号量的计数
+ * pdFALSE  计数已达到最大值
+ */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">xSemaphoreGiveFromISR</span><span class="token expression"><span class="token punctuation">(</span> xSemaphore<span class="token punctuation">,</span> pxHigherPriorityTaskWoken <span class="token punctuation">)</span>    <span class="token function">xQueueGiveFromISR</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> QueueHandle_t <span class="token punctuation">)</span> <span class="token punctuation">(</span> xSemaphore <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> pxHigherPriorityTaskWoken <span class="token punctuation">)</span> <span class="token punctuation">)</span></span></span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 获取二值信号量、计数信号量或互斥量；需要等待时处理阻塞，互斥量还要处理临时提高的优先级
+ *
+ * 参数：
+ * xQueue          输入，信号量或互斥量句柄
+ * xTicksToWait    输入，计数为 0 时允许阻塞的最大 tick 数
+ *
+ * 返回值：
+ * pdPASS          获取成功
+ * errQUEUE_EMPTY  等待期限内计数仍为 0
+ */</span>
+BaseType_t <span class="token function">xQueueSemaphoreTake</span><span class="token punctuation">(</span> QueueHandle_t xQueue<span class="token punctuation">,</span>
+                                TickType_t xTicksToWait <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 记录是否已经开始计时，避免每次重试都重新计算完整的等待时间</span>
+    BaseType_t xEntryTimeSet <span class="token operator">=</span> pdFALSE<span class="token punctuation">;</span>
+    <span class="token comment">// 保存等待开始时的 tick 计数和溢出次数，用来计算还能等多久</span>
+    TimeOut_t xTimeOut<span class="token punctuation">;</span>
+    <span class="token comment">// 通过信号量或互斥量句柄访问内部控制块</span>
+    Queue_t <span class="token operator">*</span> <span class="token keyword">const</span> pxQueue <span class="token operator">=</span> xQueue<span class="token punctuation">;</span>
+
+    <span class="token comment">// configUSE_MUTEXES == 1 时，记录本次等待是否涉及优先级继承，以便超时后重新调整持有任务的优先级</span>
+    <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configUSE_MUTEXES <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+        <span class="token comment">// 记录本次等待是否涉及临时提高持有任务的优先级，超时后据此重新检查</span>
+        BaseType_t xInheritanceOccurred <span class="token operator">=</span> pdFALSE<span class="token punctuation">;</span>
+    <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+
+    <span class="token comment">// 断言信号量或互斥量句柄有效</span>
+    <span class="token function">configASSERT</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> pxQueue <span class="token punctuation">)</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 项目大小必须为 0，这里只处理信号量或互斥量的可用计数</span>
+    <span class="token function">configASSERT</span><span class="token punctuation">(</span> pxQueue<span class="token operator">-&gt;</span>uxItemSize <span class="token operator">==</span> <span class="token number">0</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// INCLUDE_xTaskGetSchedulerState == 1 时提供调度器状态查询，configUSE_TIMERS == 1 时也需要该接口；任一为 1 时检查是否允许阻塞</span>
+    <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> <span class="token punctuation">(</span> INCLUDE_xTaskGetSchedulerState <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span> <span class="token operator">||</span> <span class="token punctuation">(</span> configUSE_TIMERS <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span> <span class="token punctuation">)</span></span></span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 调度器挂起时不能阻塞，因此等待时间必须为 0</span>
+        <span class="token function">configASSERT</span><span class="token punctuation">(</span> <span class="token operator">!</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> <span class="token function">xTaskGetSchedulerState</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">==</span> taskSCHEDULER_SUSPENDED <span class="token punctuation">)</span> <span class="token operator">&amp;&amp;</span> <span class="token punctuation">(</span> xTicksToWait <span class="token operator">!=</span> <span class="token number">0</span> <span class="token punctuation">)</span> <span class="token punctuation">)</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+    <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+
+    <span class="token comment">// 没有可用计数时等待后重试，直到获取成功、不允许等待或等待时间已到</span>
+    <span class="token keyword">for</span><span class="token punctuation">(</span> <span class="token punctuation">;</span> <span class="token punctuation">;</span> <span class="token punctuation">)</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 进入临界区，保护可用计数、持有任务和等待列表</span>
+        <span class="token function">taskENTER_CRITICAL</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 保存这次读取的可用计数，用来判断是否能获取并计算获取后的数量</span>
+            <span class="token keyword">const</span> UBaseType_t uxSemaphoreCount <span class="token operator">=</span> pxQueue<span class="token operator">-&gt;</span>uxMessagesWaiting<span class="token punctuation">;</span>
+
+            <span class="token comment">// 可用计数大于 0，当前任务可以立即获取</span>
+            <span class="token keyword">if</span><span class="token punctuation">(</span> uxSemaphoreCount <span class="token operator">&gt;</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token number">0</span> <span class="token punctuation">)</span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 获取后可用计数减一；如果是互斥量，就从可获取变为已被持有</span>
+                pxQueue<span class="token operator">-&gt;</span>uxMessagesWaiting <span class="token operator">=</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token punctuation">(</span> uxSemaphoreCount <span class="token operator">-</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token number">1</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+                <span class="token comment">// configUSE_MUTEXES == 1 时支持互斥量，获取成功后还要记录持有任务</span>
+                <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configUSE_MUTEXES <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// 标记表明这是互斥量，需要记下当前持有它的任务</span>
+                    <span class="token keyword">if</span><span class="token punctuation">(</span> pxQueue<span class="token operator">-&gt;</span>uxQueueType <span class="token operator">==</span> queueQUEUE_IS_MUTEX <span class="token punctuation">)</span>
+                    <span class="token punctuation">{</span>
+                        <span class="token comment">// 当前任务持有的互斥量数量加一，并将当前任务记为此互斥量的持有者</span>
+                        pxQueue<span class="token operator">-&gt;</span>u<span class="token punctuation">.</span>xSemaphore<span class="token punctuation">.</span>xMutexHolder <span class="token operator">=</span> <span class="token function">pvTaskIncrementMutexHeldCount</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+                    <span class="token punctuation">}</span>
+                <span class="token punctuation">}</span>
+                <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+
+                <span class="token comment">// 获取后计数少了一次，检查是否有任务正在等待向该对象发送</span>
+                <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token function">listLIST_IS_EMPTY</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxQueue<span class="token operator">-&gt;</span>xTasksWaitingToSend <span class="token punctuation">)</span> <span class="token punctuation">)</span> <span class="token operator">==</span> pdFALSE <span class="token punctuation">)</span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// 唤醒一个发送等待者，返回非 pdFALSE 时，需要安排任务切换</span>
+                    <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token function">xTaskRemoveFromEventList</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxQueue<span class="token operator">-&gt;</span>xTasksWaitingToSend <span class="token punctuation">)</span> <span class="token punctuation">)</span> <span class="token operator">!=</span> pdFALSE <span class="token punctuation">)</span>
+                    <span class="token punctuation">{</span>
+                        <span class="token comment">// 启用抢占时请求让出处理器，让调度器安排接下来运行的任务</span>
+                        <span class="token function">queueYIELD_IF_USING_PREEMPTION</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+                    <span class="token punctuation">}</span>
+                <span class="token punctuation">}</span>
+
+                <span class="token comment">// 获取完成，互斥量的持有任务也已记录，退出临界区</span>
+                <span class="token function">taskEXIT_CRITICAL</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+                <span class="token comment">// 本次获取成功</span>
+                <span class="token keyword">return</span> pdPASS<span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+            <span class="token keyword">else</span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 可用计数为 0，而且剩余等待时间为 0，立即返回获取失败</span>
+                <span class="token keyword">if</span><span class="token punctuation">(</span> xTicksToWait <span class="token operator">==</span> <span class="token punctuation">(</span> TickType_t <span class="token punctuation">)</span> <span class="token number">0</span> <span class="token punctuation">)</span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// 现在不能获取且不能继续等待，退出临界区后返回失败</span>
+                    <span class="token function">taskEXIT_CRITICAL</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+                    <span class="token comment">// 返回队列空错误</span>
+                    <span class="token keyword">return</span> errQUEUE_EMPTY<span class="token punctuation">;</span>
+                <span class="token punctuation">}</span>
+                <span class="token comment">// 第一次发现需要等待计数，还没有记录等待开始的时间</span>
+                <span class="token keyword">else</span> <span class="token keyword">if</span><span class="token punctuation">(</span> xEntryTimeSet <span class="token operator">==</span> pdFALSE <span class="token punctuation">)</span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// 记录本次获取开始等待时的 tick 计数和溢出次数</span>
+                    <span class="token function">vTaskInternalSetTimeOutState</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span>xTimeOut <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+                    <span class="token comment">// 标记已经开始计时，之后重试只使用剩余等待时间</span>
+                    xEntryTimeSet <span class="token operator">=</span> pdTRUE<span class="token punctuation">;</span>
+                <span class="token punctuation">}</span>
+            <span class="token punctuation">}</span>
+        <span class="token punctuation">}</span>
+        <span class="token comment">// 本次检查结束，退出临界区，接下来准备等待可用计数</span>
+        <span class="token function">taskEXIT_CRITICAL</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 挂起调度器，准备将当前任务加入获取等待列表</span>
+        <span class="token function">vTaskSuspendAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token comment">// 锁住事件列表，避免 ISR 在加入等待任务的过程中直接修改列表</span>
+        <span class="token function">prvLockQueue</span><span class="token punctuation">(</span> pxQueue <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 扣除已经等过的时间后还没超时，可以继续准备等待</span>
+        <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token function">xTaskCheckForTimeOut</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span>xTimeOut<span class="token punctuation">,</span> <span class="token operator">&amp;</span>xTicksToWait <span class="token punctuation">)</span> <span class="token operator">==</span> pdFALSE <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 锁住事件列表后计数仍为 0，当前任务确实需要等待</span>
+            <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token function">prvIsQueueEmpty</span><span class="token punctuation">(</span> pxQueue <span class="token punctuation">)</span> <span class="token operator">!=</span> pdFALSE <span class="token punctuation">)</span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// configUSE_MUTEXES == 1 时，等待互斥量前还要考虑是否临时提高持有任务的优先级</span>
+                <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configUSE_MUTEXES <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// 这是互斥量，等待前需要检查是否临时提高持有任务的优先级</span>
+                    <span class="token keyword">if</span><span class="token punctuation">(</span> pxQueue<span class="token operator">-&gt;</span>uxQueueType <span class="token operator">==</span> queueQUEUE_IS_MUTEX <span class="token punctuation">)</span>
+                    <span class="token punctuation">{</span>
+                        <span class="token comment">// 在临界区内检查和调整互斥量持有者优先级</span>
+                        <span class="token function">taskENTER_CRITICAL</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+                        <span class="token punctuation">{</span>
+                            <span class="token comment">// 必要时让持有任务继承当前任务的优先级，并记下本次等待涉及继承</span>
+                            xInheritanceOccurred <span class="token operator">=</span> <span class="token function">xTaskPriorityInherit</span><span class="token punctuation">(</span> pxQueue<span class="token operator">-&gt;</span>u<span class="token punctuation">.</span>xSemaphore<span class="token punctuation">.</span>xMutexHolder <span class="token punctuation">)</span><span class="token punctuation">;</span>
+                        <span class="token punctuation">}</span>
+                        <span class="token comment">// 优先级处理完成，退出这段临界区，接下来加入等待列表</span>
+                        <span class="token function">taskEXIT_CRITICAL</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+                    <span class="token punctuation">}</span>
+                <span class="token punctuation">}</span>
+                <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+
+                <span class="token comment">// 把当前任务加入获取等待列表，最多再等剩余的 tick 数</span>
+                <span class="token function">vTaskPlaceOnEventList</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxQueue<span class="token operator">-&gt;</span>xTasksWaitingToReceive <span class="token punctuation">)</span><span class="token punctuation">,</span> xTicksToWait <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+                <span class="token comment">// 解锁队列，补做加入等待列表期间 ISR 推迟的唤醒操作</span>
+                <span class="token function">prvUnlockQueue</span><span class="token punctuation">(</span> pxQueue <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+                <span class="token comment">// 恢复调度器时没有发生任务切换，需要主动让出处理器，让当前任务开始等待</span>
+                <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token function">xTaskResumeAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">==</span> pdFALSE <span class="token punctuation">)</span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// 当前任务已经需要阻塞，主动让出处理器，让其他任务运行</span>
+                    <span class="token function">taskYIELD_WITHIN_API</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+                <span class="token punctuation">}</span>
+            <span class="token punctuation">}</span>
+            <span class="token keyword">else</span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 计数已经可用，不必阻塞；解锁并处理推迟的唤醒操作</span>
+                <span class="token function">prvUnlockQueue</span><span class="token punctuation">(</span> pxQueue <span class="token punctuation">)</span><span class="token punctuation">;</span>
+                <span class="token comment">// 恢复调度器并重新尝试获取计数</span>
+                <span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token punctuation">)</span> <span class="token function">xTaskResumeAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+        <span class="token punctuation">}</span>
+        <span class="token keyword">else</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 等待时间已到，解锁并处理 ISR 推迟的唤醒操作</span>
+            <span class="token function">prvUnlockQueue</span><span class="token punctuation">(</span> pxQueue <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// 恢复调度器，再检查计数；获取失败时还要检查持有任务的优先级</span>
+            <span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token punctuation">)</span> <span class="token function">xTaskResumeAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// 此时计数仍为 0，才返回获取失败，并按需要调整互斥量持有任务的优先级</span>
+            <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token function">prvIsQueueEmpty</span><span class="token punctuation">(</span> pxQueue <span class="token punctuation">)</span> <span class="token operator">!=</span> pdFALSE <span class="token punctuation">)</span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// configUSE_MUTEXES == 1 时，获取超时且计数仍为 0，还要处理此前临时提高的优先级</span>
+                <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configUSE_MUTEXES <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// 本次等待涉及优先级继承，超时后需要重新检查持有任务的优先级</span>
+                    <span class="token keyword">if</span><span class="token punctuation">(</span> xInheritanceOccurred <span class="token operator">!=</span> pdFALSE <span class="token punctuation">)</span>
+                    <span class="token punctuation">{</span>
+                        <span class="token comment">// 进入临界区，保护对剩余等待任务优先级的读取，以及对持有任务优先级的调整</span>
+                        <span class="token function">taskENTER_CRITICAL</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+                        <span class="token punctuation">{</span>
+                            <span class="token comment">// 保存仍在等待获取的任务中的最高优先级，用来调整持有任务的优先级</span>
+                            UBaseType_t uxHighestWaitingPriority<span class="token punctuation">;</span>
+
+                            <span class="token comment">// 查询剩余等待任务的最高优先级，超时后持有任务仍可能需要为这些任务保持较高优先级</span>
+                            uxHighestWaitingPriority <span class="token operator">=</span> <span class="token function">prvGetHighestPriorityOfWaitToReceiveList</span><span class="token punctuation">(</span> pxQueue <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+                            <span class="token comment">// 按剩余等待任务调整持有任务的优先级；若它还持有其他互斥量，此函数不会降低其优先级</span>
+                            <span class="token function">vTaskPriorityDisinheritAfterTimeout</span><span class="token punctuation">(</span> pxQueue<span class="token operator">-&gt;</span>u<span class="token punctuation">.</span>xSemaphore<span class="token punctuation">.</span>xMutexHolder<span class="token punctuation">,</span> uxHighestWaitingPriority <span class="token punctuation">)</span><span class="token punctuation">;</span>
+                        <span class="token punctuation">}</span>
+                        <span class="token comment">// 超时后的优先级处理完成，退出这段临界区</span>
+                        <span class="token function">taskEXIT_CRITICAL</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+                    <span class="token punctuation">}</span>
+                <span class="token punctuation">}</span>
+                <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+
+                <span class="token comment">// 返回队列空错误</span>
+                <span class="token keyword">return</span> errQUEUE_EMPTY<span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 任务向队首或队尾发送项目，也可覆盖容量为 1 的队列；没有空间时按指定时间等待
+ *
+ * 参数：
+ * xQueue         输入，目标队列句柄
+ * pvItemToQueue  输入，待复制项目的地址；项目大小为 0 时可为 NULL
+ * xTicksToWait   输入，队列满时允许阻塞的最大 tick 数
+ * xCopyPosition  输入，选择从队首发送、从队尾发送或覆盖已有项目
+ *
+ * 返回值：
+ * pdPASS         写入成功
+ * errQUEUE_FULL  等待期限内没有可用空间
+ */</span>
+BaseType_t <span class="token function">xQueueGenericSend</span><span class="token punctuation">(</span> QueueHandle_t xQueue<span class="token punctuation">,</span>
+                              <span class="token keyword">const</span> <span class="token keyword">void</span> <span class="token operator">*</span> <span class="token keyword">const</span> pvItemToQueue<span class="token punctuation">,</span>
+                              TickType_t xTicksToWait<span class="token punctuation">,</span>
+                              <span class="token keyword">const</span> BaseType_t xCopyPosition <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 记录是否已经开始计时，避免每次重试都重新计算完整的等待时间</span>
+    BaseType_t xEntryTimeSet <span class="token operator">=</span> pdFALSE<span class="token punctuation">,</span> xYieldRequired<span class="token punctuation">;</span>
+    <span class="token comment">// 保存等待开始时的 tick 计数和溢出次数，用来计算还能等多久</span>
+    TimeOut_t xTimeOut<span class="token punctuation">;</span>
+    <span class="token comment">// 通过队列句柄访问内部控制块</span>
+    Queue_t <span class="token operator">*</span> <span class="token keyword">const</span> pxQueue <span class="token operator">=</span> xQueue<span class="token punctuation">;</span>
+
+    <span class="token comment">// 断言目标队列句柄有效</span>
+    <span class="token function">configASSERT</span><span class="token punctuation">(</span> pxQueue <span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token comment">// 复制非零字节项目时，断言输入数据地址不为空</span>
+    <span class="token function">configASSERT</span><span class="token punctuation">(</span> <span class="token operator">!</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> pvItemToQueue <span class="token operator">==</span> <span class="token constant">NULL</span> <span class="token punctuation">)</span> <span class="token operator">&amp;&amp;</span> <span class="token punctuation">(</span> pxQueue<span class="token operator">-&gt;</span>uxItemSize <span class="token operator">!=</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token number">0U</span> <span class="token punctuation">)</span> <span class="token punctuation">)</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token comment">// 断言覆盖模式仅用于容量为 1 的队列</span>
+    <span class="token function">configASSERT</span><span class="token punctuation">(</span> <span class="token operator">!</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> xCopyPosition <span class="token operator">==</span> queueOVERWRITE <span class="token punctuation">)</span> <span class="token operator">&amp;&amp;</span> <span class="token punctuation">(</span> pxQueue<span class="token operator">-&gt;</span>uxLength <span class="token operator">!=</span> <span class="token number">1</span> <span class="token punctuation">)</span> <span class="token punctuation">)</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 没有空间时等待后重试，直到发送成功、不允许等待或等待时间已到</span>
+    <span class="token keyword">for</span><span class="token punctuation">(</span> <span class="token punctuation">;</span> <span class="token punctuation">;</span> <span class="token punctuation">)</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 进入临界区，一起保护项目数、读写位置和等待列表</span>
+        <span class="token function">taskENTER_CRITICAL</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 队列还有空位，或者允许覆盖容量为 1 的队列，就可以立即写入</span>
+            <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> pxQueue<span class="token operator">-&gt;</span>uxMessagesWaiting <span class="token operator">&lt;</span> pxQueue<span class="token operator">-&gt;</span>uxLength <span class="token punctuation">)</span> <span class="token operator">||</span> <span class="token punctuation">(</span> xCopyPosition <span class="token operator">==</span> queueOVERWRITE <span class="token punctuation">)</span> <span class="token punctuation">)</span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// configUSE_QUEUE_SETS == 1 时，已加入队列集的成员要通知队列集；为 0 时只唤醒本队列的等待任务</span>
+                <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configUSE_QUEUE_SETS <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">/* 若队列属于队列集则通知队列集有新消息可读（覆盖已有消息除外），否则唤醒等待接收的任务，并在必要时触发任务切换，此处略 */</span>
+                <span class="token punctuation">}</span>
+                <span class="token comment">// 未启用队列集，直接处理本队列的接收等待任务</span>
+                <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">else</span></span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// 写入项目并更新计数，同时记下释放互斥量后是否需要切换任务</span>
+                    xYieldRequired <span class="token operator">=</span> <span class="token function">prvCopyDataToQueue</span><span class="token punctuation">(</span> pxQueue<span class="token punctuation">,</span> pvItemToQueue<span class="token punctuation">,</span> xCopyPosition <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+                    <span class="token comment">// 未启用队列集，检查本队列是否有接收等待任务</span>
+                    <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token function">listLIST_IS_EMPTY</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxQueue<span class="token operator">-&gt;</span>xTasksWaitingToReceive <span class="token punctuation">)</span> <span class="token punctuation">)</span> <span class="token operator">==</span> pdFALSE <span class="token punctuation">)</span>
+                    <span class="token punctuation">{</span>
+                        <span class="token comment">// 唤醒优先级最高的接收等待者；返回非 pdFALSE 时，需要安排任务切换</span>
+                        <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token function">xTaskRemoveFromEventList</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxQueue<span class="token operator">-&gt;</span>xTasksWaitingToReceive <span class="token punctuation">)</span> <span class="token punctuation">)</span> <span class="token operator">!=</span> pdFALSE <span class="token punctuation">)</span>
+                        <span class="token punctuation">{</span>
+                            <span class="token comment">// 启用抢占时请求让出处理器，让调度器安排接下来运行的任务</span>
+                            <span class="token function">queueYIELD_IF_USING_PREEMPTION</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+                        <span class="token punctuation">}</span>
+                    <span class="token punctuation">}</span>
+                    <span class="token comment">// 虽然没有接收等待者，但释放互斥量后优先级降低，也可能需要切换任务</span>
+                    <span class="token keyword">else</span> <span class="token keyword">if</span><span class="token punctuation">(</span> xYieldRequired <span class="token operator">!=</span> pdFALSE <span class="token punctuation">)</span>
+                    <span class="token punctuation">{</span>
+                        <span class="token comment">// 启用抢占时请求让出处理器，让调度器安排接下来运行的任务</span>
+                        <span class="token function">queueYIELD_IF_USING_PREEMPTION</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+                    <span class="token punctuation">}</span>
+                    <span class="token keyword">else</span>
+                <span class="token punctuation">}</span>
+                <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+
+                <span class="token comment">// 写入完成，等待任务也已处理，退出临界区</span>
+                <span class="token function">taskEXIT_CRITICAL</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+                <span class="token comment">// 本次发送成功</span>
+                <span class="token keyword">return</span> pdPASS<span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+            <span class="token keyword">else</span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 队列已满，而且剩余等待时间为 0，立即返回发送失败</span>
+                <span class="token keyword">if</span><span class="token punctuation">(</span> xTicksToWait <span class="token operator">==</span> <span class="token punctuation">(</span> TickType_t <span class="token punctuation">)</span> <span class="token number">0</span> <span class="token punctuation">)</span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// 本次不能继续等待，退出临界区后返回队列已满</span>
+                    <span class="token function">taskEXIT_CRITICAL</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+                    <span class="token comment">// 返回队列满错误</span>
+                    <span class="token keyword">return</span> errQUEUE_FULL<span class="token punctuation">;</span>
+                <span class="token punctuation">}</span>
+                <span class="token comment">// 第一次发现需要等待，还没有记录本次等待的开始时间</span>
+                <span class="token keyword">else</span> <span class="token keyword">if</span><span class="token punctuation">(</span> xEntryTimeSet <span class="token operator">==</span> pdFALSE <span class="token punctuation">)</span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// 记录等待开始时的 tick 计数和溢出次数，之后重试继续使用这个起点</span>
+                    <span class="token function">vTaskInternalSetTimeOutState</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span>xTimeOut <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+                    <span class="token comment">// 标记已经开始计时，重试时不重新计时</span>
+                    xEntryTimeSet <span class="token operator">=</span> pdTRUE<span class="token punctuation">;</span>
+                <span class="token punctuation">}</span>
+                <span class="token keyword">else</span>
+            <span class="token punctuation">}</span>
+        <span class="token punctuation">}</span>
+        <span class="token comment">// 本次检查结束，退出临界区，接下来准备等待发送空间</span>
+        <span class="token function">taskEXIT_CRITICAL</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 挂起调度器，准备将当前任务加入发送等待列表</span>
+        <span class="token function">vTaskSuspendAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token comment">// 锁住事件列表；ISR 仍可收发，但唤醒等待任务的操作推迟到解锁时处理</span>
+        <span class="token function">prvLockQueue</span><span class="token punctuation">(</span> pxQueue <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 扣除已经等过的时间后还没超时，可以继续检查是否需要阻塞</span>
+        <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token function">xTaskCheckForTimeOut</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span>xTimeOut<span class="token punctuation">,</span> <span class="token operator">&amp;</span>xTicksToWait <span class="token punctuation">)</span> <span class="token operator">==</span> pdFALSE <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 退出临界区后，其他任务或中断可能已消费消息，因此再次检查队列是否仍满</span>
+            <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token function">prvIsQueueFull</span><span class="token punctuation">(</span> pxQueue <span class="token punctuation">)</span> <span class="token operator">!=</span> pdFALSE <span class="token punctuation">)</span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 把当前任务加入发送等待列表，最多再等剩余的 tick 数</span>
+                <span class="token function">vTaskPlaceOnEventList</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxQueue<span class="token operator">-&gt;</span>xTasksWaitingToSend <span class="token punctuation">)</span><span class="token punctuation">,</span> xTicksToWait <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+                <span class="token comment">// 解锁队列，补做 ISR 在锁定期间推迟的唤醒操作</span>
+                <span class="token function">prvUnlockQueue</span><span class="token punctuation">(</span> pxQueue <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+                <span class="token comment">// 恢复调度器时没有发生任务切换，需要主动让出处理器，让当前任务停止运行并等待</span>
+                <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token function">xTaskResumeAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">==</span> pdFALSE <span class="token punctuation">)</span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// 当前任务已登记为阻塞，主动让出处理器，让其他任务运行</span>
+                    <span class="token function">taskYIELD_WITHIN_API</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+                <span class="token punctuation">}</span>
+            <span class="token punctuation">}</span>
+            <span class="token keyword">else</span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 队列已经有空位，不必阻塞；解锁并处理推迟的唤醒操作</span>
+                <span class="token function">prvUnlockQueue</span><span class="token punctuation">(</span> pxQueue <span class="token punctuation">)</span><span class="token punctuation">;</span>
+                <span class="token comment">// 恢复调度器，回到循环再次尝试发送</span>
+                <span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token punctuation">)</span> <span class="token function">xTaskResumeAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+        <span class="token punctuation">}</span>
+        <span class="token keyword">else</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 等待时间已到，解锁并处理锁定期间推迟的唤醒操作</span>
+            <span class="token function">prvUnlockQueue</span><span class="token punctuation">(</span> pxQueue <span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token comment">// 恢复调度器，返回发送失败</span>
+            <span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token punctuation">)</span> <span class="token function">xTaskResumeAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// 返回队列满错误</span>
+            <span class="token keyword">return</span> errQUEUE_FULL<span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 按指定位置写入项目并移动读写指针；信号量和互斥量只更新计数及相关状态
+ * 调用者必须已进入临界区，并保证队列有空位，或者允许覆盖容量为 1 的队列
+ *
+ * 参数：
+ * pxQueue        输入输出，目标队列控制块
+ * pvItemToQueue  输入，待复制项目地址
+ * xPosition      输入，选择从队尾发送、从队首发送或覆盖已有项目
+ *
+ * 返回值：
+ * pdTRUE         释放互斥量后，需要主动让出处理器
+ * pdFALSE        无需因为释放互斥量后的优先级变化而让出处理器
+ */</span>
+<span class="token keyword">static</span> BaseType_t <span class="token function">prvCopyDataToQueue</span><span class="token punctuation">(</span> Queue_t <span class="token operator">*</span> <span class="token keyword">const</span> pxQueue<span class="token punctuation">,</span>
+                                      <span class="token keyword">const</span> <span class="token keyword">void</span> <span class="token operator">*</span> pvItemToQueue<span class="token punctuation">,</span>
+                                      <span class="token keyword">const</span> BaseType_t xPosition <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 保存释放互斥量后是否需要切换任务</span>
+    BaseType_t xReturn <span class="token operator">=</span> pdFALSE<span class="token punctuation">;</span>
+    <span class="token comment">// 保存写入前的项目数，用来计算写入后的数量</span>
+    UBaseType_t uxMessagesWaiting<span class="token punctuation">;</span>
+
+    <span class="token comment">// 读取写入前的项目数；覆盖已有项目时，只调整这个局部变量</span>
+    uxMessagesWaiting <span class="token operator">=</span> pxQueue<span class="token operator">-&gt;</span>uxMessagesWaiting<span class="token punctuation">;</span>
+
+    <span class="token comment">// 项目大小为 0，不复制数据，只处理计数和互斥量状态</span>
+    <span class="token keyword">if</span><span class="token punctuation">(</span> pxQueue<span class="token operator">-&gt;</span>uxItemSize <span class="token operator">==</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token number">0</span> <span class="token punctuation">)</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// configUSE_MUTEXES == 1 时支持互斥量，释放时还要处理持有数量和临时提高的优先级</span>
+        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configUSE_MUTEXES <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 这是互斥量，释放时需要更新持有任务的持有数量，并按需要恢复它的优先级</span>
+            <span class="token keyword">if</span><span class="token punctuation">(</span> pxQueue<span class="token operator">-&gt;</span>uxQueueType <span class="token operator">==</span> queueQUEUE_IS_MUTEX <span class="token punctuation">)</span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 更新任务持有的互斥量数量，必要时恢复原优先级，并记下是否需要切换任务</span>
+                xReturn <span class="token operator">=</span> <span class="token function">xTaskPriorityDisinherit</span><span class="token punctuation">(</span> pxQueue<span class="token operator">-&gt;</span>u<span class="token punctuation">.</span>xSemaphore<span class="token punctuation">.</span>xMutexHolder <span class="token punctuation">)</span><span class="token punctuation">;</span>
+                <span class="token comment">// 清空持有任务，后面统一增加可用计数，使互斥量可被再次获取</span>
+                pxQueue<span class="token operator">-&gt;</span>u<span class="token punctuation">.</span>xSemaphore<span class="token punctuation">.</span>xMutexHolder <span class="token operator">=</span> <span class="token constant">NULL</span><span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+        <span class="token punctuation">}</span>
+        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+    <span class="token punctuation">}</span>
+    <span class="token comment">// 要求从队尾发送，用 pcWriteTo 找到这次写入的位置</span>
+    <span class="token keyword">else</span> <span class="token keyword">if</span><span class="token punctuation">(</span> xPosition <span class="token operator">==</span> queueSEND_TO_BACK <span class="token punctuation">)</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 把项目的字节复制到写入位置，不保存发送缓冲区地址</span>
+        <span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token punctuation">)</span> <span class="token function">memcpy</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token operator">*</span> <span class="token punctuation">)</span> pxQueue<span class="token operator">-&gt;</span>pcWriteTo<span class="token punctuation">,</span> pvItemToQueue<span class="token punctuation">,</span> <span class="token punctuation">(</span> <span class="token class-name">size_t</span> <span class="token punctuation">)</span> pxQueue<span class="token operator">-&gt;</span>uxItemSize <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 写指针向后移动一个项目，准备下一次从队尾发送</span>
+        pxQueue<span class="token operator">-&gt;</span>pcWriteTo <span class="token operator">+=</span> pxQueue<span class="token operator">-&gt;</span>uxItemSize<span class="token punctuation">;</span>
+
+        <span class="token comment">// 写指针到了缓冲区末尾之后，需要回到开头</span>
+        <span class="token keyword">if</span><span class="token punctuation">(</span> pxQueue<span class="token operator">-&gt;</span>pcWriteTo <span class="token operator">&gt;=</span> pxQueue<span class="token operator">-&gt;</span>u<span class="token punctuation">.</span>xQueue<span class="token punctuation">.</span>pcTail <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 写指针回到数据区开头，下次从这里写入</span>
+            pxQueue<span class="token operator">-&gt;</span>pcWriteTo <span class="token operator">=</span> pxQueue<span class="token operator">-&gt;</span>pcHead<span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span>
+    <span class="token keyword">else</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 先写入当前读指针所指位置，再将读指针向前退一个项目，让本次数据成为下一次读取的队首</span>
+        <span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token punctuation">)</span> <span class="token function">memcpy</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token operator">*</span> <span class="token punctuation">)</span> pxQueue<span class="token operator">-&gt;</span>u<span class="token punctuation">.</span>xQueue<span class="token punctuation">.</span>pcReadFrom<span class="token punctuation">,</span> pvItemToQueue<span class="token punctuation">,</span> <span class="token punctuation">(</span> <span class="token class-name">size_t</span> <span class="token punctuation">)</span> pxQueue<span class="token operator">-&gt;</span>uxItemSize <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 读指针退一个项目，下一次读取时向后移动，就会读到刚写入的数据</span>
+        pxQueue<span class="token operator">-&gt;</span>u<span class="token punctuation">.</span>xQueue<span class="token punctuation">.</span>pcReadFrom <span class="token operator">-=</span> pxQueue<span class="token operator">-&gt;</span>uxItemSize<span class="token punctuation">;</span>
+
+        <span class="token comment">// 读指针退到了数据区开头之前，需要移到最后一个项目处</span>
+        <span class="token keyword">if</span><span class="token punctuation">(</span> pxQueue<span class="token operator">-&gt;</span>u<span class="token punctuation">.</span>xQueue<span class="token punctuation">.</span>pcReadFrom <span class="token operator">&lt;</span> pxQueue<span class="token operator">-&gt;</span>pcHead <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 将读指针移到数据区的最后一个项目处</span>
+            pxQueue<span class="token operator">-&gt;</span>u<span class="token punctuation">.</span>xQueue<span class="token punctuation">.</span>pcReadFrom <span class="token operator">=</span> <span class="token punctuation">(</span> pxQueue<span class="token operator">-&gt;</span>u<span class="token punctuation">.</span>xQueue<span class="token punctuation">.</span>pcTail <span class="token operator">-</span> pxQueue<span class="token operator">-&gt;</span>uxItemSize <span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+
+        <span class="token comment">// 本次是覆盖操作，需要根据覆盖前是否已有项目决定数量</span>
+        <span class="token keyword">if</span><span class="token punctuation">(</span> xPosition <span class="token operator">==</span> queueOVERWRITE <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 覆盖前已有项目，先让局部计数减一，抵消后面统一执行的加一</span>
+            <span class="token keyword">if</span><span class="token punctuation">(</span> uxMessagesWaiting <span class="token operator">&gt;</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token number">0</span> <span class="token punctuation">)</span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 这里只将局部计数减一，没有取走队列中的项目</span>
+                <span class="token operator">--</span>uxMessagesWaiting<span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 项目数统一加一；覆盖已有项目时，前面先减了一次，所以最终项目数不变</span>
+    pxQueue<span class="token operator">-&gt;</span>uxMessagesWaiting <span class="token operator">=</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token punctuation">(</span> uxMessagesWaiting <span class="token operator">+</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token number">1</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token keyword">return</span> xReturn<span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p><strong>③优先级反转</strong></p>
+<blockquote>
+<p><strong>概述</strong>：高优先级任务等待<strong>低优先级任务持有的资源</strong>，而中优先级任务<strong>不断抢占低优先级任务</strong>导致<strong>高优先级任务持续等待</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> FreeRTOS通过优先级继承机制即PIP临时提升互斥量持有者的优先级，使其尽快运行并释放资源，从而缓解优先级反转</div>
+<blockquote>
+<p>除此之外，其余常见用于<strong>缓解优先级反转</strong>的机制还有<code>PCP</code>和<code>ICPP</code>，即<strong>优先级天花板</strong>和<strong>立即优先级天花板</strong></p>
+</blockquote>
+<blockquote>
+<p><code>PCP</code>：为共享资源预设<strong>资源天花板</strong>，即<strong>可能访问该资源的任务</strong>中的最高优先级，因此需要事先明确<strong>任务与资源的访问关系</strong></p>
+</blockquote>
+<blockquote>
+<p>任务获取资源时，不仅要求<strong>目标资源空闲</strong>，还需确保自身<strong>有效优先级严格高于系统天花板</strong>，才能成功获取资源</p>
+</blockquote>
+<blockquote>
+<p>系统天花板是<strong>当前被占用资源的最高资源天花板</strong>，随资源占用情况<strong>动态变化</strong>，并且只考虑<strong>其他任务持有的资源</strong></p>
+</blockquote>
+<blockquote>
+<p>任务因<strong>资源被占用</strong>或<strong>系统天花板限制</strong>而阻塞时，<strong>阻塞它的资源持有者</strong>临时继承该任务的优先级以便<strong>尽快释放资源</strong></p>
+</blockquote>
+<blockquote>
+<p>任务释放资源后，系统<strong>更新系统天花板</strong>，重新检查等待任务的<strong>获取条件</strong>，并根据剩余阻塞关系<strong>调整或恢复持有者优先级</strong></p>
+</blockquote>
+<blockquote>
+<p><code>ICPP</code>：同样为共享资源预设<strong>资源天花板</strong>，任务获取资源时<strong>仅要求资源空闲</strong>，在获取资源后<strong>立即将有效优先级提升至资源天花板</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> PCP和ICPP不仅能够缓解优先级反转，还能预防死锁与链式阻塞，并限制任务的最坏阻塞时间，提高实时系统的可预测性</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 优先级继承只能避免无关的中优先级任务持续抢占互斥量持有者，高优先级任务仍必须等待低优先级任务完成临界区并释放互斥量</div>
+<blockquote>
+<p><code>PCP</code>和<code>ICPP</code>均需预先明确任务与资源的访问关系，增加设计和维护成本，且可能引入不必要的<strong>资源阻塞</strong>或<strong>优先级提升</strong></p>
+</blockquote>
+<p><strong>④优先级继承</strong></p>
+<blockquote>
+<p><strong>概述</strong>：任务成功获取互斥量时，会通过<code>pvTaskIncrementMutexHeldCount</code>记录持有者，<strong>阻塞等待时</strong>则调用<code>xTaskPriorityInherit</code></p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 当互斥量持有者的当前有效优先级低于等待任务的优先级时，xTaskPriorityInherit会触发优先级继承，提升其当前有效优先级</div>
+<blockquote>
+<p><code>xTaskPriorityInherit</code>通过更新<code>xEventListItem</code>、<code>uxPriority</code>以及<code>xStateListItem</code><strong>所在就绪列表</strong>提升互斥量持有者的<strong>当前有效优先级</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 当持有者调用xSemaphoreGive释放互斥量时，会在prvCopyDataToQueue中调用xTaskPriorityDisinherit，在必要时恢复其优先级</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 互斥量等待超时后，会根据剩余等待任务与持有者的基础优先级重新计算目标优先级，并在其仅只持有一个互斥量的条件下调整</div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> FreeRTOS采用简化的优先级继承机制，无法精确判断任务剩余互斥量的继承需求，因此通常在其全部释放后才恢复基础优先级</div>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/* 任务控制块中与优先级继承相关的成员节选 */</span>
+<span class="token keyword">typedef</span> <span class="token keyword">struct</span> <span class="token class-name">tskTaskControlBlock</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// configUSE_MUTEXES 为 1 时，保存优先级继承所需的基础优先级和互斥量持有数</span>
+    <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configUSE_MUTEXES <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+        UBaseType_t uxBasePriority<span class="token punctuation">;</span>      <span class="token comment">// 应用设置的基础优先级，优先级继承期间与当前优先级分离</span>
+        UBaseType_t uxMutexesHeld<span class="token punctuation">;</span>       <span class="token comment">// 当前任务持有的互斥量数量，用于优先级继承恢复判断</span>
+    <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+<span class="token punctuation">}</span> tskTCB<span class="token punctuation">;</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 累加当前任务持有的互斥量数并返回其句柄
+ *
+ * 参数：
+ * 无
+ *
+ * 返回值：
+ * 当前任务句柄，未创建任务时可为 NULL
+ */</span>
+TaskHandle_t <span class="token function">pvTaskIncrementMutexHeldCount</span><span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 保存当前任务的控制块指针</span>
+    TCB_t <span class="token operator">*</span> pxTCB<span class="token punctuation">;</span>
+
+    <span class="token comment">// 读取当前任务 TCB，随后仅在任务已经建立时递增持有计数</span>
+    pxTCB <span class="token operator">=</span> pxCurrentTCB<span class="token punctuation">;</span>
+
+    <span class="token comment">// 只有已存在当前任务时才记录新增的互斥量所有权</span>
+    <span class="token keyword">if</span><span class="token punctuation">(</span> pxTCB <span class="token operator">!=</span> <span class="token constant">NULL</span> <span class="token punctuation">)</span>
+    <span class="token punctuation">{</span>
+        <span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>uxMutexesHeld <span class="token punctuation">)</span><span class="token operator">++</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 返回当前任务句柄，供互斥量记录持有者</span>
+    <span class="token keyword">return</span> pxTCB<span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 当互斥量持有者优先级较低时，使其继承当前等待任务的优先级
+ *
+ * 参数：
+ * pxMutexHolder  互斥量当前持有者的任务句柄，可为 NULL
+ *
+ * 返回值：
+ * pdTRUE   发生继承，或持有者已因其他互斥量保持更高优先级
+ * pdFALSE  持有者为 NULL 或无需继承
+ */</span>
+BaseType_t <span class="token function">xTaskPriorityInherit</span><span class="token punctuation">(</span> TaskHandle_t <span class="token keyword">const</span> pxMutexHolder <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 持有者句柄即其 TCB 指针，后续要更新优先级和链表项</span>
+    TCB_t <span class="token operator">*</span> <span class="token keyword">const</span> pxMutexHolderTCB <span class="token operator">=</span> pxMutexHolder<span class="token punctuation">;</span>
+    <span class="token comment">// 保存本次优先级继承的结果</span>
+    BaseType_t xReturn <span class="token operator">=</span> pdFALSE<span class="token punctuation">;</span>
+
+    <span class="token comment">// 互斥量有任务持有者时</span>
+    <span class="token keyword">if</span><span class="token punctuation">(</span> pxMutexHolder <span class="token operator">!=</span> <span class="token constant">NULL</span> <span class="token punctuation">)</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 只有持有者的有效优先级低于当前等待者时才需提升</span>
+        <span class="token keyword">if</span><span class="token punctuation">(</span> pxMutexHolderTCB<span class="token operator">-&gt;</span>uxPriority <span class="token operator">&lt;</span> pxCurrentTCB<span class="token operator">-&gt;</span>uxPriority <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 事件链表项未被特殊值占用时，按新的继承优先级重建其反向排序值</span>
+            <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> <span class="token function">listGET_LIST_ITEM_VALUE</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxMutexHolderTCB<span class="token operator">-&gt;</span>xEventListItem <span class="token punctuation">)</span> <span class="token punctuation">)</span> <span class="token operator">&amp;</span> taskEVENT_LIST_ITEM_VALUE_IN_USE <span class="token punctuation">)</span> <span class="token operator">==</span> <span class="token punctuation">(</span> <span class="token punctuation">(</span> TickType_t <span class="token punctuation">)</span> <span class="token number">0U</span> <span class="token punctuation">)</span> <span class="token punctuation">)</span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 按继承后的优先级更新事件节点的排序值</span>
+                <span class="token function">listSET_LIST_ITEM_VALUE</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxMutexHolderTCB<span class="token operator">-&gt;</span>xEventListItem <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> TickType_t <span class="token punctuation">)</span> configMAX_PRIORITIES <span class="token operator">-</span> <span class="token punctuation">(</span> TickType_t <span class="token punctuation">)</span> pxCurrentTCB<span class="token operator">-&gt;</span>uxPriority <span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+
+            <span class="token comment">// 持有者就绪时，必须从旧优先级链表移除后再修改优先级</span>
+            <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token function">listIS_CONTAINED_WITHIN</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxReadyTasksLists<span class="token punctuation">[</span> pxMutexHolderTCB<span class="token operator">-&gt;</span>uxPriority <span class="token punctuation">]</span> <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxMutexHolderTCB<span class="token operator">-&gt;</span>xStateListItem <span class="token punctuation">)</span> <span class="token punctuation">)</span> <span class="token operator">!=</span> pdFALSE <span class="token punctuation">)</span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 将持有者移出旧优先级的就绪链表，并检查链表是否已空</span>
+                <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token function">uxListRemove</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxMutexHolderTCB<span class="token operator">-&gt;</span>xStateListItem <span class="token punctuation">)</span> <span class="token punctuation">)</span> <span class="token operator">==</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token number">0</span> <span class="token punctuation">)</span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// 清除持有者原优先级在就绪记录中的标记</span>
+                    <span class="token function">portRESET_READY_PRIORITY</span><span class="token punctuation">(</span> pxMutexHolderTCB<span class="token operator">-&gt;</span>uxPriority<span class="token punctuation">,</span> uxTopReadyPriority <span class="token punctuation">)</span><span class="token punctuation">;</span>
+                <span class="token punctuation">}</span>
+
+                <span class="token comment">// 将持有者的有效优先级提高到当前任务的优先级</span>
+                pxMutexHolderTCB<span class="token operator">-&gt;</span>uxPriority <span class="token operator">=</span> pxCurrentTCB<span class="token operator">-&gt;</span>uxPriority<span class="token punctuation">;</span>
+
+                <span class="token comment">// 将持有者加入新优先级的就绪链表</span>
+                <span class="token function">prvAddTaskToReadyList</span><span class="token punctuation">(</span> pxMutexHolderTCB <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+                <span class="token comment">// configNUMBER_OF_CORES 大于 1 时，多核处理继承后的任务运行状态及跨核让出</span>
+                <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configNUMBER_OF_CORES <span class="token operator">&gt;</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// 持有者未运行时请求适当的核重新调度，使提升后的任务及时参与竞争</span>
+                    <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token function">taskTASK_IS_RUNNING</span><span class="token punctuation">(</span> pxMutexHolderTCB <span class="token punctuation">)</span> <span class="token operator">!=</span> pdTRUE <span class="token punctuation">)</span>
+                    <span class="token punctuation">{</span>
+                        <span class="token comment">// 检查优先级提升后的持有者是否需要抢占其他任务</span>
+                        <span class="token function">prvYieldForTask</span><span class="token punctuation">(</span> pxMutexHolderTCB <span class="token punctuation">)</span><span class="token punctuation">;</span>
+                    <span class="token punctuation">}</span>
+                <span class="token punctuation">}</span>
+                <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+            <span class="token punctuation">}</span>
+            <span class="token keyword">else</span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 阻塞或挂起任务不在就绪链表中，只更新 TCB 的有效优先级</span>
+                pxMutexHolderTCB<span class="token operator">-&gt;</span>uxPriority <span class="token operator">=</span> pxCurrentTCB<span class="token operator">-&gt;</span>uxPriority<span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+
+            <span class="token comment">// 记录本次已提高持有者的优先级</span>
+            xReturn <span class="token operator">=</span> pdTRUE<span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+        <span class="token keyword">else</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 有效优先级已经足够高时，基础优先级仍低于等待者说明继承状态仍然存在</span>
+            <span class="token keyword">if</span><span class="token punctuation">(</span> pxMutexHolderTCB<span class="token operator">-&gt;</span>uxBasePriority <span class="token operator">&lt;</span> pxCurrentTCB<span class="token operator">-&gt;</span>uxPriority <span class="token punctuation">)</span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 记录持有者已经处于满足本次等待需求的继承状态</span>
+                xReturn <span class="token operator">=</span> pdTRUE<span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 返回持有者是否发生或保持所需的优先级继承</span>
+    <span class="token keyword">return</span> xReturn<span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 在持有者释放最后一个互斥量时恢复其基础优先级
+ *
+ * 参数：
+ * pxMutexHolder  必须为当前任务的互斥量持有者句柄
+ *
+ * 返回值：
+ * pdTRUE   恢复优先级后需要进行一次调度
+ * pdFALSE  未发生需要调度的优先级恢复
+ */</span>
+BaseType_t <span class="token function">xTaskPriorityDisinherit</span><span class="token punctuation">(</span> TaskHandle_t <span class="token keyword">const</span> pxMutexHolder <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 将持有者句柄作为要更新的 TCB</span>
+    TCB_t <span class="token operator">*</span> <span class="token keyword">const</span> pxTCB <span class="token operator">=</span> pxMutexHolder<span class="token punctuation">;</span>
+    <span class="token comment">// 记录恢复基础优先级后是否需要重新调度</span>
+    BaseType_t xReturn <span class="token operator">=</span> pdFALSE<span class="token punctuation">;</span>
+
+    <span class="token comment">// 互斥量有任务持有者时</span>
+    <span class="token keyword">if</span><span class="token punctuation">(</span> pxMutexHolder <span class="token operator">!=</span> <span class="token constant">NULL</span> <span class="token punctuation">)</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 去继承只允许互斥量持有者自身在释放路径调用，并要求持有计数非零</span>
+        <span class="token function">configASSERT</span><span class="token punctuation">(</span> pxTCB <span class="token operator">==</span> pxCurrentTCB <span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token comment">// 确认当前任务至少持有一个互斥量</span>
+        <span class="token function">configASSERT</span><span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>uxMutexesHeld <span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token comment">// 减少当前任务持有的互斥量数量</span>
+        <span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>uxMutexesHeld <span class="token punctuation">)</span><span class="token operator">--</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 当前有效优先级与基础优先级不同才存在可撤销的继承</span>
+        <span class="token keyword">if</span><span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>uxPriority <span class="token operator">!=</span> pxTCB<span class="token operator">-&gt;</span>uxBasePriority <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 只在最后一个互斥量释放后恢复基础优先级</span>
+            <span class="token keyword">if</span><span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>uxMutexesHeld <span class="token operator">==</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token number">0</span> <span class="token punctuation">)</span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 将任务移出旧优先级的就绪链表，并检查链表是否已空</span>
+                <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token function">uxListRemove</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>xStateListItem <span class="token punctuation">)</span> <span class="token punctuation">)</span> <span class="token operator">==</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token number">0</span> <span class="token punctuation">)</span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// 清除该优先级在就绪记录中的标记</span>
+                    <span class="token function">portRESET_READY_PRIORITY</span><span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>uxPriority<span class="token punctuation">,</span> uxTopReadyPriority <span class="token punctuation">)</span><span class="token punctuation">;</span>
+                <span class="token punctuation">}</span>
+
+                <span class="token comment">// 将有效优先级恢复为基础优先级</span>
+                pxTCB<span class="token operator">-&gt;</span>uxPriority <span class="token operator">=</span> pxTCB<span class="token operator">-&gt;</span>uxBasePriority<span class="token punctuation">;</span>
+
+                <span class="token comment">// 按恢复后的基础优先级更新事件节点的排序值</span>
+                <span class="token function">listSET_LIST_ITEM_VALUE</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>xEventListItem <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> TickType_t <span class="token punctuation">)</span> configMAX_PRIORITIES <span class="token operator">-</span> <span class="token punctuation">(</span> TickType_t <span class="token punctuation">)</span> pxTCB<span class="token operator">-&gt;</span>uxPriority <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+                <span class="token comment">// 按基础优先级重新加入就绪链表</span>
+                <span class="token function">prvAddTaskToReadyList</span><span class="token punctuation">(</span> pxTCB <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+                <span class="token comment">// configNUMBER_OF_CORES 大于 1 时，多核下优先级恢复还需协调正在其他核心运行的任务</span>
+                <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configNUMBER_OF_CORES <span class="token operator">&gt;</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// 持有者正在某核运行时请求该核重新评估降级后的调度选择</span>
+                    <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token function">taskTASK_IS_RUNNING</span><span class="token punctuation">(</span> pxTCB <span class="token punctuation">)</span> <span class="token operator">==</span> pdTRUE <span class="token punctuation">)</span>
+                    <span class="token punctuation">{</span>
+                        <span class="token comment">// 请求运行该任务的核心重新选择任务</span>
+                        <span class="token function">prvYieldCore</span><span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>xTaskRunState <span class="token punctuation">)</span><span class="token punctuation">;</span>
+                    <span class="token punctuation">}</span>
+                <span class="token punctuation">}</span>
+                <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+
+                <span class="token comment">// 优先级确已下降，调用者需要执行一次让出检查</span>
+                xReturn <span class="token operator">=</span> pdTRUE<span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 返回优先级恢复后是否需要重新调度</span>
+    <span class="token keyword">return</span> xReturn<span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 查询仍在等待获取互斥量的任务中的最高优先级，供获取超时后调整持有任务的优先级
+ *
+ * 参数：
+ * pxQueue  输入，互斥量对应的队列控制块
+ *
+ * 返回值：
+ * 等待任务中的最高优先级；列表为空时为 tskIDLE_PRIORITY
+ */</span>
+<span class="token keyword">static</span> UBaseType_t <span class="token function">prvGetHighestPriorityOfWaitToReceiveList</span><span class="token punctuation">(</span> <span class="token keyword">const</span> Queue_t <span class="token operator">*</span> <span class="token keyword">const</span> pxQueue <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 保存接收等待列表中的最高任务优先级</span>
+    UBaseType_t uxHighestPriorityOfWaitingTasks<span class="token punctuation">;</span>
+
+    <span class="token comment">// 还有任务在等待获取，可以从列表第一项算出最高优先级</span>
+    <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token function">listCURRENT_LIST_LENGTH</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxQueue<span class="token operator">-&gt;</span>xTasksWaitingToReceive <span class="token punctuation">)</span> <span class="token punctuation">)</span> <span class="token operator">&gt;</span> <span class="token number">0U</span> <span class="token punctuation">)</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 第一项保存的是 configMAX_PRIORITIES 减任务优先级，再减一次就能得到该任务的优先级</span>
+        uxHighestPriorityOfWaitingTasks <span class="token operator">=</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token punctuation">(</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> configMAX_PRIORITIES <span class="token operator">-</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token function">listGET_ITEM_VALUE_OF_HEAD_ENTRY</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxQueue<span class="token operator">-&gt;</span>xTasksWaitingToReceive <span class="token punctuation">)</span> <span class="token punctuation">)</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+    <span class="token keyword">else</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 没有剩余等待任务，以空闲任务优先级作为调整时的最低参考值</span>
+        uxHighestPriorityOfWaitingTasks <span class="token operator">=</span> tskIDLE_PRIORITY<span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token keyword">return</span> uxHighestPriorityOfWaitingTasks<span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 当等待互斥量的任务超时时，按剩余等待者优先级修正持有者的继承优先级
+ *
+ * 参数：
+ * pxMutexHolder                 互斥量持有者的任务句柄
+ * uxHighestPriorityWaitingTask  该互斥量仍在等待的最高优先级
+ *
+ * 返回值：
+ * 无返回值
+ */</span>
+<span class="token keyword">void</span> <span class="token function">vTaskPriorityDisinheritAfterTimeout</span><span class="token punctuation">(</span> TaskHandle_t <span class="token keyword">const</span> pxMutexHolder<span class="token punctuation">,</span>
+                                            UBaseType_t uxHighestPriorityWaitingTask <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 指向需要根据剩余等待者重算继承优先级的 TCB</span>
+    TCB_t <span class="token operator">*</span> <span class="token keyword">const</span> pxTCB <span class="token operator">=</span> pxMutexHolder<span class="token punctuation">;</span>
+    <span class="token comment">// 分别保存降级前优先级和本次应采用的目标优先级</span>
+    UBaseType_t uxPriorityUsedOnEntry<span class="token punctuation">,</span> uxPriorityToUse<span class="token punctuation">;</span>
+    <span class="token comment">// 用于检查持有者是否仅持有一个互斥量</span>
+    <span class="token keyword">const</span> UBaseType_t uxOnlyOneMutexHeld <span class="token operator">=</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token number">1</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 只有存在任务持有者时才可调整其继承状态</span>
+    <span class="token keyword">if</span><span class="token punctuation">(</span> pxMutexHolder <span class="token operator">!=</span> <span class="token constant">NULL</span> <span class="token punctuation">)</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 持有者必须至少拥有一个互斥量，才能执行超时触发的去继承</span>
+        <span class="token function">configASSERT</span><span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>uxMutexesHeld <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 目标值取基础优先级与剩余最高等待优先级中的较大者</span>
+        <span class="token keyword">if</span><span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>uxBasePriority <span class="token operator">&lt;</span> uxHighestPriorityWaitingTask <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 将目标优先级设为剩余等待者的最高优先级</span>
+            uxPriorityToUse <span class="token operator">=</span> uxHighestPriorityWaitingTask<span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+        <span class="token keyword">else</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 将目标优先级设为持有者的基础优先级</span>
+            uxPriorityToUse <span class="token operator">=</span> pxTCB<span class="token operator">-&gt;</span>uxBasePriority<span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+
+        <span class="token comment">// 只在当前有效优先级与重算结果不同时执行降级</span>
+        <span class="token keyword">if</span><span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>uxPriority <span class="token operator">!=</span> uxPriorityToUse <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 持有者只持有一个互斥量时</span>
+            <span class="token keyword">if</span><span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>uxMutexesHeld <span class="token operator">==</span> uxOnlyOneMutexHeld <span class="token punctuation">)</span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 超时任务不能通过等待自己持有的互斥量继承自身优先级</span>
+                <span class="token function">configASSERT</span><span class="token punctuation">(</span> pxTCB <span class="token operator">!=</span> pxCurrentTCB <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+                <span class="token comment">// 保存调整前的优先级，供迁移就绪链表时使用</span>
+                uxPriorityUsedOnEntry <span class="token operator">=</span> pxTCB<span class="token operator">-&gt;</span>uxPriority<span class="token punctuation">;</span>
+                <span class="token comment">// 采用重新计算后的有效优先级</span>
+                pxTCB<span class="token operator">-&gt;</span>uxPriority <span class="token operator">=</span> uxPriorityToUse<span class="token punctuation">;</span>
+
+                <span class="token comment">// 事件链表项未被特殊用途占用时同步更新反向优先级排序值</span>
+                <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> <span class="token function">listGET_LIST_ITEM_VALUE</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>xEventListItem <span class="token punctuation">)</span> <span class="token punctuation">)</span> <span class="token operator">&amp;</span> taskEVENT_LIST_ITEM_VALUE_IN_USE <span class="token punctuation">)</span> <span class="token operator">==</span> <span class="token punctuation">(</span> <span class="token punctuation">(</span> TickType_t <span class="token punctuation">)</span> <span class="token number">0U</span> <span class="token punctuation">)</span> <span class="token punctuation">)</span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// 按调整后的优先级更新事件节点的排序值</span>
+                    <span class="token function">listSET_LIST_ITEM_VALUE</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>xEventListItem <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> TickType_t <span class="token punctuation">)</span> configMAX_PRIORITIES <span class="token operator">-</span> <span class="token punctuation">(</span> TickType_t <span class="token punctuation">)</span> uxPriorityToUse <span class="token punctuation">)</span><span class="token punctuation">;</span>
+                <span class="token punctuation">}</span>
+
+                <span class="token comment">// 只有就绪任务需要从旧优先级链表迁移到新优先级链表</span>
+                <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token function">listIS_CONTAINED_WITHIN</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxReadyTasksLists<span class="token punctuation">[</span> uxPriorityUsedOnEntry <span class="token punctuation">]</span> <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>xStateListItem <span class="token punctuation">)</span> <span class="token punctuation">)</span> <span class="token operator">!=</span> pdFALSE <span class="token punctuation">)</span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// 将任务移出旧优先级的就绪链表，并检查链表是否已空</span>
+                    <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token function">uxListRemove</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>xStateListItem <span class="token punctuation">)</span> <span class="token punctuation">)</span> <span class="token operator">==</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token number">0</span> <span class="token punctuation">)</span>
+                    <span class="token punctuation">{</span>
+                        <span class="token comment">// 清除旧优先级在就绪记录中的标记</span>
+                        <span class="token function">portRESET_READY_PRIORITY</span><span class="token punctuation">(</span> uxPriorityUsedOnEntry<span class="token punctuation">,</span> uxTopReadyPriority <span class="token punctuation">)</span><span class="token punctuation">;</span>
+                    <span class="token punctuation">}</span>
+
+                    <span class="token comment">// 按重算后的优先级重新加入就绪链表</span>
+                    <span class="token function">prvAddTaskToReadyList</span><span class="token punctuation">(</span> pxTCB <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+                    <span class="token comment">// configNUMBER_OF_CORES 大于 1 时，多核下就绪任务降级后，要求运行该任务的核心重新调度</span>
+                    <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configNUMBER_OF_CORES <span class="token operator">&gt;</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+                    <span class="token punctuation">{</span>
+                        <span class="token comment">// 若降级任务仍在某核运行，请求该核重新评估调度选择</span>
+                        <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token function">taskTASK_IS_RUNNING</span><span class="token punctuation">(</span> pxTCB <span class="token punctuation">)</span> <span class="token operator">==</span> pdTRUE <span class="token punctuation">)</span>
+                        <span class="token punctuation">{</span>
+                            <span class="token comment">// 请求运行该任务的核心重新选择任务</span>
+                            <span class="token function">prvYieldCore</span><span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>xTaskRunState <span class="token punctuation">)</span><span class="token punctuation">;</span>
+                        <span class="token punctuation">}</span>
+                    <span class="token punctuation">}</span>
+                    <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+                <span class="token punctuation">}</span>
+            <span class="token punctuation">}</span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p><strong>⑤递归互斥量</strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>FreeRTOS</code>提供<code>xSemaphoreTakeRecursive</code>和<code>xSemaphoreGiveRecursive</code>实现<strong>递归互斥量的获取与释放</strong>，详细如下所示</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 递归互斥量通过记录持有任务和递归计数，允许同一任务重复获取，每次释放时计数减1，直到计数归零才真正释放互斥量</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 递归互斥量使嵌套函数能够独立管理加锁与解锁，无需协调各层持锁状态，降低代码耦合并避免重复加锁导致死锁</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 递归互斥量必须由持有任务通过专用接口释放，且获取与释放次数必须一致，否则可能导致资源长期被占用</div>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 获取递归互斥锁，同一任务可重复获取，每次成功获取都需匹配一次递归释放
+ *
+ * 参数：
+ * xMutex      输入，递归互斥锁句柄
+ * xBlockTime  输入，获取对象的最长等待时间，单位 tick，0 表示立即尝试
+ *
+ * 返回值：
+ * pdTRUE   成功取得信号量或相应互斥锁
+ * pdFALSE  等待结束时仍未取得对象
+ */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">xSemaphoreTakeRecursive</span><span class="token expression"><span class="token punctuation">(</span> xMutex<span class="token punctuation">,</span> xBlockTime <span class="token punctuation">)</span>    <span class="token function">xQueueTakeMutexRecursive</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> xMutex <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> xBlockTime <span class="token punctuation">)</span> <span class="token punctuation">)</span></span></span>
+<span class="token comment">/*
+ * 函数功能：
+ * 释放一次递归持有，仅最外层释放后其他任务才能取得
+ *
+ * 参数：
+ * xMutex  输入，递归互斥锁句柄
+ *
+ * 返回值：
+ * pdTRUE   成功释放信号量或相应层次的互斥锁持有
+ * pdFALSE  对象不允许本次释放
+ */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">xSemaphoreGiveRecursive</span><span class="token expression"><span class="token punctuation">(</span> xMutex <span class="token punctuation">)</span>    <span class="token function">xQueueGiveMutexRecursive</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> xMutex <span class="token punctuation">)</span> <span class="token punctuation">)</span></span></span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 获取递归互斥量；当前任务已经持有时再次获取，只增加获取次数
+ *
+ * 参数：
+ * xMutex        输入，递归互斥量句柄
+ * xTicksToWait  输入，第一次获取需要等待时，最多等待的 tick 数
+ *
+ * 返回值：
+ * pdPASS        成功获取并增加递归计数
+ * pdFAIL        在等待期限内未获取互斥量
+ */</span>
+BaseType_t <span class="token function">xQueueTakeMutexRecursive</span><span class="token punctuation">(</span> QueueHandle_t xMutex<span class="token punctuation">,</span>
+                                        TickType_t xTicksToWait <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 保存这次递归获取是否成功</span>
+    BaseType_t xReturn<span class="token punctuation">;</span>
+    <span class="token comment">// 通过互斥量句柄访问内部控制块</span>
+    Queue_t <span class="token operator">*</span> <span class="token keyword">const</span> pxMutex <span class="token operator">=</span> <span class="token punctuation">(</span> Queue_t <span class="token operator">*</span> <span class="token punctuation">)</span> xMutex<span class="token punctuation">;</span>
+
+    <span class="token comment">// 断言递归互斥量句柄有效</span>
+    <span class="token function">configASSERT</span><span class="token punctuation">(</span> pxMutex <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 当前任务已经持有互斥量，可以直接增加重复获取次数，不必再次等待</span>
+    <span class="token keyword">if</span><span class="token punctuation">(</span> pxMutex<span class="token operator">-&gt;</span>u<span class="token punctuation">.</span>xSemaphore<span class="token punctuation">.</span>xMutexHolder <span class="token operator">==</span> <span class="token function">xTaskGetCurrentTaskHandle</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token punctuation">)</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 同一任务再次获取，只把重复获取次数加一</span>
+        <span class="token punctuation">(</span> pxMutex<span class="token operator">-&gt;</span>u<span class="token punctuation">.</span>xSemaphore<span class="token punctuation">.</span>uxRecursiveCallCount <span class="token punctuation">)</span><span class="token operator">++</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 加一后不能变成 0，否则计数已经溢出</span>
+        <span class="token function">configASSERT</span><span class="token punctuation">(</span> pxMutex<span class="token operator">-&gt;</span>u<span class="token punctuation">.</span>xSemaphore<span class="token punctuation">.</span>uxRecursiveCallCount <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        xReturn <span class="token operator">=</span> pdPASS<span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+    <span class="token keyword">else</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 当前任务尚未持有互斥量，按 xTicksToWait 指定的时间尝试获取</span>
+        xReturn <span class="token operator">=</span> <span class="token function">xQueueSemaphoreTake</span><span class="token punctuation">(</span> pxMutex<span class="token punctuation">,</span> xTicksToWait <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 获取结果不是 pdFAIL，才增加这次成功获取的计数</span>
+        <span class="token keyword">if</span><span class="token punctuation">(</span> xReturn <span class="token operator">!=</span> pdFAIL <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 获取成功，记下第一次获取</span>
+            <span class="token punctuation">(</span> pxMutex<span class="token operator">-&gt;</span>u<span class="token punctuation">.</span>xSemaphore<span class="token punctuation">.</span>uxRecursiveCallCount <span class="token punctuation">)</span><span class="token operator">++</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// 加一后不能变成 0，否则计数已经溢出</span>
+            <span class="token function">configASSERT</span><span class="token punctuation">(</span> pxMutex<span class="token operator">-&gt;</span>u<span class="token punctuation">.</span>xSemaphore<span class="token punctuation">.</span>uxRecursiveCallCount <span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+
+    <span class="token punctuation">}</span>
+
+    <span class="token keyword">return</span> xReturn<span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 当前持有任务将获取次数减一；减到 0 时，互斥量才真正释放
+ *
+ * 参数：
+ * xMutex  输入，递归互斥量句柄
+ *
+ * 返回值：
+ * pdPASS  当前任务是持有者并完成一次释放
+ * pdFAIL  当前任务不是持有者
+ */</span>
+BaseType_t <span class="token function">xQueueGiveMutexRecursive</span><span class="token punctuation">(</span> QueueHandle_t xMutex <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 保存这次递归释放是否成功</span>
+    BaseType_t xReturn<span class="token punctuation">;</span>
+    <span class="token comment">// 通过互斥量句柄访问内部控制块</span>
+    Queue_t <span class="token operator">*</span> <span class="token keyword">const</span> pxMutex <span class="token operator">=</span> <span class="token punctuation">(</span> Queue_t <span class="token operator">*</span> <span class="token punctuation">)</span> xMutex<span class="token punctuation">;</span>
+
+    <span class="token comment">// 断言递归互斥量句柄有效</span>
+    <span class="token function">configASSERT</span><span class="token punctuation">(</span> pxMutex <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 只有当前持有任务才能释放自己的递归获取次数</span>
+    <span class="token keyword">if</span><span class="token punctuation">(</span> pxMutex<span class="token operator">-&gt;</span>u<span class="token punctuation">.</span>xSemaphore<span class="token punctuation">.</span>xMutexHolder <span class="token operator">==</span> <span class="token function">xTaskGetCurrentTaskHandle</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token punctuation">)</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 重复获取次数减一；只要还没减到 0，互斥量就继续由当前任务持有</span>
+        <span class="token punctuation">(</span> pxMutex<span class="token operator">-&gt;</span>u<span class="token punctuation">.</span>xSemaphore<span class="token punctuation">.</span>uxRecursiveCallCount <span class="token punctuation">)</span><span class="token operator">--</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 重复获取次数已减到 0，需要真正释放互斥量</span>
+        <span class="token keyword">if</span><span class="token punctuation">(</span> pxMutex<span class="token operator">-&gt;</span>u<span class="token punctuation">.</span>xSemaphore<span class="token punctuation">.</span>uxRecursiveCallCount <span class="token operator">==</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token number">0</span> <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 不等待地释放互斥量，同时按需要处理此前临时提高的任务优先级</span>
+            <span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token punctuation">)</span> <span class="token function">xQueueGenericSend</span><span class="token punctuation">(</span> pxMutex<span class="token punctuation">,</span> <span class="token constant">NULL</span><span class="token punctuation">,</span> queueMUTEX_GIVE_BLOCK_TIME<span class="token punctuation">,</span> queueSEND_TO_BACK <span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+
+        xReturn <span class="token operator">=</span> pdPASS<span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+    <span class="token keyword">else</span>
+    <span class="token punctuation">{</span>
+        xReturn <span class="token operator">=</span> pdFAIL<span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token keyword">return</span> xReturn<span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+
+                
+            </div>
+            <hr/>
+
+            
+
+    <div class="reprint" id="reprint-statement">
+        
+            <div class="reprint__author">
+                <span class="reprint-meta" style="font-weight: bold;">
+                    <i class="fas fa-user">
+                        文章作者:
+                    </i>
+                </span>
+                <span class="reprint-info">
+                    <a href="/about" rel="external nofollow noreferrer">Paopaozi</a>
+                </span>
+            </div>
+            <div class="reprint__type">
+                <span class="reprint-meta" style="font-weight: bold;">
+                    <i class="fas fa-link">
+                        文章链接:
+                    </i>
+                </span>
+                <span class="reprint-info">
+                    <a href="https://paopaoziye.github.io/2026/09/30/freertos-yuan-ma-yue-du-jiu/">https://paopaoziye.github.io/2026/09/30/freertos-yuan-ma-yue-du-jiu/</a>
+                </span>
+            </div>
+            <div class="reprint__notice">
+                <span class="reprint-meta" style="font-weight: bold;">
+                    <i class="fas fa-copyright">
+                        版权声明:
+                    </i>
+                </span>
+                <span class="reprint-info">
+                    本博客所有文章除特別声明外，均采用
+                    <a href="https://creativecommons.org/licenses/by/4.0/deed.zh" rel="external nofollow noopener noreferrer" target="_blank">CC BY 4.0</a>
+                    许可协议。转载请注明来源
+                    <a href="/about" target="_blank" rel="noopener noreferrer">Paopaozi</a>
+                    !
+                </span>
+            </div>
+        
+    </div>
+
+    <script async defer>
+      document.addEventListener("copy", function (e) {
+        let toastHTML = '<span>复制成功，请遵循本文的转载规则</span><button class="btn-flat toast-action" onclick="navToReprintStatement()" style="font-size: smaller">查看</a>';
+        M.toast({html: toastHTML})
+      });
+
+      function navToReprintStatement() {
+        $("html, body").animate({scrollTop: $("#reprint-statement").offset().top - 80}, 800);
+      }
+    </script>
+
+
+
+            <div class="tag_share" style="display: block;">
+                <div class="post-meta__tag-list" style="display: inline-block;">
+                    
+                        <div class="article-tag">
+                            
+                                <a href="/tags/FreeRTOS/">
+                                    <span class="chip bg-color">FreeRTOS</span>
+                                </a>
+                            
+                        </div>
+                    
+                </div>
+                <div class="post_share" style="zoom: 80%; width: fit-content; display: inline-block; float: right; margin: -0.15rem 0;">
+                    <link rel="stylesheet" type="text/css" href="/libs/share/css/share.min.css">
+<div id="article-share">
+
+    
+    <div class="social-share" data-sites="twitter,facebook,google,qq,qzone,wechat,weibo,douban,linkedin" data-wechat-qrcode-helper="<p>微信扫一扫即可分享！</p>"></div>
+    <script src="/libs/share/js/social-share.min.js"></script>
+    
+
+    
+
+</div>
+
+                </div>
+            </div>
+            
+        </div>
+    </div>
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+<article id="prenext-posts" class="prev-next articles">
+    <div class="row article-row">
+        
+        <div class="article col s12 m6" data-aos="fade-up">
+            <div class="article-badge left-badge text-color">
+                <i class="fas fa-chevron-left"></i>&nbsp;上一篇</div>
+            <div class="card">
+                <a href="/2026/09/30/freertos-yuan-ma-yue-du-shi/">
+                    <div class="card-image">
+                        
+                        <img src="/medias/featureimages/38.webp" class="responsive-img" alt="FreeRTOS源码阅读（十）" loading="lazy" decoding="async">
+                        
+                        <span class="card-title">FreeRTOS源码阅读（十）</span>
+                    </div>
+                </a>
+                <div class="card-content article-content">
+                    <div class="summary block-with-text">
+                        
+                            FreeRTOS事件组
+                        
+                    </div>
+                    <div class="publish-info">
+                        <span class="publish-date">
+                            <i class="far fa-clock fa-fw icon-date"></i>2026-09-30
+                        </span>
+                        <span class="publish-author">
+                            
+                            <i class="fas fa-bookmark fa-fw icon-category"></i>
+                            
+                            <a href="/categories/RTOS/" class="post-category">
+                                    RTOS
+                                </a>
+                            
+                            
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="card-action article-tags">
+                    
+                    <a href="/tags/FreeRTOS/">
+                        <span class="chip bg-color">FreeRTOS</span>
+                    </a>
+                    
+                </div>
+                
+            </div>
+        </div>
+        
+        
+        <div class="article col s12 m6" data-aos="fade-up">
+            <div class="article-badge right-badge text-color">
+                下一篇&nbsp;<i class="fas fa-chevron-right"></i>
+            </div>
+            <div class="card">
+                <a href="/2026/09/30/freertos-yuan-ma-yue-du-ba/">
+                    <div class="card-image">
+                        
+                        <img src="/medias/featureimages/38.webp" class="responsive-img" alt="FreeRTOS源码阅读（八）" loading="lazy" decoding="async">
+                        
+                        <span class="card-title">FreeRTOS源码阅读（八）</span>
+                    </div>
+                </a>
+                <div class="card-content article-content">
+                    <div class="summary block-with-text">
+                        
+                            FreeRTOS消息队列
+                        
+                    </div>
+                    <div class="publish-info">
+                            <span class="publish-date">
+                                <i class="far fa-clock fa-fw icon-date"></i>2026-09-30
+                            </span>
+                        <span class="publish-author">
+                            
+                            <i class="fas fa-bookmark fa-fw icon-category"></i>
+                            
+                            <a href="/categories/RTOS/" class="post-category">
+                                    RTOS
+                                </a>
+                            
+                            
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="card-action article-tags">
+                    
+                    <a href="/tags/FreeRTOS/">
+                        <span class="chip bg-color">FreeRTOS</span>
+                    </a>
+                    
+                </div>
+                
+            </div>
+        </div>
+        
+    </div>
+</article>
+
+</div>
+
+
+
+<!-- 代码块功能依赖 -->
+<script type="text/javascript" src="/libs/codeBlock/codeBlockFuction.js"></script>
+
+<!-- 代码语言 -->
+
+<script type="text/javascript" src="/libs/codeBlock/codeLang.js"></script>
+
+
+<!-- 代码块复制 -->
+
+<script type="text/javascript" src="/libs/codeBlock/codeCopy.js"></script>
+
+
+<!-- 代码块收缩 -->
+
+<script type="text/javascript" src="/libs/codeBlock/codeShrink.js"></script>
+
+
+    </div>
+    <div id="toc-aside" class="expanded col l3 hide-on-med-and-down">
+        <div class="toc-widget card" style="background-color: white;">
+            <div class="toc-title"><i class="far fa-list-alt"></i>&nbsp;&nbsp;目录</div>
+            <div id="toc-content"></div>
+        </div>
+    </div>
+</div>
+
+<!-- TOC 悬浮按钮. -->
+
+<div id="floating-toc-btn" class="hide-on-med-and-down">
+    <a class="btn-floating btn-large bg-color" href="#toc-content" aria-label="显示或隐藏目录" aria-controls="toc-content" aria-expanded="true">
+        <i class="fas fa-list-ul" aria-hidden="true"></i>
+    </a>
+</div>
+
+
+<script src="/libs/tocbot/tocbot.min.js"></script>
+<script>
+    $(function () {
+        tocbot.init({
+            tocSelector: '#toc-content',
+            contentSelector: '#articleContent',
+            headingsOffset: -($(window).height() * 0.4 - 45),
+            collapseDepth: Number('0'),
+            headingSelector: 'h2, h3, h4'
+        });
+
+        // modify the toc link href to support Chinese.
+        let i = 0;
+        let tocHeading = 'toc-heading-';
+        $('#toc-content a').each(function () {
+            $(this).attr('href', '#' + tocHeading + (++i));
+        });
+
+        // modify the heading title id to support Chinese.
+        i = 0;
+        $('#articleContent').children('h2, h3, h4').each(function () {
+            $(this).attr('id', tocHeading + (++i));
+        });
+
+        // Set scroll toc fixed.
+        let tocHeight = parseInt($(window).height() * 0.4 - 64);
+        let $tocWidget = $('.toc-widget');
+        $(window).scroll(function () {
+            let scroll = $(window).scrollTop();
+            /* add post toc fixed. */
+            if (scroll > tocHeight) {
+                $tocWidget.addClass('toc-fixed');
+            } else {
+                $tocWidget.removeClass('toc-fixed');
+            }
+        });
+
+        
+        /* 修复文章卡片 div 的宽度. */
+        let fixPostCardWidth = function (srcId, targetId) {
+            let srcDiv = $('#' + srcId);
+            if (srcDiv.length === 0) {
+                return;
+            }
+
+            let w = srcDiv.width();
+            if (w >= 450) {
+                w = w + 21;
+            } else if (w >= 350 && w < 450) {
+                w = w + 18;
+            } else if (w >= 300 && w < 350) {
+                w = w + 16;
+            } else {
+                w = w + 14;
+            }
+            $('#' + targetId).width(w);
+        };
+
+        // 切换TOC目录展开收缩的相关操作.
+        const expandedClass = 'expanded';
+        let $tocAside = $('#toc-aside');
+        let $mainContent = $('#main-content');
+        $('#floating-toc-btn .btn-floating').click(function (event) {
+            event.preventDefault();
+            let expanded = $tocAside.hasClass(expandedClass);
+            if (expanded) {
+                $tocAside.removeClass(expandedClass).hide();
+                $mainContent.removeClass('l9');
+            } else {
+                $tocAside.addClass(expandedClass).show();
+                $mainContent.addClass('l9');
+            }
+            $(this).attr('aria-expanded', String(!expanded));
+            fixPostCardWidth('artDetail', 'prenext-posts');
+        });
+        
+    });
+</script>
+
+    
+
+</main>
+
+
+
+
+    <footer class="page-footer bg-color">
+    
+    <div class="container row center-align" style="margin-bottom: 15px !important;">
+        <div class="col s12 m8 l8 copy-right">
+            Copyright&nbsp;&copy;
+            
+                <span id="year">2023-2026</span>
+            
+            <a href="/about" target="_blank" rel="noopener noreferrer">Paopaozi</a>
+            |&nbsp;Powered by&nbsp;<a href="https://hexo.io/" target="_blank" rel="noopener noreferrer">Hexo</a>
+            |&nbsp;Theme&nbsp;<a href="https://github.com/blinkfox/hexo-theme-matery" target="_blank" rel="noopener noreferrer">Matery</a>
+            <br>
+            
+            
+            
+            
+            
+            
+            <span id="busuanzi_container_site_pv">
+                |&nbsp;<i class="far fa-eye"></i>&nbsp;总访问量:&nbsp;<span id="busuanzi_value_site_pv"
+                    class="white-color"></span>&nbsp;次
+            </span>
+            
+            
+            <span id="busuanzi_container_site_uv">
+                |&nbsp;<i class="fas fa-users"></i>&nbsp;总访问人数:&nbsp;<span id="busuanzi_value_site_uv"
+                    class="white-color"></span>&nbsp;人
+            </span>
+            
+            <br>
+            
+            <span id="sitetime">载入运行时间...</span>
+            <script>
+                function siteTime() {
+                    var seconds = 1000;
+                    var minutes = seconds * 60;
+                    var hours = minutes * 60;
+                    var days = hours * 24;
+                    var years = days * 365;
+                    var today = new Date();
+                    var startYear = "2023";
+                    var startMonth = "2";
+                    var startDate = "22";
+                    var startHour = "0";
+                    var startMinute = "0";
+                    var startSecond = "0";
+                    var todayYear = today.getFullYear();
+                    var start = new Date(
+                        Number(startYear), Number(startMonth) - 1, Number(startDate),
+                        Number(startHour), Number(startMinute), Number(startSecond)
+                    );
+                    var diff = Date.now() - start.getTime();
+                    var diffYears = todayYear - start.getFullYear();
+                    var anniversary = new Date(start);
+                    anniversary.setFullYear(start.getFullYear() + diffYears);
+                    if (anniversary.getTime() > Date.now()) {
+                        diffYears--;
+                        anniversary.setFullYear(start.getFullYear() + diffYears);
+                    }
+                    diff = Date.now() - anniversary.getTime();
+                    var diffDays = Math.floor(diff / days);
+                    var diffHours = Math.floor((diff - diffDays * days) / hours);
+                    var diffMinutes = Math.floor((diff - diffDays * days - diffHours * hours) / minutes);
+                    var diffSeconds = Math.floor((diff - diffDays * days - diffHours * hours -
+                        diffMinutes * minutes) / seconds);
+                    if (startYear == todayYear) {
+                        document.getElementById("year").innerHTML = todayYear;
+                        document.getElementById("sitetime").innerHTML = "本站已安全运行 " + diffDays + " 天 " + diffHours +
+                            " 小时 " + diffMinutes + " 分钟 " + diffSeconds + " 秒";
+                    } else {
+                        document.getElementById("year").innerHTML = startYear + " - " + todayYear;
+                        document.getElementById("sitetime").innerHTML = "本站已安全运行 " + diffYears + " 年 " + diffDays +
+                            " 天 " + diffHours + " 小时 " + diffMinutes + " 分钟 " + diffSeconds + " 秒";
+                    }
+                }
+                siteTime();
+                setInterval(siteTime, 1000);
+            </script>
+            
+            <br>
+            
+        </div>
+        <div class="col s12 m4 l4 social-link social-statis">
+    <a href="https://github.com/paopaoziye" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="访问我的GitHub" data-position="top" data-delay="50">
+        <i class="fab fa-github"></i>
+    </a>
+
+
+
+    <a href="mailto:1781206070@qq.com" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="邮件联系我" data-position="top" data-delay="50">
+        <i class="fas fa-envelope-open"></i>
+    </a>
+
+
+
+
+
+
+
+    <a href="tencent://AddContact/?fromId=50&fromSubId=1&subcmd=all&uin=1781206070" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="QQ联系我: 1781206070" data-position="top" data-delay="50">
+        <i class="fab fa-qq"></i>
+    </a>
+
+
+
+
+
+
+
+    <a href="/atom.xml" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="RSS 订阅" data-position="top" data-delay="50">
+        <i class="fas fa-rss"></i>
+    </a>
+
+</div>
+    </div>
+</footer>
+
+<div class="progress-bar"></div>
+
+
+    <!-- 搜索遮罩框 -->
+<div id="searchModal" class="modal">
+    <div class="modal-content">
+        <div class="search-header">
+            <span class="title"><i class="fas fa-search" aria-hidden="true"></i>&nbsp;&nbsp;搜索</span>
+            <input type="search" id="searchInput" name="s" placeholder="请输入搜索的关键字"
+                   aria-label="搜索" class="search-input">
+        </div>
+        <div id="searchResult"></div>
+    </div>
+</div>
+
+<script type="text/javascript" src="/js/search.js"></script>
+<script type="text/javascript">
+$(function () {
+    searchFunc('/search.xml', 'searchInput', 'searchResult');
+});
+</script>
+
+    <!-- 回到顶部按钮 -->
+<div id="backTop" class="top-scroll">
+    <a class="btn-floating btn-large waves-effect waves-light" href="#!" aria-label="返回顶部">
+        <i class="fas fa-arrow-up" aria-hidden="true"></i>
+    </a>
+</div>
+
+
+    <script src="/libs/materialize/materialize.min.js"></script>
+    <script src="/libs/masonry/masonry.pkgd.min.js"></script>
+    <script src="/libs/aos/aos.js"></script>
+    <script src="/libs/scrollprogress/scrollProgress.min.js"></script>
+    <script src="/libs/lightGallery/js/lightgallery-all.min.js"></script>
+    <script src="/js/effects.js"></script>
+    <script src="/js/matery.js"></script>
+
+    <!-- Baidu Analytics -->
+
+    <!-- Baidu Push -->
+
+<script>
+    (function () {
+        var bp = document.createElement('script');
+        bp.src = 'https://zz.bdstatic.com/linksubmit/push.js';
+        var s = document.getElementsByTagName("script")[0];
+        s.parentNode.insertBefore(bp, s);
+    })();
+</script>
+
+    
+    <script async src="/libs/others/busuanzi.pure.mini.js"></script>
+    
+
+    
+
+    
+
+	
+    
+    <script>
+        window.MateryEffects.init({
+            effects: [
+                {
+                    name: 'clicklove',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/others/clicklove.js",
+                    options: { maxHearts: 32 }
+                },
+                {
+                    name: 'canvasNest',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/background/canvas-nest.js",
+                    options: {
+                        color: "0,0,255",
+                        opacity: 0.7,
+                        zIndex: -1,
+                        count: 99,
+                        fps: 30
+                    }
+                },
+                {
+                    name: 'ribbon',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/background/ribbon.min.js",
+                    options: {
+                        size: 150,
+                        alpha: 0.6,
+                        zIndex: -1,
+                        clickChange: true
+                    }
+                },
+                {
+                    name: 'ribbonDynamic',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/background/ribbon-dynamic.js",
+                    options: { fps: 30 }
+                },
+                {
+                    name: 'cursor',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/js/cursor.js",
+                    options: { maxParticles: 80 }
+                }
+            ],
+            typed: window.materyTypedConfig || null,
+            live2d: {"enabled":true,"src":"/live2dw/lib/L2Dwidget.min.js?094cbace49a39548bed64abff5988b05","options":{"pluginRootPath":"live2dw/","pluginJsPath":"lib/","pluginModelPath":"assets/","tagMode":true,"debug":false,"model":{"jsonPath":"/live2dw/assets/shizuku.model.json"},"display":{"position":"left","width":145,"height":315},"mobile":{"show":false,"scale":0.5},"react":{"opacityDefault":0.7,"opacityOnHover":0.8},"log":false}}
+        });
+    </script>
+
+    
+    <script src="/libs/instantpage/instantpage.js" type="module"></script>
+    
+
+        <style>
+            [bg-lazy] {
+                background-image: none !important;
+                background-color: #eee !important;
+            }
+        </style>
+        <script>
+            window.imageLazyLoadSetting = {
+                isSPA: false,
+                preloadRatio: 1,
+                processImages: null,
+            };
+        </script><script>window.addEventListener("load",function(){var t=/\.(gif|jpg|jpeg|tiff|png)$/i,r=/^data:image\/[a-z]+;base64,/;Array.prototype.slice.call(document.querySelectorAll("img[data-original]")).forEach(function(a){var e=a.parentNode;"A"===e.tagName&&(e.href.match(t)||e.href.match(r))&&(e.href=a.dataset.original)})});</script><script>!function(r){r.imageLazyLoadSetting.processImages=t;var e=r.imageLazyLoadSetting.isSPA,n=r.imageLazyLoadSetting.preloadRatio||1,c=a();function a(){var t=Array.prototype.slice.call(document.querySelectorAll("img[data-original]")),e=Array.prototype.slice.call(document.querySelectorAll("[bg-lazy]"));return t.concat(e)}function t(){e&&(c=a());for(var t,o=0;o<c.length;o++)0<=(t=(t=c[o]).getBoundingClientRect()).bottom&&0<=t.left&&t.top<=(r.innerHeight*n||document.documentElement.clientHeight*n)&&function(){var t,e,n,a,i=c[o];e=function(){c=c.filter(function(t){return i!==t}),r.imageLazyLoadSetting.onImageLoaded&&r.imageLazyLoadSetting.onImageLoaded(i)},(t=i).hasAttribute("bg-lazy")?(t.removeAttribute("bg-lazy"),e&&e()):(n=new Image,a=t.getAttribute("data-original"),n.onload=function(){t.src=a,t.removeAttribute("data-original"),e&&e()},t.src!==a&&(n.src=a))}()}function i(){clearTimeout(t.tId),t.tId=setTimeout(t,500)}t(),document.addEventListener("scroll",i),r.addEventListener("resize",i),r.addEventListener("orientationchange",i)}(this);</script></body>
+
+</html>

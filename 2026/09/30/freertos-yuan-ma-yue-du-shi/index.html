@@ -1,0 +1,1442 @@
+<!DOCTYPE HTML>
+<html lang="zh-CN">
+
+
+
+<head>
+    <meta charset="utf-8">
+    <meta name="keywords" content="FreeRTOS源码阅读（十）, Zfk&#39;s Study Notes">
+    <meta name="description" content="FreeRTOS事件组">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="canonical" href="https://paopaoziye.github.io/2026/09/30/freertos-yuan-ma-yue-du-shi/">
+    <link rel="alternate" type="application/atom+xml" title="Zfk&#39;s Study Notes Atom Feed" href="/atom.xml">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="FreeRTOS源码阅读（十） | Zfk&#39;s Study Notes">
+    <meta property="og:description" content="FreeRTOS事件组">
+    <meta property="og:url" content="https://paopaoziye.github.io/2026/09/30/freertos-yuan-ma-yue-du-shi/">
+    <meta property="og:site_name" content="Zfk&#39;s Study Notes">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="FreeRTOS源码阅读（十） | Zfk&#39;s Study Notes">
+    <meta name="twitter:description" content="FreeRTOS事件组">
+    <meta name="twitter:url" content="https://paopaoziye.github.io/2026/09/30/freertos-yuan-ma-yue-du-shi/">
+    <meta name="renderer" content="webkit|ie-stand|ie-comp">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <!-- Global site tag (gtag.js) - Google Analytics -->
+
+
+    <title>FreeRTOS源码阅读（十） | Zfk&#39;s Study Notes</title>
+    <link rel="icon" type="image/png" href="/favicon.png">
+
+    <link rel="stylesheet" type="text/css" href="/libs/awesome/css/all.css">
+    <link rel="stylesheet" type="text/css" href="/libs/materialize/materialize.min.css">
+    <link rel="stylesheet" type="text/css" href="/libs/aos/aos.css">
+    <link rel="stylesheet" type="text/css" href="/libs/animate/animate.min.css">
+    <link rel="stylesheet" type="text/css" href="/libs/lightGallery/css/lightgallery.min.css">
+    <link rel="stylesheet" type="text/css" href="/css/matery.css">
+    <link rel="stylesheet" type="text/css" href="/css/my.css">
+
+    <script src="/libs/jquery/jquery.min.js"></script>
+
+    <style type="text/css">
+        .uk-alert {
+            margin-bottom: 5px;
+            padding: 5px;
+            background: #ebf7fd;
+            color: #2d7091;
+            border: 0px solid #ffffff;
+            border-radius: 4px;
+            text-shadow: 0 1px 0 #ffffff;
+        }
+        .uk-alert-success {
+            background: rgba(120, 199, 9, 0.1);
+            color: rgba(120, 199, 9);
+            border-left: 6px solid rgba(120, 199, 9);
+            font-weight: 600;
+        }
+        .uk-alert-warning {
+            background: #FFF8E9;
+            color: #FFB91F;
+            border-left: 6px solid #FFB91F;
+            font-weight: 600;
+        }
+        .uk-alert-danger {
+            background: #FFE6E6;
+            color: #FF7979;
+            border-left: 6px solid#FF7979;
+            font-weight: 600;
+        }
+        .uk-alert-list {
+            background: #ECF7FE;
+            color: #3CACF4;
+            border-left: 6px solid#3CACF4;
+            font-weight: 600;
+        }
+ </style>
+<meta name="generator" content="Hexo 5.4.2">
+<style>.github-emoji { position: relative; display: inline-block; width: 1.2em; min-height: 1.2em; overflow: hidden; vertical-align: top; color: transparent; }  .github-emoji > span { position: relative; z-index: 10; }  .github-emoji img, .github-emoji .fancybox { margin: 0 !important; padding: 0 !important; border: none !important; outline: none !important; text-decoration: none !important; user-select: none !important; cursor: auto !important; }  .github-emoji img { height: 1.2em !important; width: 1.2em !important; position: absolute !important; left: 50% !important; top: 50% !important; transform: translate(-50%, -50%) !important; user-select: none !important; cursor: auto !important; } .github-emoji-fallback { color: inherit; } .github-emoji-fallback img { opacity: 0 !important; }</style>
+</head>
+
+
+
+<body>
+    <header class="navbar-fixed">
+    <nav id="headNav" class="bg-color nav-transparent">
+        <div id="navContainer" class="nav-wrapper container">
+            <div class="brand-logo">
+                <a href="/" class="waves-effect waves-light">
+                    
+                    <img src="/medias/my_logo.png" class="logo-img" alt="LOGO">
+                    
+                    <span class="logo-span">Zfk&#39;s Study Notes</span>
+                </a>
+            </div>
+            
+
+<a href="#" data-target="mobile-nav" class="sidenav-trigger button-collapse" aria-label="打开导航菜单"><i class="fas fa-bars" aria-hidden="true"></i></a>
+<ul class="right nav-menu">
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/" class="waves-effect waves-light">
+      
+      <i class="fas fa-home" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>首页</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/tags" class="waves-effect waves-light">
+      
+      <i class="fas fa-tags" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>标签</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/categories" class="waves-effect waves-light">
+      
+      <i class="fas fa-bookmark" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>分类</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/archives" class="waves-effect waves-light">
+      
+      <i class="fas fa-archive" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>归档</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/about" class="waves-effect waves-light">
+      
+      <i class="fas fa-user-circle" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>关于</span>
+    </a>
+    
+  </li>
+  
+  <li>
+    <a href="#searchModal" class="modal-trigger waves-effect waves-light" aria-label="搜索">
+      <i id="searchIcon" class="fas fa-search" aria-hidden="true" style="zoom: 0.85;"></i>
+    </a>
+  </li>
+</ul>
+
+
+<div id="mobile-nav" class="side-nav sidenav">
+
+    <div class="mobile-head bg-color">
+        
+        <img src="/medias/my_logo.png" class="logo-img circle responsive-img" alt="Zfk&#39;s Study Notes">
+        
+        <div class="logo-name">Zfk&#39;s Study Notes</div>
+        <div class="logo-desc">
+            
+            嵌入式系统、通信协议、RTOS 与软件开发学习笔记
+            
+        </div>
+    </div>
+
+    
+
+    <ul class="menu-list mobile-menu-list">
+        
+        <li class="m-nav-item">
+	  
+		<a href="/" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-home"></i>
+			
+			首页
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/tags" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-tags"></i>
+			
+			标签
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/categories" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-bookmark"></i>
+			
+			分类
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/archives" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-archive"></i>
+			
+			归档
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/about" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-user-circle"></i>
+			
+			关于
+		</a>
+          
+        </li>
+        
+        
+    </ul>
+</div>
+
+
+        </div>
+
+        
+    </nav>
+
+</header>
+
+    
+
+
+
+<div class="bg-cover pd-header post-cover" style="background-image: url('/medias/featureimages/38.webp')">
+    <div class="container" style="right: 0px;left: 0px;">
+        <div class="row">
+            <div class="col s12 m12 l12">
+                <div class="brand">
+                    <h1 class="description center-align post-title">FreeRTOS源码阅读（十）</h1>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+<main class="post-container content">
+
+    
+    <link rel="stylesheet" href="/libs/tocbot/tocbot.css">
+<style>
+    #articleContent h1::before,
+    #articleContent h2::before,
+    #articleContent h3::before,
+    #articleContent h4::before,
+    #articleContent h5::before,
+    #articleContent h6::before {
+        display: block;
+        content: " ";
+        height: 100px;
+        margin-top: -100px;
+        visibility: hidden;
+    }
+
+    #articleContent :focus-visible {
+        outline: 2px solid #42b983;
+        outline-offset: 3px;
+    }
+
+    #articleContent :focus-visible {
+        outline: 2px solid #42b983;
+        outline-offset: 3px;
+    }
+
+    .toc-fixed {
+        position: fixed;
+        top: 64px;
+    }
+
+    .toc-widget {
+        width: 345px;
+        padding-left: 20px;
+    }
+
+    .toc-widget .toc-title {
+        padding: 35px 0 15px 17px;
+        font-size: 1.5rem;
+        font-weight: bold;
+        line-height: 1.5rem;
+    }
+
+    .toc-widget ol {
+        padding: 0;
+        list-style: none;
+    }
+
+    #toc-content {
+        padding-bottom: 30px;
+        overflow: auto;
+    }
+
+    #toc-content ol {
+        padding-left: 10px;
+    }
+
+    #toc-content ol li {
+        padding-left: 10px;
+    }
+
+    #toc-content .toc-link:hover {
+        color: #42b983;
+        font-weight: 700;
+        text-decoration: underline;
+    }
+
+    #toc-content .toc-link::before {
+        background-color: transparent;
+        max-height: 25px;
+
+        position: absolute;
+        right: 23.5vw;
+        display: block;
+    }
+
+    #toc-content .is-active-link {
+        color: #42b983;
+    }
+
+    #floating-toc-btn {
+        position: fixed;
+        right: 15px;
+        bottom: 76px;
+        padding-top: 15px;
+        margin-bottom: 0;
+        z-index: 998;
+    }
+
+    #floating-toc-btn .btn-floating {
+        width: 48px;
+        height: 48px;
+    }
+
+    #floating-toc-btn .btn-floating i {
+        line-height: 48px;
+        font-size: 1.4rem;
+    }
+</style>
+<div class="row">
+    <div id="main-content" class="col s12 m12 l9">
+        <!-- 文章内容详情 -->
+<div id="artDetail">
+    <div class="card">
+        <div class="card-content article-info">
+            <div class="row tag-cate">
+                <div class="col s7">
+                    
+                    <div class="article-tag">
+                        
+                            <a href="/tags/FreeRTOS/">
+                                <span class="chip bg-color">FreeRTOS</span>
+                            </a>
+                        
+                    </div>
+                    
+                </div>
+                <div class="col s5 right-align">
+                    
+                    <div class="post-cate">
+                        <i class="fas fa-bookmark fa-fw icon-category"></i>
+                        
+                            <a href="/categories/RTOS/" class="post-category">
+                                RTOS
+                            </a>
+                        
+                    </div>
+                    
+                </div>
+            </div>
+
+            <div class="post-info">
+                
+                <div class="post-date info-break-policy">
+                    <i class="far fa-calendar-minus fa-fw"></i>发布日期:&nbsp;&nbsp;
+                    2026-09-30
+                </div>
+                
+
+                
+
+                
+
+                
+
+                
+            </div>
+        </div>
+        <hr class="clearfix">
+
+        
+        <!-- 是否加载使用自带的 prismjs. -->
+        <link rel="stylesheet" href="/libs/prism/prism.css">
+        
+
+        
+
+        <div class="card-content article-card-content">
+            <div id="articleContent">
+                <h1 id="RTOS"><a href="#RTOS" class="headerlink" title="RTOS"></a>RTOS</h1><h2 id="FreeRTOS源码阅读"><a href="#FreeRTOS源码阅读" class="headerlink" title="FreeRTOS源码阅读"></a>FreeRTOS源码阅读</h2><h3 id="FreeRTOS源码阅读（十）"><a href="#FreeRTOS源码阅读（十）" class="headerlink" title="FreeRTOS源码阅读（十）"></a>FreeRTOS源码阅读（十）</h3><h4 id="事件组"><a href="#事件组" class="headerlink" title="事件组"></a>事件组</h4><p><strong>①引言</strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>FreeRTOS</code>提供的一种<strong>多事件同步机制</strong>，使任务能够等待<strong>任意一个或全部指定事件</strong>，由<code>configUSE_EVENT_GROUPS</code>宏控制</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 每个事件组由EventGroup_t表示，主要成员为uxEventBits和xTasksWaitingForBits，用于记录当前事件位状态和管理阻塞任务</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 事件组支持多个任务同时等待任意或全部事件位，实现灵活的多事件同步，且无需为每个事件单独创建同步对象</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 事件组只能记录事件状态，无法传递数据或累计事件发生次数，且置位时需要遍历等待任务链表，可能产生较大的执行开销</div>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 事件组内部对象
+ * 事件位保存当前事件状态，无序等待列表串联所有阻塞任务的事件列表项
+ */</span>
+<span class="token keyword">typedef</span> <span class="token keyword">struct</span> <span class="token class-name">EventGroupDef_t</span>
+<span class="token punctuation">{</span>
+    EventBits_t uxEventBits<span class="token punctuation">;</span>            <span class="token comment">// 保存当前应用事件位集合</span>
+    List_t xTasksWaitingForBits<span class="token punctuation">;</span>        <span class="token comment">// 串联等待本事件组的任务事件列表项</span>
+
+    <span class="token comment">/* 其余成员略 */</span>
+<span class="token punctuation">}</span> EventGroup_t<span class="token punctuation">;</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 在调用者提供的静态缓冲区上构造并初始化事件组
+ *
+ * 参数：
+ * pxEventGroupBuffer  输出存储，由调用者提供并在本函数中初始化的静态缓冲区
+ *
+ * 返回值：
+ * 非 NULL  已初始化的事件组句柄
+ * NULL     缓冲区指针为空且断言未终止执行
+ */</span>
+EventGroupHandle_t <span class="token function">xEventGroupCreateStatic</span><span class="token punctuation">(</span> StaticEventGroup_t <span class="token operator">*</span> pxEventGroupBuffer <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 指向待初始化的内部事件组对象</span>
+    EventGroup_t <span class="token operator">*</span> pxEventBits<span class="token punctuation">;</span>
+
+    <span class="token comment">// 静态创建必须由调用者提供有效缓冲区</span>
+    <span class="token function">configASSERT</span><span class="token punctuation">(</span> pxEventGroupBuffer <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// configASSERT_DEFINED 为 1 时编译尺寸校验，FreeRTOS.h 根据 configASSERT 是否已定义设置该标志</span>
+    <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configASSERT_DEFINED <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 保存公开占位类型的字节数，volatile 要求保留对该局部对象的读写</span>
+        <span class="token keyword">volatile</span> <span class="token class-name">size_t</span> xSize <span class="token operator">=</span> <span class="token keyword">sizeof</span><span class="token punctuation">(</span> StaticEventGroup_t <span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token comment">// 检查公开占位类型与内部结构的尺寸完全一致</span>
+        <span class="token function">configASSERT</span><span class="token punctuation">(</span> xSize <span class="token operator">==</span> <span class="token keyword">sizeof</span><span class="token punctuation">(</span> EventGroup_t <span class="token punctuation">)</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+    <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+
+    <span class="token comment">// 该转换依赖公开占位类型与内部对象的尺寸、对齐契约，不分配新内存</span>
+    pxEventBits <span class="token operator">=</span> <span class="token punctuation">(</span> EventGroup_t <span class="token operator">*</span> <span class="token punctuation">)</span> pxEventGroupBuffer<span class="token punctuation">;</span>
+
+    <span class="token comment">// 只有转换后句柄有效才初始化内部状态</span>
+    <span class="token keyword">if</span><span class="token punctuation">(</span> pxEventBits <span class="token operator">!=</span> <span class="token constant">NULL</span> <span class="token punctuation">)</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 新建事件组初始时不含任何已置位事件</span>
+        pxEventBits<span class="token operator">-&gt;</span>uxEventBits <span class="token operator">=</span> <span class="token number">0</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 初始化等待列表头，此时没有任务挂在该事件组上</span>
+        <span class="token function">vListInitialise</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxEventBits<span class="token operator">-&gt;</span>xTasksWaitingForBits <span class="token punctuation">)</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// configSUPPORT_DYNAMIC_ALLOCATION 为 1 时，静态创建也需写入分配来源以区分两类对象</span>
+        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configSUPPORT_DYNAMIC_ALLOCATION <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 标记该对象不能由 vEventGroupDelete() 交给堆分配器释放</span>
+            pxEventBits<span class="token operator">-&gt;</span>ucStaticallyAllocated <span class="token operator">=</span> pdTRUE<span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+        <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+    <span class="token punctuation">}</span>
+    <span class="token keyword">return</span> pxEventBits<span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 删除事件组，先解除所有等待任务的阻塞，再按分配方式决定是否释放对象内存
+ * 调用者必须保证删除后不再使用该句柄
+ *
+ * 参数：
+ * xEventGroup  输入，要删除的事件组句柄
+ *
+ * 返回值：
+ * 无返回值
+ */</span>
+<span class="token keyword">void</span> <span class="token function">vEventGroupDelete</span><span class="token punctuation">(</span> EventGroupHandle_t xEventGroup <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 转为内部对象以访问等待列表和分配标记</span>
+    EventGroup_t <span class="token operator">*</span> pxEventBits <span class="token operator">=</span> xEventGroup<span class="token punctuation">;</span>
+    <span class="token comment">// 指向要逐个排空的任务等待列表</span>
+    <span class="token keyword">const</span> List_t <span class="token operator">*</span> pxTasksWaitingForBits<span class="token punctuation">;</span>
+
+    <span class="token comment">// 删除操作要求句柄指向存在的事件组</span>
+    <span class="token function">configASSERT</span><span class="token punctuation">(</span> pxEventBits <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 取得本事件组上当前阻塞的任务列表</span>
+    pxTasksWaitingForBits <span class="token operator">=</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxEventBits<span class="token operator">-&gt;</span>xTasksWaitingForBits <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 挂起调度，避免在排空列表期间切换到刚被唤醒的任务</span>
+    <span class="token function">vTaskSuspendAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 遍历到列表为空，确保没有任务留在将失效的事件组上</span>
+        <span class="token keyword">while</span><span class="token punctuation">(</span> <span class="token function">listCURRENT_LIST_LENGTH</span><span class="token punctuation">(</span> pxTasksWaitingForBits <span class="token punctuation">)</span> <span class="token operator">&gt;</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token number">0</span> <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 非空长度下头项必须不是尾哨兵，用于检查列表一致性</span>
+            <span class="token function">configASSERT</span><span class="token punctuation">(</span> pxTasksWaitingForBits<span class="token operator">-&gt;</span>xListEnd<span class="token punctuation">.</span>pxNext <span class="token operator">!=</span> <span class="token punctuation">(</span> <span class="token keyword">const</span> ListItem_t <span class="token operator">*</span> <span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxTasksWaitingForBits<span class="token operator">-&gt;</span>xListEnd <span class="token punctuation">)</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token comment">// 解除头部任务的事件等待并使其 Ready，写入控制标志与零应用事件快照</span>
+            <span class="token comment">// 复用该标志可让等待 API 跳过超时重读分支，返回 0 而不再访问待删除对象</span>
+            <span class="token function">vTaskRemoveFromUnorderedEventList</span><span class="token punctuation">(</span> pxTasksWaitingForBits<span class="token operator">-&gt;</span>xListEnd<span class="token punctuation">.</span>pxNext<span class="token punctuation">,</span> eventUNBLOCKED_DUE_TO_BIT_SET <span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span>
+    <span class="token comment">// 恢复调度，tasks.c 可根据刚就绪任务的优先级立即发生切换</span>
+    <span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token punctuation">)</span> <span class="token function">xTaskResumeAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// configSUPPORT_DYNAMIC_ALLOCATION 为 1 且 configSUPPORT_STATIC_ALLOCATION 为 0 时仅支持动态创建，直接释放对象</span>
+    <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> <span class="token punctuation">(</span> configSUPPORT_DYNAMIC_ALLOCATION <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span> <span class="token operator">&amp;&amp;</span> <span class="token punctuation">(</span> configSUPPORT_STATIC_ALLOCATION <span class="token operator">==</span> <span class="token number">0</span> <span class="token punctuation">)</span> <span class="token punctuation">)</span></span></span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 释放动态事件组对象占用的堆内存</span>
+        <span class="token function">vPortFree</span><span class="token punctuation">(</span> pxEventBits <span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// configSUPPORT_DYNAMIC_ALLOCATION 和 configSUPPORT_STATIC_ALLOCATION 均为 1 时，两类创建方式并存，按来源选择是否释放</span>
+    <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">elif</span> <span class="token expression"><span class="token punctuation">(</span> <span class="token punctuation">(</span> configSUPPORT_DYNAMIC_ALLOCATION <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span> <span class="token operator">&amp;&amp;</span> <span class="token punctuation">(</span> configSUPPORT_STATIC_ALLOCATION <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span> <span class="token punctuation">)</span></span></span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 只释放由 xEventGroupCreate() 从堆中创建的对象</span>
+        <span class="token keyword">if</span><span class="token punctuation">(</span> pxEventBits<span class="token operator">-&gt;</span>ucStaticallyAllocated <span class="token operator">==</span> <span class="token punctuation">(</span> <span class="token class-name">uint8_t</span> <span class="token punctuation">)</span> pdFALSE <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token function">vPortFree</span><span class="token punctuation">(</span> pxEventBits <span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span>
+    <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p><strong>②事件位等待</strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>FreeRTOS</code>提供<code>xEventGroupWaitBits</code>用于<strong>等待指定事件位</strong>，条件未满足时可将当前任务加入<strong>事件组等待列表</strong>并进入<strong>阻塞状态</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> </div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> </div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> </div>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 等待指定事件位满足任意位或全部位条件
+ * 条件未满足且允许阻塞时，将当前任务加入事件组等待链表，并阻塞等待事件满足或超时
+ *
+ * 参数：
+ * xEventGroup      输入，要等待的事件组句柄
+ * uxBitsToWaitFor  输入，目标事件位掩码
+ * xClearOnExit     输入，非 pdFALSE 表示条件满足时清除目标位
+ * xWaitForAllBits  输入，pdFALSE 表示任意位，否则表示全部位
+ * xTicksToWait     输入，等待 Tick 数，0 表示立即返回
+ *                  INCLUDE_vTaskSuspend 为 1 时，portMAX_DELAY 表示无限等待
+ *
+ * 返回值：
+ * EventBits_t  条件满足时的清位前快照，或超时处理/非阻塞检查时的快照
+ * 0            删除事件组，或返回快照中没有任何应用事件位置位
+ */</span>
+EventBits_t <span class="token function">xEventGroupWaitBits</span><span class="token punctuation">(</span> EventGroupHandle_t xEventGroup<span class="token punctuation">,</span>
+                                    <span class="token keyword">const</span> EventBits_t uxBitsToWaitFor<span class="token punctuation">,</span>
+                                    <span class="token keyword">const</span> BaseType_t xClearOnExit<span class="token punctuation">,</span>
+                                    <span class="token keyword">const</span> BaseType_t xWaitForAllBits<span class="token punctuation">,</span>
+                                    TickType_t xTicksToWait <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 指向当前任务要等待的内部事件组对象</span>
+    EventGroup_t <span class="token operator">*</span> pxEventBits <span class="token operator">=</span> xEventGroup<span class="token punctuation">;</span>
+    <span class="token comment">// uxReturn 保存返回快照，uxControlBits 组装清位和全部位等待语义</span>
+    EventBits_t uxReturn<span class="token punctuation">,</span> uxControlBits <span class="token operator">=</span> <span class="token number">0</span><span class="token punctuation">;</span>
+    <span class="token comment">// xWaitConditionMet 保存条件判定结果，xAlreadyYielded 保存恢复调度是否已请求让出 CPU 的结果</span>
+    BaseType_t xWaitConditionMet<span class="token punctuation">,</span> xAlreadyYielded<span class="token punctuation">;</span>
+    <span class="token comment">// 保存是否进入超时处理分支的结果，供跟踪钩子使用</span>
+    BaseType_t xTimeoutOccurred <span class="token operator">=</span> pdFALSE<span class="token punctuation">;</span>
+
+    <span class="token comment">// 句柄必须指向已创建的事件组</span>
+    <span class="token function">configASSERT</span><span class="token punctuation">(</span> xEventGroup <span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token comment">// 应用掩码不得包含内核借用的高位控制字节</span>
+    <span class="token function">configASSERT</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> uxBitsToWaitFor <span class="token operator">&amp;</span> eventEVENT_BITS_CONTROL_BYTES <span class="token punctuation">)</span> <span class="token operator">==</span> <span class="token number">0</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token comment">// 至少必须等待一个事件位</span>
+    <span class="token function">configASSERT</span><span class="token punctuation">(</span> uxBitsToWaitFor <span class="token operator">!=</span> <span class="token number">0</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// INCLUDE_xTaskGetSchedulerState 为 1 时提供状态查询，configUSE_TIMERS 为 1 时定时器模块也需要该查询任一宏为 1 时编译状态断言，检查阻塞调用未发生在调度器已挂起期间</span>
+    <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> <span class="token punctuation">(</span> INCLUDE_xTaskGetSchedulerState <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span> <span class="token operator">||</span> <span class="token punctuation">(</span> configUSE_TIMERS <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span> <span class="token punctuation">)</span></span></span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 调度器已挂起时不允许再请求非零时间的任务阻塞</span>
+        <span class="token function">configASSERT</span><span class="token punctuation">(</span> <span class="token operator">!</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> <span class="token function">xTaskGetSchedulerState</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">==</span> taskSCHEDULER_SUSPENDED <span class="token punctuation">)</span> <span class="token operator">&amp;&amp;</span> <span class="token punctuation">(</span> xTicksToWait <span class="token operator">!=</span> <span class="token number">0</span> <span class="token punctuation">)</span> <span class="token punctuation">)</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+    <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+
+    <span class="token comment">// 暂停调度，将条件检查与必要时的挂链操作作为连续过程</span>
+    <span class="token function">vTaskSuspendAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 只读取一次当前事件位，后续判定基于同一快照</span>
+        <span class="token keyword">const</span> EventBits_t uxCurrentEventBits <span class="token operator">=</span> pxEventBits<span class="token operator">-&gt;</span>uxEventBits<span class="token punctuation">;</span>
+
+        <span class="token comment">// 按调用者选择的任意/全部规则检查快照</span>
+        xWaitConditionMet <span class="token operator">=</span> <span class="token function">prvTestWaitCondition</span><span class="token punctuation">(</span> uxCurrentEventBits<span class="token punctuation">,</span> uxBitsToWaitFor<span class="token punctuation">,</span> xWaitForAllBits <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 条件已满足时无需把当前任务移入阻塞链表</span>
+        <span class="token keyword">if</span><span class="token punctuation">(</span> xWaitConditionMet <span class="token operator">!=</span> pdFALSE <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 返回条件判定时的完整事件位快照</span>
+            uxReturn <span class="token operator">=</span> uxCurrentEventBits<span class="token punctuation">;</span>
+
+            <span class="token comment">// 用 0 标记本次未真正阻塞，后续跳过让出与唤醒值解码</span>
+            xTicksToWait <span class="token operator">=</span> <span class="token punctuation">(</span> TickType_t <span class="token punctuation">)</span> <span class="token number">0</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// 调用者要求自动清除时，在返回前消费所等待的事件位</span>
+            <span class="token keyword">if</span><span class="token punctuation">(</span> xClearOnExit <span class="token operator">!=</span> pdFALSE <span class="token punctuation">)</span>
+            <span class="token punctuation">{</span>
+                pxEventBits<span class="token operator">-&gt;</span>uxEventBits <span class="token operator">&amp;=</span> <span class="token operator">~</span>uxBitsToWaitFor<span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+        <span class="token punctuation">}</span>
+        <span class="token comment">// 条件未满足且等待时间为 0 时，立即返回而不改变任务状态</span>
+        <span class="token keyword">else</span> <span class="token keyword">if</span><span class="token punctuation">(</span> xTicksToWait <span class="token operator">==</span> <span class="token punctuation">(</span> TickType_t <span class="token punctuation">)</span> <span class="token number">0</span> <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 返回本次检查时看到的事件位</span>
+            uxReturn <span class="token operator">=</span> uxCurrentEventBits<span class="token punctuation">;</span>
+            <span class="token comment">// 对 trace 而言，“零等待仍未满足”属于超时结果</span>
+            xTimeoutOccurred <span class="token operator">=</span> pdTRUE<span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+        <span class="token keyword">else</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// xClearOnExit 非 pdFALSE 时，本次阻塞等待需要记录自动清位选项</span>
+            <span class="token keyword">if</span><span class="token punctuation">(</span> xClearOnExit <span class="token operator">!=</span> pdFALSE <span class="token punctuation">)</span>
+            <span class="token punctuation">{</span>
+                uxControlBits <span class="token operator">|=</span> eventCLEAR_EVENTS_ON_EXIT_BIT<span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+
+            <span class="token comment">// xWaitForAllBits 非 pdFALSE 时，本次阻塞等待要求全部目标位均已置位</span>
+            <span class="token keyword">if</span><span class="token punctuation">(</span> xWaitForAllBits <span class="token operator">!=</span> pdFALSE <span class="token punctuation">)</span>
+            <span class="token punctuation">{</span>
+                uxControlBits <span class="token operator">|=</span> eventWAIT_FOR_ALL_BITS<span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+
+            <span class="token comment">// 登记“目标掩码 + 等待选项”，并由 tasks.c 将当前任务移出 Ready</span>
+            <span class="token comment">// 有限等待登记 Tick 超时；INCLUDE_vTaskSuspend 为 1 且等待时间为 portMAX_DELAY 时采用无限等待</span>
+            <span class="token function">vTaskPlaceOnUnorderedEventList</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxEventBits<span class="token operator">-&gt;</span>xTasksWaitingForBits <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> uxBitsToWaitFor <span class="token operator">|</span> uxControlBits <span class="token punctuation">)</span><span class="token punctuation">,</span> xTicksToWait <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// 占位初值仅用于避免编译器误判，唤醒后会被真实的列表项值覆盖</span>
+            uxReturn <span class="token operator">=</span> <span class="token number">0</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span>
+    <span class="token comment">// 解除调度挂起，并获取恢复调度过程中是否已请求让出 CPU 的结果</span>
+    xAlreadyYielded <span class="token operator">=</span> <span class="token function">xTaskResumeAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 等待时间仍非 0 时，执行登记阻塞后的让出及等待结果读取流程</span>
+    <span class="token keyword">if</span><span class="token punctuation">(</span> xTicksToWait <span class="token operator">!=</span> <span class="token punctuation">(</span> TickType_t <span class="token punctuation">)</span> <span class="token number">0</span> <span class="token punctuation">)</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// xTaskResumeAll() 尚未请求让出 CPU 时，由本 API 显式请求调度</span>
+        <span class="token keyword">if</span><span class="token punctuation">(</span> xAlreadyYielded <span class="token operator">==</span> pdFALSE <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token function">taskYIELD_WITHIN_API</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+
+        <span class="token comment">// 取回等待结束时的事件列表项值，并恢复该列表项供队列/信号量使用的优先级排序值</span>
+        uxReturn <span class="token operator">=</span> <span class="token function">uxTaskResetEventItemValue</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 未带 eventUNBLOCKED_DUE_TO_BIT_SET 时走超时处理分支，Tick 到期和已启用的 xTaskAbortDelay() 均可进入此处</span>
+        <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> uxReturn <span class="token operator">&amp;</span> eventUNBLOCKED_DUE_TO_BIT_SET <span class="token punctuation">)</span> <span class="token operator">==</span> <span class="token punctuation">(</span> EventBits_t <span class="token punctuation">)</span> <span class="token number">0</span> <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 在临界区内重读事件位，避免读改过程与其他上下文的位更新交叉</span>
+            <span class="token function">taskENTER_CRITICAL</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 本分支返回重新运行后读到的快照，不使用登记等待时的旧值</span>
+                uxReturn <span class="token operator">=</span> pxEventBits<span class="token operator">-&gt;</span>uxEventBits<span class="token punctuation">;</span>
+
+                <span class="token comment">// 检查重新读取的快照是否已满足本次任意位/全部位条件，处理离开阻塞状态后发生置位的竞态</span>
+                <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token function">prvTestWaitCondition</span><span class="token punctuation">(</span> uxReturn<span class="token punctuation">,</span> uxBitsToWaitFor<span class="token punctuation">,</span> xWaitForAllBits <span class="token punctuation">)</span> <span class="token operator">!=</span> pdFALSE <span class="token punctuation">)</span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// 若重读已满足条件，仍按调用者的退出清位选项执行</span>
+                    <span class="token keyword">if</span><span class="token punctuation">(</span> xClearOnExit <span class="token operator">!=</span> pdFALSE <span class="token punctuation">)</span>
+                    <span class="token punctuation">{</span>
+                        pxEventBits<span class="token operator">-&gt;</span>uxEventBits <span class="token operator">&amp;=</span> <span class="token operator">~</span>uxBitsToWaitFor<span class="token punctuation">;</span>
+                    <span class="token punctuation">}</span>
+                <span class="token punctuation">}</span>
+
+                <span class="token comment">// 记录本次等待进入超时处理分支，主动中止等待也使用该跟踪结果</span>
+                xTimeoutOccurred <span class="token operator">=</span> pdTRUE<span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+            <span class="token function">taskEXIT_CRITICAL</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+
+        <span class="token comment">// 屏蔽列表项中的内核控制位，公开 API 只暴露应用事件位</span>
+        uxReturn <span class="token operator">&amp;=</span> <span class="token operator">~</span>eventEVENT_BITS_CONTROL_BYTES<span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// trace 宏被移除时仍显式使用该变量，避免未使用警告</span>
+    <span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token punctuation">)</span> xTimeoutOccurred<span class="token punctuation">;</span>
+
+    <span class="token keyword">return</span> uxReturn<span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p><strong>③事件位置位</strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>FreeRTOS</code>提供<code>xEventGroupSetBits</code>用于将<strong>指定事件位</strong>置为<code>1</code>，并检查<strong>等待任务的事件条件</strong>，将满足条件的任务<strong>解除阻塞</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> </div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> </div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> </div>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 设置指定事件位，扫描所有等待任务，并将条件满足者从 Blocked 转为 Ready
+ * 根据每个等待者编码的退出清位选项，在本轮扫描完成后统一清除已消费的位
+ *
+ * 参数：
+ * xEventGroup 输入，目标事件组句柄
+ * uxBitsToSet 输入，要置为 1 的应用事件位掩码
+ *
+ * 返回值：
+ * EventBits_t  唤醒匹配任务并执行退出清位后的事件位快照
+ */</span>
+EventBits_t <span class="token function">xEventGroupSetBits</span><span class="token punctuation">(</span> EventGroupHandle_t xEventGroup<span class="token punctuation">,</span>
+                                <span class="token keyword">const</span> EventBits_t uxBitsToSet <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 当前扫描的任务事件列表项</span>
+    ListItem_t <span class="token operator">*</span> pxListItem<span class="token punctuation">;</span>
+    <span class="token comment">// 预先保存后继项，因为当前项可能在唤醒时被移出本列表</span>
+    ListItem_t <span class="token operator">*</span> pxNext<span class="token punctuation">;</span>
+    <span class="token comment">// 用于判定等待列表遍历结束的哨兵指针</span>
+    ListItem_t <span class="token keyword">const</span> <span class="token operator">*</span> pxListEnd<span class="token punctuation">;</span>
+    <span class="token comment">// 指向当前事件组的等待列表</span>
+    List_t <span class="token keyword">const</span> <span class="token operator">*</span> pxList<span class="token punctuation">;</span>
+    <span class="token comment">// uxBitsToClear 累计本轮要清除的掩码，uxBitsWaitedFor 保存当前等待者的目标掩码</span>
+    <span class="token comment">// uxControlBits 保存解码后的等待选项，uxReturnBits 保存本次置位操作的最终快照</span>
+    EventBits_t uxBitsToClear <span class="token operator">=</span> <span class="token number">0</span><span class="token punctuation">,</span> uxBitsWaitedFor<span class="token punctuation">,</span> uxControlBits<span class="token punctuation">,</span> uxReturnBits<span class="token punctuation">;</span>
+    <span class="token comment">// 内部对象用于更新事件位并获取等待列表</span>
+    EventGroup_t <span class="token operator">*</span> pxEventBits <span class="token operator">=</span> xEventGroup<span class="token punctuation">;</span>
+    <span class="token comment">// 记录当前等待者是否被新事件位满足</span>
+    BaseType_t xMatchFound <span class="token operator">=</span> pdFALSE<span class="token punctuation">;</span>
+
+    <span class="token comment">// 句柄必须指向有效的事件组</span>
+    <span class="token function">configASSERT</span><span class="token punctuation">(</span> xEventGroup <span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token comment">// 应用不得置位内核保留的高位控制字节</span>
+    <span class="token function">configASSERT</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> uxBitsToSet <span class="token operator">&amp;</span> eventEVENT_BITS_CONTROL_BYTES <span class="token punctuation">)</span> <span class="token operator">==</span> <span class="token number">0</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 取出等待列表及尾哨兵，为线性扫描做准备</span>
+    pxList <span class="token operator">=</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxEventBits<span class="token operator">-&gt;</span>xTasksWaitingForBits <span class="token punctuation">)</span><span class="token punctuation">;</span>
+    pxListEnd <span class="token operator">=</span> <span class="token function">listGET_END_MARKER</span><span class="token punctuation">(</span> pxList <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 挂起调度器，使置位、遍历等待者和任务状态迁移保持连续</span>
+    <span class="token function">vTaskSuspendAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 从等待列表的第一个任务项开始遍历</span>
+        pxListItem <span class="token operator">=</span> <span class="token function">listGET_HEAD_ENTRY</span><span class="token punctuation">(</span> pxList <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// OR 运算保留旧事件，并将请求掩码中的位设为 1</span>
+        pxEventBits<span class="token operator">-&gt;</span>uxEventBits <span class="token operator">|=</span> uxBitsToSet<span class="token punctuation">;</span>
+
+        <span class="token comment">// 事件组列表不按优先级排序，因此必须检查每个等待者</span>
+        <span class="token keyword">while</span><span class="token punctuation">(</span> pxListItem <span class="token operator">!=</span> pxListEnd <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 当前事件列表项可能被移出等待列表，先保存原列表中的下一项</span>
+            pxNext <span class="token operator">=</span> <span class="token function">listGET_NEXT</span><span class="token punctuation">(</span> pxListItem <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// 从 TCB 的事件列表项值取出等待掩码与控制位的合并编码</span>
+            uxBitsWaitedFor <span class="token operator">=</span> <span class="token function">listGET_LIST_ITEM_VALUE</span><span class="token punctuation">(</span> pxListItem <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// 为当前等待者重置匹配结果</span>
+            xMatchFound <span class="token operator">=</span> pdFALSE<span class="token punctuation">;</span>
+
+            <span class="token comment">// 高位控制字节保存“全部位”和“退出清位”等内核语义</span>
+            uxControlBits <span class="token operator">=</span> uxBitsWaitedFor <span class="token operator">&amp;</span> eventEVENT_BITS_CONTROL_BYTES<span class="token punctuation">;</span>
+
+            <span class="token comment">// 移除控制位后留下纯应用事件掩码</span>
+            uxBitsWaitedFor <span class="token operator">&amp;=</span> <span class="token operator">~</span>eventEVENT_BITS_CONTROL_BYTES<span class="token punctuation">;</span>
+
+            <span class="token comment">// 未要求 eventWAIT_FOR_ALL_BITS 时，任意一个目标位命中即可唤醒</span>
+            <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> uxControlBits <span class="token operator">&amp;</span> eventWAIT_FOR_ALL_BITS <span class="token punctuation">)</span> <span class="token operator">==</span> <span class="token punctuation">(</span> EventBits_t <span class="token punctuation">)</span> <span class="token number">0</span> <span class="token punctuation">)</span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 按位与的结果非 0 表示当前事件集至少含有一个目标位</span>
+                <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> uxBitsWaitedFor <span class="token operator">&amp;</span> pxEventBits<span class="token operator">-&gt;</span>uxEventBits <span class="token punctuation">)</span> <span class="token operator">!=</span> <span class="token punctuation">(</span> EventBits_t <span class="token punctuation">)</span> <span class="token number">0</span> <span class="token punctuation">)</span>
+                <span class="token punctuation">{</span>
+                    xMatchFound <span class="token operator">=</span> pdTRUE<span class="token punctuation">;</span>
+                <span class="token punctuation">}</span>
+            <span class="token punctuation">}</span>
+
+            <span class="token comment">// 要求全部位时，按位与结果必须完全等于目标掩码</span>
+            <span class="token keyword">else</span> <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> uxBitsWaitedFor <span class="token operator">&amp;</span> pxEventBits<span class="token operator">-&gt;</span>uxEventBits <span class="token punctuation">)</span> <span class="token operator">==</span> uxBitsWaitedFor <span class="token punctuation">)</span>
+            <span class="token punctuation">{</span>
+                xMatchFound <span class="token operator">=</span> pdTRUE<span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+
+            <span class="token comment">// 当前等待者的任意位/全部位条件已匹配时，解除该任务的事件等待</span>
+            <span class="token keyword">if</span><span class="token punctuation">(</span> xMatchFound <span class="token operator">!=</span> pdFALSE <span class="token punctuation">)</span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 若该等待者要求退出清位，累计其目标掩码，不在扫描中途立即清除</span>
+                <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> uxControlBits <span class="token operator">&amp;</span> eventCLEAR_EVENTS_ON_EXIT_BIT <span class="token punctuation">)</span> <span class="token operator">!=</span> <span class="token punctuation">(</span> EventBits_t <span class="token punctuation">)</span> <span class="token number">0</span> <span class="token punctuation">)</span>
+                <span class="token punctuation">{</span>
+                    uxBitsToClear <span class="token operator">|=</span> uxBitsWaitedFor<span class="token punctuation">;</span>
+                <span class="token punctuation">}</span>
+
+                <span class="token comment">// 保存满足时的事件快照和标志，并由 tasks.c 解除该任务的等待、将其转入 Ready</span>
+                <span class="token comment">// 单核将更高优先级任务的切换记入 xYieldPendings[0]；多核在启用抢占时通过 prvYieldForTask() 选择需让出的核心</span>
+                <span class="token function">vTaskRemoveFromUnorderedEventList</span><span class="token punctuation">(</span> pxListItem<span class="token punctuation">,</span> pxEventBits<span class="token operator">-&gt;</span>uxEventBits <span class="token operator">|</span> eventUNBLOCKED_DUE_TO_BIT_SET <span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+
+            <span class="token comment">// 使用事先保存的原列表后继继续遍历，避免访问已移动项的 pxNext</span>
+            pxListItem <span class="token operator">=</span> pxNext<span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+
+        <span class="token comment">// 所有等待者都看到同一份置位后快照之后，再统一清除被自动消费的位</span>
+        pxEventBits<span class="token operator">-&gt;</span>uxEventBits <span class="token operator">&amp;=</span> <span class="token operator">~</span>uxBitsToClear<span class="token punctuation">;</span>
+
+        <span class="token comment">// 捕获清位后的最终状态，作为 API 返回值</span>
+        uxReturnBits <span class="token operator">=</span> pxEventBits<span class="token operator">-&gt;</span>uxEventBits<span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+    <span class="token comment">// 解除本层调度挂起；仅在挂起计数归零后，tasks.c 才处理待切换请求和累计 Tick</span>
+    <span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token punctuation">)</span> <span class="token function">xTaskResumeAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token keyword">return</span> uxReturnBits<span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span aria-hidden="true" class="line-numbers-rows"><span></span></span></code></pre>
+
+
+<p><strong>①引言</strong></p>
+<blockquote>
+<p><strong>概述</strong>：</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> </div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> </div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> </div>
+
+<p><strong>①引言</strong></p>
+<blockquote>
+<p><strong>概述</strong>：</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> </div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> </div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> </div>
+
+<p><strong>①引言</strong></p>
+<blockquote>
+<p><strong>概述</strong>：</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> </div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> </div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> </div>
+
+                
+            </div>
+            <hr/>
+
+            
+
+    <div class="reprint" id="reprint-statement">
+        
+            <div class="reprint__author">
+                <span class="reprint-meta" style="font-weight: bold;">
+                    <i class="fas fa-user">
+                        文章作者:
+                    </i>
+                </span>
+                <span class="reprint-info">
+                    <a href="/about" rel="external nofollow noreferrer">Paopaozi</a>
+                </span>
+            </div>
+            <div class="reprint__type">
+                <span class="reprint-meta" style="font-weight: bold;">
+                    <i class="fas fa-link">
+                        文章链接:
+                    </i>
+                </span>
+                <span class="reprint-info">
+                    <a href="https://paopaoziye.github.io/2026/09/30/freertos-yuan-ma-yue-du-shi/">https://paopaoziye.github.io/2026/09/30/freertos-yuan-ma-yue-du-shi/</a>
+                </span>
+            </div>
+            <div class="reprint__notice">
+                <span class="reprint-meta" style="font-weight: bold;">
+                    <i class="fas fa-copyright">
+                        版权声明:
+                    </i>
+                </span>
+                <span class="reprint-info">
+                    本博客所有文章除特別声明外，均采用
+                    <a href="https://creativecommons.org/licenses/by/4.0/deed.zh" rel="external nofollow noopener noreferrer" target="_blank">CC BY 4.0</a>
+                    许可协议。转载请注明来源
+                    <a href="/about" target="_blank" rel="noopener noreferrer">Paopaozi</a>
+                    !
+                </span>
+            </div>
+        
+    </div>
+
+    <script async defer>
+      document.addEventListener("copy", function (e) {
+        let toastHTML = '<span>复制成功，请遵循本文的转载规则</span><button class="btn-flat toast-action" onclick="navToReprintStatement()" style="font-size: smaller">查看</a>';
+        M.toast({html: toastHTML})
+      });
+
+      function navToReprintStatement() {
+        $("html, body").animate({scrollTop: $("#reprint-statement").offset().top - 80}, 800);
+      }
+    </script>
+
+
+
+            <div class="tag_share" style="display: block;">
+                <div class="post-meta__tag-list" style="display: inline-block;">
+                    
+                        <div class="article-tag">
+                            
+                                <a href="/tags/FreeRTOS/">
+                                    <span class="chip bg-color">FreeRTOS</span>
+                                </a>
+                            
+                        </div>
+                    
+                </div>
+                <div class="post_share" style="zoom: 80%; width: fit-content; display: inline-block; float: right; margin: -0.15rem 0;">
+                    <link rel="stylesheet" type="text/css" href="/libs/share/css/share.min.css">
+<div id="article-share">
+
+    
+    <div class="social-share" data-sites="twitter,facebook,google,qq,qzone,wechat,weibo,douban,linkedin" data-wechat-qrcode-helper="<p>微信扫一扫即可分享！</p>"></div>
+    <script src="/libs/share/js/social-share.min.js"></script>
+    
+
+    
+
+</div>
+
+                </div>
+            </div>
+            
+        </div>
+    </div>
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+<article id="prenext-posts" class="prev-next articles">
+    <div class="row article-row">
+        
+        <div class="article col s12 m6" data-aos="fade-up">
+            <div class="article-badge left-badge text-color">
+                <i class="fas fa-chevron-left"></i>&nbsp;上一篇</div>
+            <div class="card">
+                <a href="/2026/10/04/she-ji-mo-shi-yi/">
+                    <div class="card-image">
+                        
+                        <img src="/medias/featureimages/12.webp" class="responsive-img" alt="设计模式（一）" loading="lazy" decoding="async">
+                        
+                        <span class="card-title">设计模式（一）</span>
+                    </div>
+                </a>
+                <div class="card-content article-content">
+                    <div class="summary block-with-text">
+                        
+                            设计模式基础知识
+                        
+                    </div>
+                    <div class="publish-info">
+                        <span class="publish-date">
+                            <i class="far fa-clock fa-fw icon-date"></i>2026-10-04
+                        </span>
+                        <span class="publish-author">
+                            
+                            <i class="fas fa-bookmark fa-fw icon-category"></i>
+                            
+                            <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%9F%BA%E7%A1%80/" class="post-category">
+                                    嵌入式基础
+                                </a>
+                            
+                            
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="card-action article-tags">
+                    
+                    <a href="/tags/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/">
+                        <span class="chip bg-color">设计模式</span>
+                    </a>
+                    
+                </div>
+                
+            </div>
+        </div>
+        
+        
+        <div class="article col s12 m6" data-aos="fade-up">
+            <div class="article-badge right-badge text-color">
+                下一篇&nbsp;<i class="fas fa-chevron-right"></i>
+            </div>
+            <div class="card">
+                <a href="/2026/09/30/freertos-yuan-ma-yue-du-jiu/">
+                    <div class="card-image">
+                        
+                        <img src="/medias/featureimages/38.webp" class="responsive-img" alt="FreeRTOS源码阅读（九）" loading="lazy" decoding="async">
+                        
+                        <span class="card-title">FreeRTOS源码阅读（九）</span>
+                    </div>
+                </a>
+                <div class="card-content article-content">
+                    <div class="summary block-with-text">
+                        
+                            FreeRTOS信号量与互斥量
+                        
+                    </div>
+                    <div class="publish-info">
+                            <span class="publish-date">
+                                <i class="far fa-clock fa-fw icon-date"></i>2026-09-30
+                            </span>
+                        <span class="publish-author">
+                            
+                            <i class="fas fa-bookmark fa-fw icon-category"></i>
+                            
+                            <a href="/categories/RTOS/" class="post-category">
+                                    RTOS
+                                </a>
+                            
+                            
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="card-action article-tags">
+                    
+                    <a href="/tags/FreeRTOS/">
+                        <span class="chip bg-color">FreeRTOS</span>
+                    </a>
+                    
+                </div>
+                
+            </div>
+        </div>
+        
+    </div>
+</article>
+
+</div>
+
+
+
+<!-- 代码块功能依赖 -->
+<script type="text/javascript" src="/libs/codeBlock/codeBlockFuction.js"></script>
+
+<!-- 代码语言 -->
+
+<script type="text/javascript" src="/libs/codeBlock/codeLang.js"></script>
+
+
+<!-- 代码块复制 -->
+
+<script type="text/javascript" src="/libs/codeBlock/codeCopy.js"></script>
+
+
+<!-- 代码块收缩 -->
+
+<script type="text/javascript" src="/libs/codeBlock/codeShrink.js"></script>
+
+
+    </div>
+    <div id="toc-aside" class="expanded col l3 hide-on-med-and-down">
+        <div class="toc-widget card" style="background-color: white;">
+            <div class="toc-title"><i class="far fa-list-alt"></i>&nbsp;&nbsp;目录</div>
+            <div id="toc-content"></div>
+        </div>
+    </div>
+</div>
+
+<!-- TOC 悬浮按钮. -->
+
+<div id="floating-toc-btn" class="hide-on-med-and-down">
+    <a class="btn-floating btn-large bg-color" href="#toc-content" aria-label="显示或隐藏目录" aria-controls="toc-content" aria-expanded="true">
+        <i class="fas fa-list-ul" aria-hidden="true"></i>
+    </a>
+</div>
+
+
+<script src="/libs/tocbot/tocbot.min.js"></script>
+<script>
+    $(function () {
+        tocbot.init({
+            tocSelector: '#toc-content',
+            contentSelector: '#articleContent',
+            headingsOffset: -($(window).height() * 0.4 - 45),
+            collapseDepth: Number('0'),
+            headingSelector: 'h2, h3, h4'
+        });
+
+        // modify the toc link href to support Chinese.
+        let i = 0;
+        let tocHeading = 'toc-heading-';
+        $('#toc-content a').each(function () {
+            $(this).attr('href', '#' + tocHeading + (++i));
+        });
+
+        // modify the heading title id to support Chinese.
+        i = 0;
+        $('#articleContent').children('h2, h3, h4').each(function () {
+            $(this).attr('id', tocHeading + (++i));
+        });
+
+        // Set scroll toc fixed.
+        let tocHeight = parseInt($(window).height() * 0.4 - 64);
+        let $tocWidget = $('.toc-widget');
+        $(window).scroll(function () {
+            let scroll = $(window).scrollTop();
+            /* add post toc fixed. */
+            if (scroll > tocHeight) {
+                $tocWidget.addClass('toc-fixed');
+            } else {
+                $tocWidget.removeClass('toc-fixed');
+            }
+        });
+
+        
+        /* 修复文章卡片 div 的宽度. */
+        let fixPostCardWidth = function (srcId, targetId) {
+            let srcDiv = $('#' + srcId);
+            if (srcDiv.length === 0) {
+                return;
+            }
+
+            let w = srcDiv.width();
+            if (w >= 450) {
+                w = w + 21;
+            } else if (w >= 350 && w < 450) {
+                w = w + 18;
+            } else if (w >= 300 && w < 350) {
+                w = w + 16;
+            } else {
+                w = w + 14;
+            }
+            $('#' + targetId).width(w);
+        };
+
+        // 切换TOC目录展开收缩的相关操作.
+        const expandedClass = 'expanded';
+        let $tocAside = $('#toc-aside');
+        let $mainContent = $('#main-content');
+        $('#floating-toc-btn .btn-floating').click(function (event) {
+            event.preventDefault();
+            let expanded = $tocAside.hasClass(expandedClass);
+            if (expanded) {
+                $tocAside.removeClass(expandedClass).hide();
+                $mainContent.removeClass('l9');
+            } else {
+                $tocAside.addClass(expandedClass).show();
+                $mainContent.addClass('l9');
+            }
+            $(this).attr('aria-expanded', String(!expanded));
+            fixPostCardWidth('artDetail', 'prenext-posts');
+        });
+        
+    });
+</script>
+
+    
+
+</main>
+
+
+
+
+    <footer class="page-footer bg-color">
+    
+    <div class="container row center-align" style="margin-bottom: 15px !important;">
+        <div class="col s12 m8 l8 copy-right">
+            Copyright&nbsp;&copy;
+            
+                <span id="year">2023-2026</span>
+            
+            <a href="/about" target="_blank" rel="noopener noreferrer">Paopaozi</a>
+            |&nbsp;Powered by&nbsp;<a href="https://hexo.io/" target="_blank" rel="noopener noreferrer">Hexo</a>
+            |&nbsp;Theme&nbsp;<a href="https://github.com/blinkfox/hexo-theme-matery" target="_blank" rel="noopener noreferrer">Matery</a>
+            <br>
+            
+            
+            
+            
+            
+            
+            <span id="busuanzi_container_site_pv">
+                |&nbsp;<i class="far fa-eye"></i>&nbsp;总访问量:&nbsp;<span id="busuanzi_value_site_pv"
+                    class="white-color"></span>&nbsp;次
+            </span>
+            
+            
+            <span id="busuanzi_container_site_uv">
+                |&nbsp;<i class="fas fa-users"></i>&nbsp;总访问人数:&nbsp;<span id="busuanzi_value_site_uv"
+                    class="white-color"></span>&nbsp;人
+            </span>
+            
+            <br>
+            
+            <span id="sitetime">载入运行时间...</span>
+            <script>
+                function siteTime() {
+                    var seconds = 1000;
+                    var minutes = seconds * 60;
+                    var hours = minutes * 60;
+                    var days = hours * 24;
+                    var years = days * 365;
+                    var today = new Date();
+                    var startYear = "2023";
+                    var startMonth = "2";
+                    var startDate = "22";
+                    var startHour = "0";
+                    var startMinute = "0";
+                    var startSecond = "0";
+                    var todayYear = today.getFullYear();
+                    var start = new Date(
+                        Number(startYear), Number(startMonth) - 1, Number(startDate),
+                        Number(startHour), Number(startMinute), Number(startSecond)
+                    );
+                    var diff = Date.now() - start.getTime();
+                    var diffYears = todayYear - start.getFullYear();
+                    var anniversary = new Date(start);
+                    anniversary.setFullYear(start.getFullYear() + diffYears);
+                    if (anniversary.getTime() > Date.now()) {
+                        diffYears--;
+                        anniversary.setFullYear(start.getFullYear() + diffYears);
+                    }
+                    diff = Date.now() - anniversary.getTime();
+                    var diffDays = Math.floor(diff / days);
+                    var diffHours = Math.floor((diff - diffDays * days) / hours);
+                    var diffMinutes = Math.floor((diff - diffDays * days - diffHours * hours) / minutes);
+                    var diffSeconds = Math.floor((diff - diffDays * days - diffHours * hours -
+                        diffMinutes * minutes) / seconds);
+                    if (startYear == todayYear) {
+                        document.getElementById("year").innerHTML = todayYear;
+                        document.getElementById("sitetime").innerHTML = "本站已安全运行 " + diffDays + " 天 " + diffHours +
+                            " 小时 " + diffMinutes + " 分钟 " + diffSeconds + " 秒";
+                    } else {
+                        document.getElementById("year").innerHTML = startYear + " - " + todayYear;
+                        document.getElementById("sitetime").innerHTML = "本站已安全运行 " + diffYears + " 年 " + diffDays +
+                            " 天 " + diffHours + " 小时 " + diffMinutes + " 分钟 " + diffSeconds + " 秒";
+                    }
+                }
+                siteTime();
+                setInterval(siteTime, 1000);
+            </script>
+            
+            <br>
+            
+        </div>
+        <div class="col s12 m4 l4 social-link social-statis">
+    <a href="https://github.com/paopaoziye" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="访问我的GitHub" data-position="top" data-delay="50">
+        <i class="fab fa-github"></i>
+    </a>
+
+
+
+    <a href="mailto:1781206070@qq.com" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="邮件联系我" data-position="top" data-delay="50">
+        <i class="fas fa-envelope-open"></i>
+    </a>
+
+
+
+
+
+
+
+    <a href="tencent://AddContact/?fromId=50&fromSubId=1&subcmd=all&uin=1781206070" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="QQ联系我: 1781206070" data-position="top" data-delay="50">
+        <i class="fab fa-qq"></i>
+    </a>
+
+
+
+
+
+
+
+    <a href="/atom.xml" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="RSS 订阅" data-position="top" data-delay="50">
+        <i class="fas fa-rss"></i>
+    </a>
+
+</div>
+    </div>
+</footer>
+
+<div class="progress-bar"></div>
+
+
+    <!-- 搜索遮罩框 -->
+<div id="searchModal" class="modal">
+    <div class="modal-content">
+        <div class="search-header">
+            <span class="title"><i class="fas fa-search" aria-hidden="true"></i>&nbsp;&nbsp;搜索</span>
+            <input type="search" id="searchInput" name="s" placeholder="请输入搜索的关键字"
+                   aria-label="搜索" class="search-input">
+        </div>
+        <div id="searchResult"></div>
+    </div>
+</div>
+
+<script type="text/javascript" src="/js/search.js"></script>
+<script type="text/javascript">
+$(function () {
+    searchFunc('/search.xml', 'searchInput', 'searchResult');
+});
+</script>
+
+    <!-- 回到顶部按钮 -->
+<div id="backTop" class="top-scroll">
+    <a class="btn-floating btn-large waves-effect waves-light" href="#!" aria-label="返回顶部">
+        <i class="fas fa-arrow-up" aria-hidden="true"></i>
+    </a>
+</div>
+
+
+    <script src="/libs/materialize/materialize.min.js"></script>
+    <script src="/libs/masonry/masonry.pkgd.min.js"></script>
+    <script src="/libs/aos/aos.js"></script>
+    <script src="/libs/scrollprogress/scrollProgress.min.js"></script>
+    <script src="/libs/lightGallery/js/lightgallery-all.min.js"></script>
+    <script src="/js/effects.js"></script>
+    <script src="/js/matery.js"></script>
+
+    <!-- Baidu Analytics -->
+
+    <!-- Baidu Push -->
+
+<script>
+    (function () {
+        var bp = document.createElement('script');
+        bp.src = 'https://zz.bdstatic.com/linksubmit/push.js';
+        var s = document.getElementsByTagName("script")[0];
+        s.parentNode.insertBefore(bp, s);
+    })();
+</script>
+
+    
+    <script async src="/libs/others/busuanzi.pure.mini.js"></script>
+    
+
+    
+
+    
+
+	
+    
+    <script>
+        window.MateryEffects.init({
+            effects: [
+                {
+                    name: 'clicklove',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/others/clicklove.js",
+                    options: { maxHearts: 32 }
+                },
+                {
+                    name: 'canvasNest',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/background/canvas-nest.js",
+                    options: {
+                        color: "0,0,255",
+                        opacity: 0.7,
+                        zIndex: -1,
+                        count: 99,
+                        fps: 30
+                    }
+                },
+                {
+                    name: 'ribbon',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/background/ribbon.min.js",
+                    options: {
+                        size: 150,
+                        alpha: 0.6,
+                        zIndex: -1,
+                        clickChange: true
+                    }
+                },
+                {
+                    name: 'ribbonDynamic',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/background/ribbon-dynamic.js",
+                    options: { fps: 30 }
+                },
+                {
+                    name: 'cursor',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/js/cursor.js",
+                    options: { maxParticles: 80 }
+                }
+            ],
+            typed: window.materyTypedConfig || null,
+            live2d: {"enabled":true,"src":"/live2dw/lib/L2Dwidget.min.js?094cbace49a39548bed64abff5988b05","options":{"pluginRootPath":"live2dw/","pluginJsPath":"lib/","pluginModelPath":"assets/","tagMode":true,"debug":false,"model":{"jsonPath":"/live2dw/assets/shizuku.model.json"},"display":{"position":"left","width":145,"height":315},"mobile":{"show":false,"scale":0.5},"react":{"opacityDefault":0.7,"opacityOnHover":0.8},"log":false}}
+        });
+    </script>
+
+    
+    <script src="/libs/instantpage/instantpage.js" type="module"></script>
+    
+
+        <style>
+            [bg-lazy] {
+                background-image: none !important;
+                background-color: #eee !important;
+            }
+        </style>
+        <script>
+            window.imageLazyLoadSetting = {
+                isSPA: false,
+                preloadRatio: 1,
+                processImages: null,
+            };
+        </script><script>window.addEventListener("load",function(){var t=/\.(gif|jpg|jpeg|tiff|png)$/i,r=/^data:image\/[a-z]+;base64,/;Array.prototype.slice.call(document.querySelectorAll("img[data-original]")).forEach(function(a){var e=a.parentNode;"A"===e.tagName&&(e.href.match(t)||e.href.match(r))&&(e.href=a.dataset.original)})});</script><script>!function(r){r.imageLazyLoadSetting.processImages=t;var e=r.imageLazyLoadSetting.isSPA,n=r.imageLazyLoadSetting.preloadRatio||1,c=a();function a(){var t=Array.prototype.slice.call(document.querySelectorAll("img[data-original]")),e=Array.prototype.slice.call(document.querySelectorAll("[bg-lazy]"));return t.concat(e)}function t(){e&&(c=a());for(var t,o=0;o<c.length;o++)0<=(t=(t=c[o]).getBoundingClientRect()).bottom&&0<=t.left&&t.top<=(r.innerHeight*n||document.documentElement.clientHeight*n)&&function(){var t,e,n,a,i=c[o];e=function(){c=c.filter(function(t){return i!==t}),r.imageLazyLoadSetting.onImageLoaded&&r.imageLazyLoadSetting.onImageLoaded(i)},(t=i).hasAttribute("bg-lazy")?(t.removeAttribute("bg-lazy"),e&&e()):(n=new Image,a=t.getAttribute("data-original"),n.onload=function(){t.src=a,t.removeAttribute("data-original"),e&&e()},t.src!==a&&(n.src=a))}()}function i(){clearTimeout(t.tId),t.tId=setTimeout(t,500)}t(),document.addEventListener("scroll",i),r.addEventListener("resize",i),r.addEventListener("orientationchange",i)}(this);</script></body>
+
+</html>

@@ -1,0 +1,2008 @@
+<!DOCTYPE HTML>
+<html lang="zh-CN">
+
+
+
+<head>
+    <meta charset="utf-8">
+    <meta name="keywords" content="Linux内存管理（六）, Zfk&#39;s Study Notes">
+    <meta name="description" content="物理页面分配">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="canonical" href="https://paopaoziye.github.io/2026/11/18/linux-nei-cun-guan-li-liu/">
+    <link rel="alternate" type="application/atom+xml" title="Zfk&#39;s Study Notes Atom Feed" href="/atom.xml">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Linux内存管理（六） | Zfk&#39;s Study Notes">
+    <meta property="og:description" content="物理页面分配">
+    <meta property="og:url" content="https://paopaoziye.github.io/2026/11/18/linux-nei-cun-guan-li-liu/">
+    <meta property="og:site_name" content="Zfk&#39;s Study Notes">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Linux内存管理（六） | Zfk&#39;s Study Notes">
+    <meta name="twitter:description" content="物理页面分配">
+    <meta name="twitter:url" content="https://paopaoziye.github.io/2026/11/18/linux-nei-cun-guan-li-liu/">
+    <meta name="renderer" content="webkit|ie-stand|ie-comp">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <!-- Global site tag (gtag.js) - Google Analytics -->
+
+
+    <title>Linux内存管理（六） | Zfk&#39;s Study Notes</title>
+    <link rel="icon" type="image/png" href="/favicon.png">
+
+    <link rel="stylesheet" type="text/css" href="/libs/awesome/css/all.css">
+    <link rel="stylesheet" type="text/css" href="/libs/materialize/materialize.min.css">
+    <link rel="stylesheet" type="text/css" href="/libs/aos/aos.css">
+    <link rel="stylesheet" type="text/css" href="/libs/animate/animate.min.css">
+    <link rel="stylesheet" type="text/css" href="/libs/lightGallery/css/lightgallery.min.css">
+    <link rel="stylesheet" type="text/css" href="/css/matery.css">
+    <link rel="stylesheet" type="text/css" href="/css/my.css">
+
+    <script src="/libs/jquery/jquery.min.js"></script>
+
+    <style type="text/css">
+        .uk-alert {
+            margin-bottom: 5px;
+            padding: 5px;
+            background: #ebf7fd;
+            color: #2d7091;
+            border: 0px solid #ffffff;
+            border-radius: 4px;
+            text-shadow: 0 1px 0 #ffffff;
+        }
+        .uk-alert-success {
+            background: rgba(120, 199, 9, 0.1);
+            color: rgba(120, 199, 9);
+            border-left: 6px solid rgba(120, 199, 9);
+            font-weight: 600;
+        }
+        .uk-alert-warning {
+            background: #FFF8E9;
+            color: #FFB91F;
+            border-left: 6px solid #FFB91F;
+            font-weight: 600;
+        }
+        .uk-alert-danger {
+            background: #FFE6E6;
+            color: #FF7979;
+            border-left: 6px solid#FF7979;
+            font-weight: 600;
+        }
+        .uk-alert-list {
+            background: #ECF7FE;
+            color: #3CACF4;
+            border-left: 6px solid#3CACF4;
+            font-weight: 600;
+        }
+ </style>
+<meta name="generator" content="Hexo 5.4.2">
+<style>.github-emoji { position: relative; display: inline-block; width: 1.2em; min-height: 1.2em; overflow: hidden; vertical-align: top; color: transparent; }  .github-emoji > span { position: relative; z-index: 10; }  .github-emoji img, .github-emoji .fancybox { margin: 0 !important; padding: 0 !important; border: none !important; outline: none !important; text-decoration: none !important; user-select: none !important; cursor: auto !important; }  .github-emoji img { height: 1.2em !important; width: 1.2em !important; position: absolute !important; left: 50% !important; top: 50% !important; transform: translate(-50%, -50%) !important; user-select: none !important; cursor: auto !important; } .github-emoji-fallback { color: inherit; } .github-emoji-fallback img { opacity: 0 !important; }</style>
+</head>
+
+
+
+<body>
+    <header class="navbar-fixed">
+    <nav id="headNav" class="bg-color nav-transparent">
+        <div id="navContainer" class="nav-wrapper container">
+            <div class="brand-logo">
+                <a href="/" class="waves-effect waves-light">
+                    
+                    <img src="/medias/my_logo.png" class="logo-img" alt="LOGO">
+                    
+                    <span class="logo-span">Zfk&#39;s Study Notes</span>
+                </a>
+            </div>
+            
+
+<a href="#" data-target="mobile-nav" class="sidenav-trigger button-collapse" aria-label="打开导航菜单"><i class="fas fa-bars" aria-hidden="true"></i></a>
+<ul class="right nav-menu">
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/" class="waves-effect waves-light">
+      
+      <i class="fas fa-home" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>首页</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/tags" class="waves-effect waves-light">
+      
+      <i class="fas fa-tags" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>标签</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/categories" class="waves-effect waves-light">
+      
+      <i class="fas fa-bookmark" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>分类</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/archives" class="waves-effect waves-light">
+      
+      <i class="fas fa-archive" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>归档</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/about" class="waves-effect waves-light">
+      
+      <i class="fas fa-user-circle" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>关于</span>
+    </a>
+    
+  </li>
+  
+  <li>
+    <a href="#searchModal" class="modal-trigger waves-effect waves-light" aria-label="搜索">
+      <i id="searchIcon" class="fas fa-search" aria-hidden="true" style="zoom: 0.85;"></i>
+    </a>
+  </li>
+</ul>
+
+
+<div id="mobile-nav" class="side-nav sidenav">
+
+    <div class="mobile-head bg-color">
+        
+        <img src="/medias/my_logo.png" class="logo-img circle responsive-img" alt="Zfk&#39;s Study Notes">
+        
+        <div class="logo-name">Zfk&#39;s Study Notes</div>
+        <div class="logo-desc">
+            
+            嵌入式系统、通信协议、RTOS 与软件开发学习笔记
+            
+        </div>
+    </div>
+
+    
+
+    <ul class="menu-list mobile-menu-list">
+        
+        <li class="m-nav-item">
+	  
+		<a href="/" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-home"></i>
+			
+			首页
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/tags" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-tags"></i>
+			
+			标签
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/categories" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-bookmark"></i>
+			
+			分类
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/archives" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-archive"></i>
+			
+			归档
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/about" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-user-circle"></i>
+			
+			关于
+		</a>
+          
+        </li>
+        
+        
+    </ul>
+</div>
+
+
+        </div>
+
+        
+    </nav>
+
+</header>
+
+    
+
+
+
+<div class="bg-cover pd-header post-cover" style="background-image: url('/medias/featureimages/1.webp')">
+    <div class="container" style="right: 0px;left: 0px;">
+        <div class="row">
+            <div class="col s12 m12 l12">
+                <div class="brand">
+                    <h1 class="description center-align post-title">Linux内存管理（六）</h1>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+<main class="post-container content">
+
+    
+    <link rel="stylesheet" href="/libs/tocbot/tocbot.css">
+<style>
+    #articleContent h1::before,
+    #articleContent h2::before,
+    #articleContent h3::before,
+    #articleContent h4::before,
+    #articleContent h5::before,
+    #articleContent h6::before {
+        display: block;
+        content: " ";
+        height: 100px;
+        margin-top: -100px;
+        visibility: hidden;
+    }
+
+    #articleContent :focus-visible {
+        outline: 2px solid #42b983;
+        outline-offset: 3px;
+    }
+
+    #articleContent :focus-visible {
+        outline: 2px solid #42b983;
+        outline-offset: 3px;
+    }
+
+    .toc-fixed {
+        position: fixed;
+        top: 64px;
+    }
+
+    .toc-widget {
+        width: 345px;
+        padding-left: 20px;
+    }
+
+    .toc-widget .toc-title {
+        padding: 35px 0 15px 17px;
+        font-size: 1.5rem;
+        font-weight: bold;
+        line-height: 1.5rem;
+    }
+
+    .toc-widget ol {
+        padding: 0;
+        list-style: none;
+    }
+
+    #toc-content {
+        padding-bottom: 30px;
+        overflow: auto;
+    }
+
+    #toc-content ol {
+        padding-left: 10px;
+    }
+
+    #toc-content ol li {
+        padding-left: 10px;
+    }
+
+    #toc-content .toc-link:hover {
+        color: #42b983;
+        font-weight: 700;
+        text-decoration: underline;
+    }
+
+    #toc-content .toc-link::before {
+        background-color: transparent;
+        max-height: 25px;
+
+        position: absolute;
+        right: 23.5vw;
+        display: block;
+    }
+
+    #toc-content .is-active-link {
+        color: #42b983;
+    }
+
+    #floating-toc-btn {
+        position: fixed;
+        right: 15px;
+        bottom: 76px;
+        padding-top: 15px;
+        margin-bottom: 0;
+        z-index: 998;
+    }
+
+    #floating-toc-btn .btn-floating {
+        width: 48px;
+        height: 48px;
+    }
+
+    #floating-toc-btn .btn-floating i {
+        line-height: 48px;
+        font-size: 1.4rem;
+    }
+</style>
+<div class="row">
+    <div id="main-content" class="col s12 m12 l9">
+        <!-- 文章内容详情 -->
+<div id="artDetail">
+    <div class="card">
+        <div class="card-content article-info">
+            <div class="row tag-cate">
+                <div class="col s7">
+                    
+                    <div class="article-tag">
+                        
+                            <a href="/tags/Linux-Kernel-7-1-0/">
+                                <span class="chip bg-color">Linux Kernel 7.1.0</span>
+                            </a>
+                        
+                    </div>
+                    
+                </div>
+                <div class="col s5 right-align">
+                    
+                    <div class="post-cate">
+                        <i class="fas fa-bookmark fa-fw icon-category"></i>
+                        
+                            <a href="/categories/Linux/" class="post-category">
+                                Linux
+                            </a>
+                        
+                    </div>
+                    
+                </div>
+            </div>
+
+            <div class="post-info">
+                
+                <div class="post-date info-break-policy">
+                    <i class="far fa-calendar-minus fa-fw"></i>发布日期:&nbsp;&nbsp;
+                    2026-11-18
+                </div>
+                
+
+                
+
+                
+
+                
+
+                
+            </div>
+        </div>
+        <hr class="clearfix">
+
+        
+        <!-- 是否加载使用自带的 prismjs. -->
+        <link rel="stylesheet" href="/libs/prism/prism.css">
+        
+
+        
+
+        <div class="card-content article-card-content">
+            <div id="articleContent">
+                <h1 id="Linux内核"><a href="#Linux内核" class="headerlink" title="Linux内核"></a>Linux内核</h1><h2 id="Linux内存管理"><a href="#Linux内存管理" class="headerlink" title="Linux内存管理"></a>Linux内存管理</h2><h3 id="Linux内存管理（六）"><a href="#Linux内存管理（六）" class="headerlink" title="Linux内存管理（六）"></a>Linux内存管理（六）</h3><h4 id="物理页面分配"><a href="#物理页面分配" class="headerlink" title="物理页面分配"></a>物理页面分配</h4><p><strong>①引言</strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>Linux</code>通过<code>alloc_pages</code>接口，根据<strong>分配标志</strong>和<strong>页面阶数</strong>从符合要求的<code>Zone</code>中分配<strong>连续物理页面</strong>，调用流程如下所示</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 物理页面分配可分为快速路径和慢速路径，前者通过PCP和伙伴系统获取空闲页面，后者在分配失败后尝试内存回收和内存规整等</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> Linux优先从PCP缓存中获取空闲页面，若无法满足请求则访问伙伴系统查找并按需拆分空闲页面块，实现快速分配与高效管理</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 页面分配不仅需要存在满足Order要求的连续物理页面块，还需满足相应Zone的内存水位与预留限制，否则会进入慢速分配路径</div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> 快速路径失败后通常会进入慢速路径，但内存回收与规整等操作可能增加分配延迟和系统开销，且无法保证最终分配成功</div>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/* Linux 7.1.0 物理页面分配的主要函数调用流程(CONFIG_NUMA = n) */</span>
+<span class="token function">alloc_pages</span><span class="token punctuation">(</span>gfp<span class="token punctuation">,</span> order<span class="token punctuation">)</span>                                                                    <span class="token comment">// 页面分配入口，根据GFP和Order申请连续物理页面</span>
+    └── <span class="token function">alloc_pages_noprof</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                                                               <span class="token comment">// 页面分配封装，选择当前内存节点</span>
+          └── <span class="token function">alloc_pages_node_noprof</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                                                    <span class="token comment">// 指定首选NUMA节点</span>
+                └── <span class="token function">__alloc_pages_node_noprof</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                                            <span class="token comment">// 检查节点参数并进入页面分配器</span>
+                      └── <span class="token function">__alloc_pages_noprof</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                                           <span class="token comment">// 分配物理页面并设置页面引用计数</span>
+                            └── <span class="token function">__alloc_frozen_pages_noprof</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                              <span class="token comment">// 核心页面分配入口</span>
+                                  │
+                                  ├── <span class="token function">prepare_alloc_pages</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                                <span class="token comment">// 解析GFP并确定Zone、迁移类型及分配约束</span>
+                                  │
+                                  ├── <span class="token function">get_page_from_freelist</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                             <span class="token comment">// 快速路径，遍历Zone并尝试获取空闲页面</span>
+                                  │     ├── <span class="token function">zone_watermark_fast</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                          <span class="token comment">// 检查Zone是否满足内存水位要求</span>
+                                  │     │     └── <span class="token function">__zone_watermark_ok</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                    <span class="token comment">// 完整检查水位、预留及页面阶数</span>
+                                  │     │
+                                  │     └── <span class="token function">rmqueue</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                                      <span class="token comment">// 从PCP或伙伴系统分配物理页面</span>
+                                  │           ├── <span class="token function">rmqueue_pcplist</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                        <span class="token comment">// 优先尝试每CPU页面缓存</span>
+                                  │           │     └── <span class="token function">__rmqueue_pcplist</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                <span class="token comment">// 从PCP取页，必要时批量补充</span>
+                                  │           │
+                                  │           └── <span class="token function">rmqueue_buddy</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                          <span class="token comment">// PCP失败或不支持该Order时访问伙伴系统</span>
+                                  │                 └── <span class="token function">__rmqueue</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                        <span class="token comment">// 查找指定迁移类型或回退类型的空闲页块</span>
+                                  │                       └── <span class="token function">__rmqueue_smallest</span><span class="token punctuation">(</span><span class="token punctuation">)</span>         <span class="token comment">// 查找满足Order的空闲页块</span>
+                                  │                             └── <span class="token function">page_del_and_expand</span><span class="token punctuation">(</span><span class="token punctuation">)</span>  <span class="token comment">// 移除空闲块并按需拆分</span>
+                                  │                                   └── <span class="token function">expand</span><span class="token punctuation">(</span><span class="token punctuation">)</span>         <span class="token comment">// 将剩余页块归还对应空闲链表</span>
+                                  │
+                                  └── <span class="token function">__alloc_pages_slowpath</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                             <span class="token comment">// 首次分配失败后进入慢速分配路径</span>
+                                        ├── <span class="token function">wake_all_kswapds</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                             <span class="token comment">// 按条件唤醒后台内存回收线程</span>
+                                        ├── <span class="token function">get_page_from_freelist</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                       <span class="token comment">// 调整分配条件后重新尝试分配</span>
+                                        ├── <span class="token function">__alloc_pages_direct_reclaim</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                 <span class="token comment">// 根据GFP权限执行直接内存回收</span>
+                                        ├── <span class="token function">__alloc_pages_direct_compact</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                 <span class="token comment">// 尝试内存规整，获取连续物理页面</span>
+                                        └── <span class="token function">__alloc_pages_may_oom</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                        <span class="token comment">// 必要时尝试OOM处理</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p><strong>②<code>__alloc_frozen_pages_noprof</code></strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>Linux 7.1.0</code><strong>通用物理页面分配</strong>的核心入口函数，校验参数并准备上下文后优先走<strong>快速路径分配</strong>，失败则<strong>回退慢速路径</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> alloc_pages通过多层函数调用传递分配标志、页面阶数和节点信息，最后进入__alloc_frozen_pages_noprof执行核心分配流程</div>
+<blockquote>
+<p>未启用<code>CONFIG_NUMA</code>时，<code>Linux</code>仅维护<strong>内存节点</strong><code>Node 0</code>，所有物理页面分配均在该节点内完成，无需考虑<strong>跨节点分配与回退</strong></p>
+</blockquote>
+<blockquote>
+<p>开启<code>CONFIG_NUMA</code>时，<code>Linux</code>优先从<strong>当前<code>CPU</code>所属或策略指定的节点</strong>分配，必要时按照<code>Zonelist</code>的优先级顺序<strong>尝试其他节点</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 函数内部会使用alloc_gfp和alloc_flags，分别用于描述当前实际使用的GFP标志和内部分配策略，便于在不同路径中调整分配行为</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 实际使用的GFP标志不仅受系统当前允许的分配权限限制，还需遵守当前任务的执行上下文如内存回收、文件系统及I/O访问等限制</div>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/* Linux 7.1.0 物理页面分配调用流程（CONFIG_NUMA=n） */</span>
+<span class="token function">alloc_pages</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                                                   <span class="token comment">// 通用页面分配入口</span>
+    └── <span class="token function">alloc_pages_noprof</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                                    <span class="token comment">// 以当前CPU所属内存节点为首选</span>
+          └── <span class="token function">alloc_pages_node_noprof</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                         <span class="token comment">// 处理默认节点编号，确定首选Node</span>
+                └── <span class="token function">__alloc_pages_node_noprof</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                 <span class="token comment">// 检查节点编号并转发分配请求</span>
+                      └── <span class="token function">__alloc_pages_noprof</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                <span class="token comment">// 协调页面分配及初始引用计数</span>
+                            ├── <span class="token function">__alloc_frozen_pages_noprof</span><span class="token punctuation">(</span><span class="token punctuation">)</span>   <span class="token comment">// 执行核心物理页面分配流程</span>
+                            │     ├── <span class="token function">prepare_alloc_pages</span><span class="token punctuation">(</span><span class="token punctuation">)</span>     <span class="token comment">// 准备Zone列表、迁移类型及分配约束</span>
+                            │     ├── <span class="token function">get_page_from_freelist</span><span class="token punctuation">(</span><span class="token punctuation">)</span>  <span class="token comment">// 快速路径：检查水位并尝试分配</span>
+                            │     ├── <span class="token function">__alloc_pages_slowpath</span><span class="token punctuation">(</span><span class="token punctuation">)</span>  <span class="token comment">// 慢速路径：按条件回收、规整和重试</span>
+                            │     └── out<span class="token operator">:</span>                      <span class="token comment">// 完成内存记账、跟踪及结果处理</span>
+                            └── <span class="token function">set_page_refcounted</span><span class="token punctuation">(</span><span class="token punctuation">)</span>           <span class="token comment">// 成功后将页块首页引用计数设为1</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 根据GFP标志、首选节点及节点掩码组织物理页面分配，
+ * 优先尝试快速路径，失败后进入慢速路径，并完成分配结果处理
+ * 成功返回时，页块首页引用计数仍为0，由上层函数建立初始引用
+ *
+ * 参数：
+ * gfp            输入，分配标志，控制内存区域、回收及记账等行为
+ * order          输入，分配阶数，申请2^order个连续物理页面
+ * preferred_nid  输入，首选内存节点编号
+ * nodemask       输入，允许使用的节点掩码，NULL表示不附加节点掩码约束
+ *
+ * 返回值：
+ * 非NULL         分配成功，返回引用计数为0的页块首页描述符
+ * NULL           分配失败，包括参数非法、分配失败或内存记账失败
+ */</span>
+<span class="token keyword">struct</span> <span class="token class-name">page</span> <span class="token operator">*</span><span class="token function">__alloc_frozen_pages_noprof</span><span class="token punctuation">(</span><span class="token class-name">gfp_t</span> gfp<span class="token punctuation">,</span> <span class="token keyword">unsigned</span> <span class="token keyword">int</span> order<span class="token punctuation">,</span>
+                                         <span class="token keyword">int</span> preferred_nid<span class="token punctuation">,</span> <span class="token class-name">nodemask_t</span> <span class="token operator">*</span>nodemask<span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 保存分配得到的页块首页描述符</span>
+    <span class="token keyword">struct</span> <span class="token class-name">page</span> <span class="token operator">*</span>page<span class="token punctuation">;</span>
+
+    <span class="token comment">// 初始化内部分配控制标志，默认使用LOW水位</span>
+    <span class="token keyword">unsigned</span> <span class="token keyword">int</span> alloc_flags <span class="token operator">=</span> ALLOC_WMARK_LOW<span class="token punctuation">;</span>
+
+    <span class="token comment">// 保存当前分配路径实际使用的GFP标志</span>
+    <span class="token class-name">gfp_t</span> alloc_gfp<span class="token punctuation">;</span>
+
+    <span class="token comment">// 保存候选Zone、首选Zone、节点约束及迁移类型等分配上下文</span>
+    <span class="token keyword">struct</span> <span class="token class-name">alloc_context</span> ac <span class="token operator">=</span> <span class="token punctuation">{</span> <span class="token punctuation">}</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 检查Order是否超过允许范围，非法请求直接返回NULL</span>
+    <span class="token comment">// 未设置__GFP_NOWARN时，对越界请求最多告警一次</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">WARN_ON_ONCE_GFP</span><span class="token punctuation">(</span>order <span class="token operator">&gt;</span> MAX_PAGE_ORDER<span class="token punctuation">,</span> gfp<span class="token punctuation">)</span><span class="token punctuation">)</span>
+        <span class="token keyword">return</span> <span class="token constant">NULL</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 根据系统当前允许的GFP标志集合过滤分配权限</span>
+    gfp <span class="token operator">&amp;=</span> gfp_allowed_mask<span class="token punctuation">;</span>
+
+    <span class="token comment">// 应用当前任务的NOIO、NOFS及PIN等分配上下文约束</span>
+    gfp <span class="token operator">=</span> <span class="token function">current_gfp_context</span><span class="token punctuation">(</span>gfp<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 将约束后的GFP标志作为当前分配标志的初始值</span>
+    alloc_gfp <span class="token operator">=</span> gfp<span class="token punctuation">;</span>
+
+    <span class="token comment">// 准备候选Zone、迁移类型及节点约束，并调整相关分配标志</span>
+    <span class="token comment">// 分配上下文准备失败时直接终止</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token operator">!</span><span class="token function">prepare_alloc_pages</span><span class="token punctuation">(</span>gfp<span class="token punctuation">,</span> order<span class="token punctuation">,</span> preferred_nid<span class="token punctuation">,</span> nodemask<span class="token punctuation">,</span> <span class="token operator">&amp;</span>ac<span class="token punctuation">,</span>
+                             <span class="token operator">&amp;</span>alloc_gfp<span class="token punctuation">,</span> <span class="token operator">&amp;</span>alloc_flags<span class="token punctuation">)</span><span class="token punctuation">)</span>
+        <span class="token keyword">return</span> <span class="token constant">NULL</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 根据GFP设置后台回收权限，并按条件限制易产生碎片的分配回退</span>
+    alloc_flags <span class="token operator">|=</span> <span class="token function">alloc_flags_nofragment</span><span class="token punctuation">(</span><span class="token function">zonelist_zone</span><span class="token punctuation">(</span>ac<span class="token punctuation">.</span>preferred_zoneref<span class="token punctuation">)</span><span class="token punctuation">,</span> gfp<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 快速路径：遍历候选Zone，检查内存水位并尝试获取空闲页块</span>
+    page <span class="token operator">=</span> <span class="token function">get_page_from_freelist</span><span class="token punctuation">(</span>alloc_gfp<span class="token punctuation">,</span> order<span class="token punctuation">,</span> alloc_flags<span class="token punctuation">,</span> <span class="token operator">&amp;</span>ac<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 分配成功则跳转统一收尾，likely提示该分支通常更常见</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">likely</span><span class="token punctuation">(</span>page<span class="token punctuation">)</span><span class="token punctuation">)</span>
+        <span class="token keyword">goto</span> out<span class="token punctuation">;</span>
+
+    <span class="token comment">// 快速路径失败后，恢复经过上下文约束处理的基础GFP标志</span>
+    alloc_gfp <span class="token operator">=</span> gfp<span class="token punctuation">;</span>
+
+    <span class="token comment">// 取消快速路径的节点脏页限额筛选，放宽后续分配条件</span>
+    ac<span class="token punctuation">.</span>spread_dirty_pages <span class="token operator">=</span> false<span class="token punctuation">;</span>
+
+    <span class="token comment">// 恢复调用者提供的节点掩码，供慢速路径重新处理节点约束</span>
+    ac<span class="token punctuation">.</span>nodemask <span class="token operator">=</span> nodemask<span class="token punctuation">;</span>
+
+    <span class="token comment">// 慢速路径：根据GFP权限尝试内存回收、规整及分配重试</span>
+    page <span class="token operator">=</span> <span class="token function">__alloc_pages_slowpath</span><span class="token punctuation">(</span>alloc_gfp<span class="token punctuation">,</span> order<span class="token punctuation">,</span> <span class="token operator">&amp;</span>ac<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+out<span class="token operator">:</span>
+    <span class="token comment">// 按条件执行内存控制组记账，记账失败则撤销本次分配</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">memcg_kmem_online</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">&amp;&amp;</span> <span class="token punctuation">(</span>gfp <span class="token operator">&amp;</span> __GFP_ACCOUNT<span class="token punctuation">)</span> <span class="token operator">&amp;&amp;</span> page <span class="token operator">&amp;&amp;</span>
+        <span class="token function">unlikely</span><span class="token punctuation">(</span><span class="token function">__memcg_kmem_charge_page</span><span class="token punctuation">(</span>page<span class="token punctuation">,</span> gfp<span class="token punctuation">,</span> order<span class="token punctuation">)</span> <span class="token operator">!=</span> <span class="token number">0</span><span class="token punctuation">)</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+        <span class="token comment">// 归还尚未建立初始引用的页块</span>
+        <span class="token function">free_frozen_pages</span><span class="token punctuation">(</span>page<span class="token punctuation">,</span> order<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 将记账失败转换为分配失败</span>
+        page <span class="token operator">=</span> <span class="token constant">NULL</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 记录页面分配结果、Order、GFP标志及迁移类型</span>
+    <span class="token function">trace_mm_page_alloc</span><span class="token punctuation">(</span>page<span class="token punctuation">,</span> order<span class="token punctuation">,</span> alloc_gfp<span class="token punctuation">,</span> ac<span class="token punctuation">.</span>migratetype<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 更新KMSAN页面初始化状态，辅助检测未初始化内存访问</span>
+    <span class="token function">kmsan_alloc_page</span><span class="token punctuation">(</span>page<span class="token punctuation">,</span> order<span class="token punctuation">,</span> alloc_gfp<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 返回引用计数仍为0的页块首页，失败时返回NULL</span>
+    <span class="token keyword">return</span> page<span class="token punctuation">;</span>
+<span class="token punctuation">}</span>
+
+<span class="token comment">// 导出函数符号，供其他内核模块使用</span>
+<span class="token function">EXPORT_SYMBOL</span><span class="token punctuation">(</span>__alloc_frozen_pages_noprof<span class="token punctuation">)</span><span class="token punctuation">;</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p><strong>③<code>prepare_alloc_pages</code></strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>Linux 7.1.0</code>物理页面分配流程中的准备函数，用于填充<strong>分配上下文</strong><code>alloc_context</code>，并调整本次使用的<code>GFP</code>与<strong>内部标志</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> alloc_context用于保存单次物理页面分配的上下文，记录候选Zone范围与遍历起点、节点掩码、迁移类型及脏页筛选标记</div>
+<blockquote>
+<p><code>zonelist</code>是一个按<strong>回退顺序</strong>排列的<code>zoneref</code>数组，每项指向一个具体<code>Zone</code>，方便内核在当前<code>Zone</code>分配失败时<strong>依次尝试后续</strong><code>Zone</code></p>
+</blockquote>
+<blockquote>
+<p><code>nodemask</code>是标识允许访问的内存节点的<strong>位掩码</strong>，每个位对应一个<code>Node</code>，用于在遍历<code>Zonelist</code>时过滤<strong>不符合节点约束</strong>的<code>Zone</code></p>
+</blockquote>
+<blockquote>
+<p><code>preferred_zoneref</code>指向<code>Zonelist</code>中<strong>首个满足<code>Zone</code>类型约束及节点约束</strong>的<code>Zone</code>引用，作为后续物理页面分配的<strong>遍历起点</strong></p>
+</blockquote>
+<blockquote>
+<p><code>migratetype</code>表示本次请求的<strong>页面迁移类型</strong>，用于指导分配器优先从<strong>对应迁移类型的空闲页链表</strong>中分配页面，以减少<strong>外部碎片</strong></p>
+</blockquote>
+<blockquote>
+<p><code>highest_zoneidx</code>表示本次分配允许访问的<strong>最高<code>Zone</code>类型索引</strong>，用于限制候选<code>Zone</code>范围，并参与<strong>内存水位及低端内存保护</strong></p>
+</blockquote>
+<blockquote>
+<p><code>spread_dirty_pages</code>表示是否启用<strong>节点脏页限额检查</strong>，用于在<strong>快速分配路径</strong>中跳过<strong>脏页超限的内存节点</strong>，避免脏页过度集中</p>
+</blockquote>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 启用CMA且页面迁移类型为MIGRATE_MOVABLE时，内核允许从CMA区域分配物理页面，提高可迁移页面的分配灵活性</div>
+<blockquote>
+<p><code>CMA</code>是<code>Linux</code>用于<strong>连续物理内存分配</strong>的管理机制，系统启动时会为其预留<strong>专门的连续区域</strong>，空闲时允许<strong>普通可迁移页面</strong>暂用</p>
+</blockquote>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 启用cpuset时，内核会先开启硬边界限制，并视情况直接采用当前任务的内存节点掩码，或留到后续遍历取页时逐Zone检查</div>
+<blockquote>
+<p><code>cpuset</code>是<code>Linux</code>基于控制组提供的<strong>资源管理机制</strong>，用于限制任务<strong>允许运行的<code>CPU</code>集合</strong>及<strong>允许分配内存的<code>Node</code>集合</strong></p>
+</blockquote>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/* 物理页面分配上下文 */</span>
+<span class="token keyword">struct</span> <span class="token class-name">alloc_context</span> <span class="token punctuation">{</span>
+
+    <span class="token comment">// 候选 Zone 列表，规定页面分配时的 Zone 遍历顺序</span>
+    <span class="token keyword">struct</span> <span class="token class-name">zonelist</span> <span class="token operator">*</span>zonelist<span class="token punctuation">;</span>
+
+    <span class="token comment">// 允许访问的内存节点掩码</span>
+    <span class="token class-name">nodemask_t</span> <span class="token operator">*</span>nodemask<span class="token punctuation">;</span>
+
+    <span class="token comment">// 首选 Zone 引用，作为候选 Zone 遍历的起点</span>
+    <span class="token keyword">struct</span> <span class="token class-name">zoneref</span> <span class="token operator">*</span>preferred_zoneref<span class="token punctuation">;</span>
+
+    <span class="token comment">// 页面迁移类型，如UNMOVABLE、MOVABLE、RECLAIMABLE</span>
+    <span class="token keyword">int</span> migratetype<span class="token punctuation">;</span>
+
+    <span class="token comment">// 允许访问的最高 Zone 类型索引</span>
+    <span class="token comment">// 较低 Zone 的内存受到 lowmem_reserve[highest_zoneidx] 保护</span>
+    <span class="token comment">// 同时限制内存回收和规整能够使用的目标 Zone 范围</span>
+    <span class="token keyword">enum</span> <span class="token class-name">zone_type</span> highest_zoneidx<span class="token punctuation">;</span>
+
+    <span class="token comment">// 是否启用快速路径的节点脏页限额筛选</span>
+    bool spread_dirty_pages<span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span class="token punctuation">;</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 根据 GFP 标志、首选节点及节点约束，准备物理页面分配上下文
+ * 确定候选 Zone、迁移类型及内部控制标志，并执行分配条件检查
+ *
+ * 参数：
+ * gfp_mask       输入，控制内存区域、迁移类型及分配行为的 GFP 标志
+ * order          输入，申请的页面阶数，用于分配故障注入检查
+ * preferred_nid  输入，首选内存节点编号，用于确定候选 Zone 列表
+ * nodemask       输入，可选的节点掩码，NULL 表示未额外指定节点限制
+ * ac             输出，保存候选 Zone、节点约束及迁移类型等分配信息
+ * alloc_gfp      输入/输出，当前分配路径实际使用的 GFP 标志
+ * alloc_flags    输入/输出，页面分配器内部控制标志
+ *
+ * 返回值：
+ * true           分配上下文准备完成，可继续尝试页面分配
+ * false          故障注入检查要求分配失败，提前终止准备
+ */</span>
+<span class="token keyword">static</span> <span class="token keyword">inline</span> bool <span class="token function">prepare_alloc_pages</span><span class="token punctuation">(</span><span class="token class-name">gfp_t</span> gfp_mask<span class="token punctuation">,</span> <span class="token keyword">unsigned</span> <span class="token keyword">int</span> order<span class="token punctuation">,</span>
+                                       <span class="token keyword">int</span> preferred_nid<span class="token punctuation">,</span> <span class="token class-name">nodemask_t</span> <span class="token operator">*</span>nodemask<span class="token punctuation">,</span>
+                                       <span class="token keyword">struct</span> <span class="token class-name">alloc_context</span> <span class="token operator">*</span>ac<span class="token punctuation">,</span> <span class="token class-name">gfp_t</span> <span class="token operator">*</span>alloc_gfp<span class="token punctuation">,</span>
+                                       <span class="token keyword">unsigned</span> <span class="token keyword">int</span> <span class="token operator">*</span>alloc_flags<span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 根据 GFP 标志确定允许访问的最高Zone类型</span>
+    ac<span class="token operator">-&gt;</span>highest_zoneidx <span class="token operator">=</span> <span class="token function">gfp_zone</span><span class="token punctuation">(</span>gfp_mask<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 根据首选节点及 GFP 标志获取候选 Zone 列表</span>
+    ac<span class="token operator">-&gt;</span>zonelist <span class="token operator">=</span> <span class="token function">node_zonelist</span><span class="token punctuation">(</span>preferred_nid<span class="token punctuation">,</span> gfp_mask<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 保存调用者指定的内存节点访问约束</span>
+    ac<span class="token operator">-&gt;</span>nodemask <span class="token operator">=</span> nodemask<span class="token punctuation">;</span>
+
+    <span class="token comment">// 根据 GFP 标志确定页面迁移类型</span>
+    ac<span class="token operator">-&gt;</span>migratetype <span class="token operator">=</span> <span class="token function">gfp_migratetype</span><span class="token punctuation">(</span>gfp_mask<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 启用 cpuset 时，进一步应用当前任务的节点访问限制</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">cpusets_enabled</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+        <span class="token comment">// 在实际 GFP 标志中加入 cpuset 硬边界约束</span>
+        <span class="token operator">*</span>alloc_gfp <span class="token operator">|=</span> __GFP_HARDWALL<span class="token punctuation">;</span>
+
+        <span class="token comment">// 任务上下文且未指定节点掩码时，直接使用当前任务允许的节点集合</span>
+        <span class="token comment">// 其他情况下，通过内部标志要求后续逐 Zone 检查 cpuset 约束</span>
+        <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">in_task</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">&amp;&amp;</span> <span class="token operator">!</span>ac<span class="token operator">-&gt;</span>nodemask<span class="token punctuation">)</span>
+            ac<span class="token operator">-&gt;</span>nodemask <span class="token operator">=</span> <span class="token operator">&amp;</span>cpuset_current_mems_allowed<span class="token punctuation">;</span>
+        <span class="token keyword">else</span>
+            <span class="token operator">*</span>alloc_flags <span class="token operator">|=</span> ALLOC_CPUSET<span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 检查当前执行上下文的分配约束及内存回收锁依赖，提前发现潜在的死锁和非法阻塞问题</span>
+    <span class="token function">might_alloc</span><span class="token punctuation">(</span>gfp_mask<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 非 TRYLOCK 路径执行故障注入检查，要求模拟失败时终止分配</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token operator">!</span><span class="token punctuation">(</span><span class="token operator">*</span>alloc_flags <span class="token operator">&amp;</span> ALLOC_TRYLOCK<span class="token punctuation">)</span> <span class="token operator">&amp;&amp;</span>
+        <span class="token function">should_fail_alloc_page</span><span class="token punctuation">(</span>gfp_mask<span class="token punctuation">,</span> order<span class="token punctuation">)</span><span class="token punctuation">)</span>
+        <span class="token keyword">return</span> false<span class="token punctuation">;</span>
+
+    <span class="token comment">// 启用 CMA 且请求 MOVABLE 页面时，设置允许使用 CMA 的内部标志</span>
+    <span class="token operator">*</span>alloc_flags <span class="token operator">=</span> <span class="token function">gfp_to_alloc_flags_cma</span><span class="token punctuation">(</span>gfp_mask<span class="token punctuation">,</span> <span class="token operator">*</span>alloc_flags<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 根据 __GFP_WRITE 决定是否启用快速路径的节点脏页限额筛选</span>
+    ac<span class="token operator">-&gt;</span>spread_dirty_pages <span class="token operator">=</span> <span class="token punctuation">(</span>gfp_mask <span class="token operator">&amp;</span> __GFP_WRITE<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 根据 Zone 类型上限及节点约束确定首选 Zone，作为后续遍历起点</span>
+    ac<span class="token operator">-&gt;</span>preferred_zoneref <span class="token operator">=</span> <span class="token function">first_zones_zonelist</span><span class="token punctuation">(</span>
+        ac<span class="token operator">-&gt;</span>zonelist<span class="token punctuation">,</span> ac<span class="token operator">-&gt;</span>highest_zoneidx<span class="token punctuation">,</span> ac<span class="token operator">-&gt;</span>nodemask<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 分配上下文准备完成，实际取页由后续分配路径执行</span>
+    <span class="token keyword">return</span> true<span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p><strong>④<code>get_page_from_freelist</code></strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>Linux 7.1.0</code>物理页面<strong>快速分配路径</strong>的核心函数，遍历候选<code>Zone</code>，检查<strong>约束与水位</strong>，通过后调用<code>rmqueue</code>获取空闲页块</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 当order符合PCP要求时，rmqueue优先从PCP中取页，如果order不符合PCP要求或者没有从PCP中取到页，则从伙伴系统中取页</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 遍历候选Zone时，若其通过HIGH水位预检就尝试取页，否则检查本次分配水位，仍不足时再按需补充可用页或尝试同步节点回收</div>
+<blockquote>
+<p>按需补充可用页指内核尝试<strong>按平台要求接纳物理内存</strong>或完成<strong>启动阶段延后的页面初始化</strong>，将暂不可用的物理页转为空闲页</p>
+</blockquote>
+<blockquote>
+<p>同步节点回收指候选<code>Zone</code>水位不足时，<strong>当前申请内存的线程</strong>按策略尝试释放其<strong>所属节点的可回收页</strong>，回收结束后继续分配</p>
+</blockquote>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 若候选Zone未通过cpuset或节点脏页限额检查，或多节点系统初期扫描时其所属节点的kswapd活跃，内核会直接跳过该Zone</div>
+<blockquote>
+<p><code>kswapd</code>活跃通常意味着该节点存在<strong>内存回收压力</strong>，因此内核优先尝试<strong>从其他节点取页</strong>，避免进一步加重该节点的<strong>回收负担</strong></p>
+</blockquote>
+<blockquote>
+<p>由于脏页通常<strong>需要写回后才能回收</strong>，节点脏页过多时<strong>回收效率易受写回速度限制</strong>，因此内核优先<strong>从未超限节点分配供写入的页面</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> 即使候选Zone满足约束与水位要求，rmqueue仍可能因其他CPU并发取页或迁移类型回退受限，无法获取指定order的连续页块</div>
+<blockquote>
+<p>若遍历候选<code>Zone</code>后仍分配失败，内核会按条件<strong>取消<code>kswapd</code>活跃节点跳过</strong>或<strong>放宽迁移类型回退限制</strong>，并从首选<code>Zone</code>重新扫描</p>
+</blockquote>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/* Linux 7.1.0 get_page_from_freelist() 执行流程 */</span>
+<span class="token function">get_page_from_freelist</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                       <span class="token comment">// 遍历候选 Zone 并尝试分配物理页块</span>
+    │
+    ├── retry<span class="token operator">:</span>                                 <span class="token comment">// 从首选 Zone 重新开始扫描</span>
+    │   └── <span class="token function">for_next_zone_zonelist_nodemask</span><span class="token punctuation">(</span><span class="token punctuation">)</span>  <span class="token comment">// 遍历符合 Zone 类型及 Node 约束的候选 Zone</span>
+    │       ├── <span class="token function">__cpuset_zone_allowed</span><span class="token punctuation">(</span><span class="token punctuation">)</span>        <span class="token comment">// 按条件检查 cpuset 访问权限</span>
+    │       ├── <span class="token function">node_dirty_ok</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                <span class="token comment">// 按条件检查节点脏页限额</span>
+    │       ├── <span class="token function">cond_accept_memory</span><span class="token punctuation">(</span><span class="token punctuation">)</span>           <span class="token comment">// 按需接纳尚未接受的物理内存</span>
+    │       ├── <span class="token function">zone_watermark_fast</span><span class="token punctuation">(</span><span class="token punctuation">)</span>          <span class="token comment">// 预检查 HIGH 水位</span>
+    │       │
+    │       ├── check_alloc_wmark<span class="token operator">:</span>             <span class="token comment">// 检查本次分配要求的水位</span>
+    │       │   ├── <span class="token function">zone_watermark_fast</span><span class="token punctuation">(</span><span class="token punctuation">)</span>      <span class="token comment">// 判断当前 Zone 是否满足分配水位</span>
+    │       │   ├── <span class="token function">cond_accept_memory</span><span class="token punctuation">(</span><span class="token punctuation">)</span>       <span class="token comment">// 水位不足时尝试补充内存</span>
+    │       │   ├── <span class="token function">_deferred_grow_zone</span><span class="token punctuation">(</span><span class="token punctuation">)</span>      <span class="token comment">// 尝试延迟页面初始化</span>
+    │       │   └── <span class="token function">node_reclaim</span><span class="token punctuation">(</span><span class="token punctuation">)</span>             <span class="token comment">// 按条件执行节点回收</span>
+    │       │
+    │       └── try_this_zone<span class="token operator">:</span>                 <span class="token comment">// 从当前 Zone 尝试获取页块</span>
+    │           ├── <span class="token function">rmqueue</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                  <span class="token comment">// 从 PCP 缓存或伙伴系统取页</span>
+    │           │   ├── <span class="token function">rmqueue_pcplist</span><span class="token punctuation">(</span><span class="token punctuation">)</span>      <span class="token comment">// 符合条件时优先尝试 PCP 缓存</span>
+    │           │   └── <span class="token function">rmqueue_buddy</span><span class="token punctuation">(</span><span class="token punctuation">)</span>        <span class="token comment">// PCP 不适用或失败时使用伙伴系统</span>
+    │           └── <span class="token function">prep_new_page</span><span class="token punctuation">(</span><span class="token punctuation">)</span>            <span class="token comment">// 成功取页后完成页面初始化并返回</span>
+    │
+    ├── <span class="token keyword">goto</span> retry                             <span class="token comment">// 按条件放宽限制并重新扫描</span>
+    └── <span class="token keyword">return</span> <span class="token constant">NULL</span>                            <span class="token comment">// 所有允许的尝试均失败</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 遍历候选 Zone 列表，按照分配约束和内存水位查找可用物理页块
+ * 必要时尝试内存接纳、延迟页面初始化及节点回收，并完成页面初始化
+ *
+ * 参数：
+ * gfp_mask     输入，控制内存区域、回收权限及页面初始化的 GFP 标志
+ * order        输入，分配阶数，申请 2^order 个连续物理页面
+ * alloc_flags  输入，控制水位检查、保留页访问及分配回退等内部策略
+ * ac           输入，保存候选 Zone、节点约束及迁移类型等分配上下文
+ *
+ * 返回值：
+ * 非 NULL      分配成功，返回已完成初始化的页块首页描述符
+ * NULL         遍历候选 Zone 并完成允许的重试后，仍未取得页块
+ */</span>
+<span class="token keyword">static</span> <span class="token keyword">struct</span> <span class="token class-name">page</span> <span class="token operator">*</span>
+<span class="token function">get_page_from_freelist</span><span class="token punctuation">(</span><span class="token class-name">gfp_t</span> gfp_mask<span class="token punctuation">,</span> <span class="token keyword">unsigned</span> <span class="token keyword">int</span> order<span class="token punctuation">,</span> <span class="token keyword">int</span> alloc_flags<span class="token punctuation">,</span>
+                       <span class="token keyword">const</span> <span class="token keyword">struct</span> <span class="token class-name">alloc_context</span> <span class="token operator">*</span>ac<span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 保存候选 Zone 列表的当前遍历位置</span>
+    <span class="token keyword">struct</span> <span class="token class-name">zoneref</span> <span class="token operator">*</span>z<span class="token punctuation">;</span>
+
+    <span class="token comment">// 保存当前正在检查的 Zone</span>
+    <span class="token keyword">struct</span> <span class="token class-name">zone</span> <span class="token operator">*</span>zone<span class="token punctuation">;</span>
+
+    <span class="token comment">// 记录上一次执行节点脏页限额检查的内存节点</span>
+    <span class="token keyword">struct</span> <span class="token class-name">pglist_data</span> <span class="token operator">*</span>last_pgdat <span class="token operator">=</span> <span class="token constant">NULL</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 缓存上一次节点脏页限额检查结果</span>
+    bool last_pgdat_dirty_ok <span class="token operator">=</span> false<span class="token punctuation">;</span>
+
+    <span class="token comment">// 记录当前是否限制可能增加碎片的分配回退</span>
+    bool no_fallback<span class="token punctuation">;</span>
+
+    <span class="token comment">// 多节点系统中，初始允许暂时跳过 kswapd 活跃的节点</span>
+    bool skip_kswapd_nodes <span class="token operator">=</span> nr_online_nodes <span class="token operator">&gt;</span> <span class="token number">1</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 记录是否存在因 kswapd 状态而跳过的节点</span>
+    bool skipped_kswapd_nodes <span class="token operator">=</span> false<span class="token punctuation">;</span>
+
+retry<span class="token operator">:</span>
+    <span class="token comment">// 检查是否禁止迁移类型回退</span>
+    no_fallback <span class="token operator">=</span> alloc_flags <span class="token operator">&amp;</span> ALLOC_NOFRAGMENT<span class="token punctuation">;</span>
+
+    <span class="token comment">// 每轮扫描均从首选 Zone 开始</span>
+    z <span class="token operator">=</span> ac<span class="token operator">-&gt;</span>preferred_zoneref<span class="token punctuation">;</span>
+
+    <span class="token comment">// 遍历满足 Zone 类型上限及节点掩码约束的候选 Zone</span>
+    <span class="token function">for_next_zone_zonelist_nodemask</span><span class="token punctuation">(</span>zone<span class="token punctuation">,</span> z<span class="token punctuation">,</span> ac<span class="token operator">-&gt;</span>highest_zoneidx<span class="token punctuation">,</span>
+                                    ac<span class="token operator">-&gt;</span>nodemask<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+        <span class="token comment">// 保存当前 Zone 的页面分配结果</span>
+        <span class="token keyword">struct</span> <span class="token class-name">page</span> <span class="token operator">*</span>page<span class="token punctuation">;</span>
+
+        <span class="token comment">// 保存本次水位检查使用的阈值</span>
+        <span class="token keyword">unsigned</span> <span class="token keyword">long</span> mark<span class="token punctuation">;</span>
+
+        <span class="token comment">// 启用 cpuset 逐 Zone 检查时，跳过不允许访问的 Zone</span>
+        <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">cpusets_enabled</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">&amp;&amp;</span>
+            <span class="token punctuation">(</span>alloc_flags <span class="token operator">&amp;</span> ALLOC_CPUSET<span class="token punctuation">)</span> <span class="token operator">&amp;&amp;</span>
+            <span class="token operator">!</span><span class="token function">__cpuset_zone_allowed</span><span class="token punctuation">(</span>zone<span class="token punctuation">,</span> gfp_mask<span class="token punctuation">)</span><span class="token punctuation">)</span>
+            <span class="token keyword">continue</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 启用脏页分散策略时，如果当前 Zone 所属节点的脏页超过限额，就跳过该 Zone</span>
+        <span class="token comment">// 因为脏页需要写回才能被回收，而分配之后的页面就很可能变脏</span>
+        <span class="token keyword">if</span> <span class="token punctuation">(</span>ac<span class="token operator">-&gt;</span>spread_dirty_pages<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+            <span class="token comment">// 切换内存节点时重新检查，同一节点复用已有结果</span>
+            <span class="token keyword">if</span> <span class="token punctuation">(</span>last_pgdat <span class="token operator">!=</span> zone<span class="token operator">-&gt;</span>zone_pgdat<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+                <span class="token comment">// 更新当前检查的内存节点</span>
+                last_pgdat <span class="token operator">=</span> zone<span class="token operator">-&gt;</span>zone_pgdat<span class="token punctuation">;</span>
+
+                <span class="token comment">// 判断当前节点是否满足脏页限额要求</span>
+                last_pgdat_dirty_ok <span class="token operator">=</span> <span class="token function">node_dirty_ok</span><span class="token punctuation">(</span>zone<span class="token operator">-&gt;</span>zone_pgdat<span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+
+            <span class="token comment">// 节点超过脏页限额时，跳过当前 Zone</span>
+            <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token operator">!</span>last_pgdat_dirty_ok<span class="token punctuation">)</span>
+                <span class="token keyword">continue</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+
+        <span class="token comment">// no_fallback 表示禁止迁移类型回退</span>
+        <span class="token comment">// defrag_mode 表示更积极地避免内存碎片化</span>
+        <span class="token comment">// nr_online_nodes 表示当前在线的 Node 数量</span>
+        <span class="token comment">// 当分配器即将从首选节点转向其他节点时，它会先放宽防碎片限制，回到首选 Zone 再试一次</span>
+        <span class="token keyword">if</span> <span class="token punctuation">(</span>no_fallback <span class="token operator">&amp;&amp;</span> <span class="token operator">!</span>defrag_mode <span class="token operator">&amp;&amp;</span> nr_online_nodes <span class="token operator">&gt;</span> <span class="token number">1</span> <span class="token operator">&amp;&amp;</span>
+            zone <span class="token operator">!=</span> <span class="token function">zonelist_zone</span><span class="token punctuation">(</span>ac<span class="token operator">-&gt;</span>preferred_zoneref<span class="token punctuation">)</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+            <span class="token comment">// 保存首选 Zone 所属的节点编号</span>
+            <span class="token keyword">int</span> local_nid<span class="token punctuation">;</span>
+            local_nid <span class="token operator">=</span> <span class="token function">zonelist_node_idx</span><span class="token punctuation">(</span>ac<span class="token operator">-&gt;</span>preferred_zoneref<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// 判断当前 Zone 是否已经位于其他节点</span>
+            <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">zone_to_nid</span><span class="token punctuation">(</span>zone<span class="token punctuation">)</span> <span class="token operator">!=</span> local_nid<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+                <span class="token comment">// 放宽碎片化回退限制，优先保证内存访问局部性</span>
+                alloc_flags <span class="token operator">&amp;=</span> <span class="token operator">~</span>ALLOC_NOFRAGMENT<span class="token punctuation">;</span>
+
+                <span class="token keyword">goto</span> retry<span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+        <span class="token punctuation">}</span>
+
+        <span class="token comment">// 多节点系统中，暂时跳过可能正在执行后台内存回收的节点，优先从内存压力相对较小的节点分配物理页面</span>
+        <span class="token keyword">if</span> <span class="token punctuation">(</span>skip_kswapd_nodes <span class="token operator">&amp;&amp;</span>
+            <span class="token operator">!</span><span class="token function">waitqueue_active</span><span class="token punctuation">(</span><span class="token operator">&amp;</span>zone<span class="token operator">-&gt;</span>zone_pgdat<span class="token operator">-&gt;</span>kswapd_wait<span class="token punctuation">)</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+            <span class="token comment">// 记录存在暂时跳过的候选节点</span>
+            skipped_kswapd_nodes <span class="token operator">=</span> true<span class="token punctuation">;</span>
+            <span class="token keyword">continue</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+
+        <span class="token comment">// 按需接纳尚未接受的物理内存</span>
+        <span class="token function">cond_accept_memory</span><span class="token punctuation">(</span>zone<span class="token punctuation">,</span> order<span class="token punctuation">,</span> alloc_flags<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// Zone 已有低于 HIGH 水位的标记时，跳过高水位预检查</span>
+        <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">test_bit</span><span class="token punctuation">(</span>ZONE_BELOW_HIGH<span class="token punctuation">,</span> <span class="token operator">&amp;</span>zone<span class="token operator">-&gt;</span>flags<span class="token punctuation">)</span><span class="token punctuation">)</span>
+            <span class="token keyword">goto</span> check_alloc_wmark<span class="token punctuation">;</span>
+
+        <span class="token comment">// 获取当前 Zone 的 HIGH 水位阈值，等于 zone-&gt;_watermark[WMARK_HIGH] + zone-&gt;watermark_boost</span>
+        <span class="token comment">// 前一项是基础高水位，后一项是内核临时增加的水位值</span>
+        mark <span class="token operator">=</span> <span class="token function">high_wmark_pages</span><span class="token punctuation">(</span>zone<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 判断当前 Zone 是否满足本次分配的水位要求，如果满足则直接跳转到 try_this_zone 进行分配</span>
+        <span class="token comment">// 如果是单页请求，则需要检查可用空闲页数是否大于指定水位与低端内存保护页数之和</span>
+        <span class="token comment">// 单页快速检查未通过时，内核会根据本次请求使用保留页的权限重新检查水位</span>
+        <span class="token comment">// 如果是高阶请求，在水位检查通过后，还要确认伙伴系统中存在阶数足够的连续空闲块</span>
+        <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">zone_watermark_fast</span><span class="token punctuation">(</span>zone<span class="token punctuation">,</span> order<span class="token punctuation">,</span> mark<span class="token punctuation">,</span>
+                                ac<span class="token operator">-&gt;</span>highest_zoneidx<span class="token punctuation">,</span> alloc_flags<span class="token punctuation">,</span>
+                                gfp_mask<span class="token punctuation">)</span><span class="token punctuation">)</span>
+            <span class="token keyword">goto</span> try_this_zone<span class="token punctuation">;</span>
+        <span class="token keyword">else</span>
+            <span class="token comment">// 未满足 HIGH 水位时，记录低于高水位的状态</span>
+            <span class="token function">set_bit</span><span class="token punctuation">(</span>ZONE_BELOW_HIGH<span class="token punctuation">,</span> <span class="token operator">&amp;</span>zone<span class="token operator">-&gt;</span>flags<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+check_alloc_wmark<span class="token operator">:</span>
+        <span class="token comment">// 根据内部标志选择本次分配实际要求的内存水位，通常是 LOW 作为分配水位</span>
+        mark <span class="token operator">=</span> <span class="token function">wmark_pages</span><span class="token punctuation">(</span>zone<span class="token punctuation">,</span> alloc_flags <span class="token operator">&amp;</span> ALLOC_WMARK_MASK<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 未满足当前分配水位时，尝试补充可用页面或执行节点回收</span>
+        <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token operator">!</span><span class="token function">zone_watermark_fast</span><span class="token punctuation">(</span>zone<span class="token punctuation">,</span> order<span class="token punctuation">,</span> mark<span class="token punctuation">,</span>
+                                 ac<span class="token operator">-&gt;</span>highest_zoneidx<span class="token punctuation">,</span> alloc_flags<span class="token punctuation">,</span>
+                                 gfp_mask<span class="token punctuation">)</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+            <span class="token comment">// 保存节点回收结果</span>
+            <span class="token keyword">int</span> ret<span class="token punctuation">;</span>
+
+            <span class="token comment">// 接纳内存后若获得可用页面，则重新尝试当前 Zone</span>
+            <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">cond_accept_memory</span><span class="token punctuation">(</span>zone<span class="token punctuation">,</span> order<span class="token punctuation">,</span> alloc_flags<span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token keyword">goto</span> try_this_zone<span class="token punctuation">;</span>
+
+            <span class="token comment">// 检查启动时是否有尚未完成初始化为可分配页的物理页</span>
+            <span class="token comment">// 仅在启动期间进入，待延迟初始化的 struct page 全部就绪后永久关闭此分支</span>
+            <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">deferred_pages_enabled</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+                <span class="token comment">// 根据请求阶数，尝试批量初始化页描述符，为当前 Zone 补充可用页</span>
+                <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">_deferred_grow_zone</span><span class="token punctuation">(</span>zone<span class="token punctuation">,</span> order<span class="token punctuation">)</span><span class="token punctuation">)</span>
+                    <span class="token keyword">goto</span> try_this_zone<span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+
+            <span class="token comment">// 编译期检查免水位限制标志与水位索引不存在冲突</span>
+            <span class="token function">BUILD_BUG_ON</span><span class="token punctuation">(</span>ALLOC_NO_WATERMARKS <span class="token operator">&lt;</span> NR_WMARK<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// 允许绕过水位限制时，直接尝试当前 Zone</span>
+            <span class="token keyword">if</span> <span class="token punctuation">(</span>alloc_flags <span class="token operator">&amp;</span> ALLOC_NO_WATERMARKS<span class="token punctuation">)</span>
+                <span class="token keyword">goto</span> try_this_zone<span class="token punctuation">;</span>
+
+            <span class="token comment">// 未启用节点回收或不满足回收策略时，检查下一个 Zone</span>
+            <span class="token comment">// 回收策略指首选 Zone 所属节点到当前 Zone 所属节点的 NUMA 距离需要小于一定数值</span>
+            <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token operator">!</span><span class="token function">node_reclaim_enabled</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">||</span>
+                <span class="token operator">!</span><span class="token function">zone_allows_reclaim</span><span class="token punctuation">(</span><span class="token function">zonelist_zone</span><span class="token punctuation">(</span>ac<span class="token operator">-&gt;</span>preferred_zoneref<span class="token punctuation">)</span><span class="token punctuation">,</span>zone<span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token keyword">continue</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// 尝试回收当前 Zone 所属 Node 的内存</span>
+            ret <span class="token operator">=</span> <span class="token function">node_reclaim</span><span class="token punctuation">(</span>zone<span class="token operator">-&gt;</span>zone_pgdat<span class="token punctuation">,</span> gfp_mask<span class="token punctuation">,</span> order<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// 根据节点回收结果决定是否重新尝试分配</span>
+            <span class="token keyword">switch</span> <span class="token punctuation">(</span>ret<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+            <span class="token comment">// 未执行有效回收扫描，继续检查其他 Zone</span>
+            <span class="token keyword">case</span> NODE_RECLAIM_NOSCAN<span class="token operator">:</span>
+                <span class="token keyword">continue</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// 节点可回收页面不足，继续检查其他 Zone</span>
+            <span class="token keyword">case</span> NODE_RECLAIM_FULL<span class="token operator">:</span>
+                <span class="token keyword">continue</span><span class="token punctuation">;</span>
+
+            <span class="token keyword">default</span><span class="token operator">:</span>
+                <span class="token comment">// 回收后重新检查水位，满足条件则尝试当前 Zone</span>
+                <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">zone_watermark_ok</span><span class="token punctuation">(</span>zone<span class="token punctuation">,</span> order<span class="token punctuation">,</span> mark<span class="token punctuation">,</span>
+                                      ac<span class="token operator">-&gt;</span>highest_zoneidx<span class="token punctuation">,</span> alloc_flags<span class="token punctuation">)</span><span class="token punctuation">)</span>
+                    <span class="token keyword">goto</span> try_this_zone<span class="token punctuation">;</span>
+
+                <span class="token keyword">continue</span><span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+        <span class="token punctuation">}</span>
+
+try_this_zone<span class="token operator">:</span>
+        <span class="token comment">// 按 Order 和迁移类型，从当前 Zone 的 PCP 或伙伴系统获取页块</span>
+        page <span class="token operator">=</span> <span class="token function">rmqueue</span><span class="token punctuation">(</span><span class="token function">zonelist_zone</span><span class="token punctuation">(</span>ac<span class="token operator">-&gt;</span>preferred_zoneref<span class="token punctuation">)</span><span class="token punctuation">,</span> zone<span class="token punctuation">,</span> order<span class="token punctuation">,</span>
+                       gfp_mask<span class="token punctuation">,</span> alloc_flags<span class="token punctuation">,</span> ac<span class="token operator">-&gt;</span>migratetype<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 成功取页后执行分配初始化并返回</span>
+        <span class="token keyword">if</span> <span class="token punctuation">(</span>page<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+            <span class="token comment">// 完成页面状态初始化、按需清零及复合页准备等操作</span>
+            <span class="token function">prep_new_page</span><span class="token punctuation">(</span>page<span class="token punctuation">,</span> order<span class="token punctuation">,</span> gfp_mask<span class="token punctuation">,</span> alloc_flags<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token keyword">return</span> page<span class="token punctuation">;</span>
+
+        <span class="token punctuation">}</span> <span class="token keyword">else</span> <span class="token punctuation">{</span>
+
+            <span class="token comment">// 取页失败后，若内存接纳成功则重新尝试当前 Zone</span>
+            <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">cond_accept_memory</span><span class="token punctuation">(</span>zone<span class="token punctuation">,</span> order<span class="token punctuation">,</span> alloc_flags<span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token keyword">goto</span> try_this_zone<span class="token punctuation">;</span>
+
+            <span class="token comment">// 尝试通过延迟页面初始化补充可用页面，新增可用页面后，重新尝试当前 Zone</span>
+            <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">deferred_pages_enabled</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+                <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">_deferred_grow_zone</span><span class="token punctuation">(</span>zone<span class="token punctuation">,</span> order<span class="token punctuation">)</span><span class="token punctuation">)</span>
+                    <span class="token keyword">goto</span> try_this_zone<span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 此前曾跳过部分节点时，取消跳过策略并重新扫描</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span>skip_kswapd_nodes <span class="token operator">&amp;&amp;</span> skipped_kswapd_nodes<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        skip_kswapd_nodes <span class="token operator">=</span> false<span class="token punctuation">;</span>
+
+        <span class="token keyword">goto</span> retry<span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 仍受碎片化回退限制时，放宽限制并重新尝试分配</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span>no_fallback <span class="token operator">&amp;&amp;</span> <span class="token operator">!</span>defrag_mode<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        alloc_flags <span class="token operator">&amp;=</span> <span class="token operator">~</span>ALLOC_NOFRAGMENT<span class="token punctuation">;</span>
+
+        <span class="token keyword">goto</span> retry<span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 遍历候选 Zone 并完成允许的重试后仍未取得页块</span>
+    <span class="token keyword">return</span> <span class="token constant">NULL</span><span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 从指定 Zone 中分配 2^order 个连续物理页面
+ * 优先尝试 PCP 缓存，必要时回退伙伴系统，并处理水位提升状态
+ *
+ * 参数：
+ * preferred_zone  输入，首选 Zone，用于分配统计等操作
+ * zone            输入，当前实际尝试分配的 Zone
+ * order           输入，分配阶数，申请 2^order 个连续物理页面
+ * gfp_flags       输入，页面分配使用的 GFP 标志
+ * alloc_flags     输入，分配器内部控制标志
+ * migratetype     输入，页面迁移类型
+ *
+ * 返回值：
+ * 非 NULL         分配成功，返回页块首页描述符
+ * NULL            PCP 和伙伴系统均未取得符合要求的页块
+ *
+ * 使用 __no_sanitize_memory 禁止 KMSAN 对该函数插桩，
+ * 避免插桩代码递归调用 rmqueue()，造成潜在死锁
+ */</span>
+__no_sanitize_memory
+<span class="token keyword">static</span> <span class="token keyword">inline</span>
+<span class="token keyword">struct</span> <span class="token class-name">page</span> <span class="token operator">*</span><span class="token function">rmqueue</span><span class="token punctuation">(</span><span class="token keyword">struct</span> <span class="token class-name">zone</span> <span class="token operator">*</span>preferred_zone<span class="token punctuation">,</span>
+                     <span class="token keyword">struct</span> <span class="token class-name">zone</span> <span class="token operator">*</span>zone<span class="token punctuation">,</span> <span class="token keyword">unsigned</span> <span class="token keyword">int</span> order<span class="token punctuation">,</span>
+                     <span class="token class-name">gfp_t</span> gfp_flags<span class="token punctuation">,</span> <span class="token keyword">unsigned</span> <span class="token keyword">int</span> alloc_flags<span class="token punctuation">,</span>
+                     <span class="token keyword">int</span> migratetype<span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 保存本次分配取得的页块首页描述符</span>
+    <span class="token keyword">struct</span> <span class="token class-name">page</span> <span class="token operator">*</span>page<span class="token punctuation">;</span>
+
+    <span class="token comment">// 判断当前 Order 是否允许使用 PCP 缓存</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">likely</span><span class="token punctuation">(</span><span class="token function">pcp_allowed_order</span><span class="token punctuation">(</span>order<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+        <span class="token comment">// 优先尝试从 PCP 缓存获取空闲页块</span>
+        page <span class="token operator">=</span> <span class="token function">rmqueue_pcplist</span><span class="token punctuation">(</span>preferred_zone<span class="token punctuation">,</span> zone<span class="token punctuation">,</span> order<span class="token punctuation">,</span>
+                               migratetype<span class="token punctuation">,</span> alloc_flags<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// PCP 成功取页后，跳转至统一收尾处理</span>
+        <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">likely</span><span class="token punctuation">(</span>page<span class="token punctuation">)</span><span class="token punctuation">)</span>
+            <span class="token keyword">goto</span> out<span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// PCP 不适用或取页失败时，尝试从伙伴系统获取空闲页块</span>
+    page <span class="token operator">=</span> <span class="token function">rmqueue_buddy</span><span class="token punctuation">(</span>preferred_zone<span class="token punctuation">,</span> zone<span class="token punctuation">,</span> order<span class="token punctuation">,</span> alloc_flags<span class="token punctuation">,</span>
+                         migratetype<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+out<span class="token operator">:</span>
+    <span class="token comment">// 允许唤醒 kswapd 且 Zone 存在水位提升标记时，处理后台回收</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token punctuation">(</span>alloc_flags <span class="token operator">&amp;</span> ALLOC_KSWAPD<span class="token punctuation">)</span> <span class="token operator">&amp;&amp;</span>
+        <span class="token function">unlikely</span><span class="token punctuation">(</span><span class="token function">test_bit</span><span class="token punctuation">(</span>ZONE_BOOSTED_WATERMARK<span class="token punctuation">,</span> <span class="token operator">&amp;</span>zone<span class="token operator">-&gt;</span>flags<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+        <span class="token comment">// 清除当前 Zone 的水位提升标记</span>
+        <span class="token function">clear_bit</span><span class="token punctuation">(</span>ZONE_BOOSTED_WATERMARK<span class="token punctuation">,</span> <span class="token operator">&amp;</span>zone<span class="token operator">-&gt;</span>flags<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 唤醒 kswapd，促使后台执行内存回收</span>
+        <span class="token function">wakeup_kswapd</span><span class="token punctuation">(</span>zone<span class="token punctuation">,</span> <span class="token number">0</span><span class="token punctuation">,</span> <span class="token number">0</span><span class="token punctuation">,</span> <span class="token function">zone_idx</span><span class="token punctuation">(</span>zone<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 调试检查：确保取得的页面位于当前 Zone 的有效范围</span>
+    <span class="token function">VM_BUG_ON_PAGE</span><span class="token punctuation">(</span>page <span class="token operator">&amp;&amp;</span> <span class="token function">bad_range</span><span class="token punctuation">(</span>zone<span class="token punctuation">,</span> page<span class="token punctuation">)</span><span class="token punctuation">,</span> page<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 返回页块首页描述符，分配失败时返回 NULL</span>
+    <span class="token keyword">return</span> page<span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p><strong>⑤<code>__alloc_pages_slowpath</code></strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>Linux 7.1.0</code>物理页面分配的<strong>慢速路径函数</strong>，快速路径失败后唤醒<code>kswapd</code>，并结合<strong>内存规整</strong>、<strong>直接回收</strong>和<code>OOM</code>重试取页</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 进入慢速重试前，restart阶段会初始化回收与规整的重试状态，记录分配环境并调整分配策略，再确定首选Zone并校验候选范围</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> </div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> </div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> OOM指可用内存不足且经回收与重试仍无法满足分配请求的状态，内核可能触发OOM Killer，按策略选择并终止进程以释放内存</div>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/* Linux 7.1.0 __alloc_pages_slowpath() 执行流程 */</span>
+
+<span class="token function">__alloc_pages_slowpath</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                     <span class="token comment">// 快速路径失败后执行慢速页面分配</span>
+    │
+    ├── restart<span class="token operator">:</span>                             <span class="token comment">// 初始化分配策略及重试状态</span>
+    │   ├── <span class="token function">gfp_to_alloc_flags</span><span class="token punctuation">(</span><span class="token punctuation">)</span>             <span class="token comment">// 重新计算内部分配标志</span>
+    │   └── <span class="token function">first_zones_zonelist</span><span class="token punctuation">(</span><span class="token punctuation">)</span>           <span class="token comment">// 重新确定首选 Zone</span>
+    │
+    ├── retry<span class="token operator">:</span>                               <span class="token comment">// 根据当前策略重新尝试分配</span>
+    │   ├── <span class="token function">get_page_from_freelist</span><span class="token punctuation">(</span><span class="token punctuation">)</span>         <span class="token comment">// 再次尝试获取空闲页块</span>
+    │   ├── <span class="token function">__alloc_pages_direct_reclaim</span><span class="token punctuation">(</span><span class="token punctuation">)</span>   <span class="token comment">// 按条件执行直接内存回收</span>
+    │   ├── <span class="token function">__alloc_pages_direct_compact</span><span class="token punctuation">(</span><span class="token punctuation">)</span>   <span class="token comment">// 按条件执行直接内存规整</span>
+    │   └── <span class="token function">__alloc_pages_may_oom</span><span class="token punctuation">(</span><span class="token punctuation">)</span>          <span class="token comment">// 必要时尝试 OOM 处理</span>
+    │
+    ├── nopage<span class="token operator">:</span>                              <span class="token comment">// 处理尚未成功的分配请求</span>
+    │   └── <span class="token function">__alloc_pages_cpuset_fallback</span><span class="token punctuation">(</span><span class="token punctuation">)</span>  <span class="token comment">// NOFAIL 请求尝试使用保留页</span>
+    │
+    ├── fail<span class="token operator">:</span>                                <span class="token comment">// 最终分配失败</span>
+    │   └── <span class="token function">warn_alloc</span><span class="token punctuation">(</span><span class="token punctuation">)</span>                     <span class="token comment">// 按条件输出失败告警</span>
+    │
+    └── got_pg<span class="token operator">:</span>                              <span class="token comment">// 统一返回出口</span>
+        └── <span class="token keyword">return</span> page                      <span class="token comment">// 返回页块首页或 NULL</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 快速路径分配失败后，根据 GFP 标志和分配上下文执行慢速分配
+ * 通过调整分配约束、直接回收、内存规整及 OOM 处理等机制重试取页
+ *
+ * 参数：
+ * gfp_mask  输入，控制内存回收、规整、重试及保留页访问的 GFP 标志
+ * order     输入，分配阶数，申请 2^order 个连续物理页面
+ * ac        输入/输出，保存候选 Zone、节点约束及迁移类型等分配信息
+ *
+ * 返回值：
+ * 非 NULL   分配成功，返回页块首页描述符
+ * NULL      分配失败，未能取得满足要求的物理页块
+ */</span>
+<span class="token keyword">static</span> <span class="token keyword">inline</span> <span class="token keyword">struct</span> <span class="token class-name">page</span> <span class="token operator">*</span>
+<span class="token function">__alloc_pages_slowpath</span><span class="token punctuation">(</span><span class="token class-name">gfp_t</span> gfp_mask<span class="token punctuation">,</span> <span class="token keyword">unsigned</span> <span class="token keyword">int</span> order<span class="token punctuation">,</span>
+                       <span class="token keyword">struct</span> <span class="token class-name">alloc_context</span> <span class="token operator">*</span>ac<span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 判断当前请求是否允许执行直接内存回收</span>
+    bool can_direct_reclaim <span class="token operator">=</span> gfp_mask <span class="token operator">&amp;</span> __GFP_DIRECT_RECLAIM<span class="token punctuation">;</span>
+
+    <span class="token comment">// 判断是否具备直接回收权限及内存规整条件</span>
+    bool can_compact <span class="token operator">=</span> can_direct_reclaim <span class="token operator">&amp;&amp;</span> <span class="token function">gfp_compaction_allowed</span><span class="token punctuation">(</span>gfp_mask<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 判断当前请求是否设置不允许失败的分配标志</span>
+    bool nofail <span class="token operator">=</span> gfp_mask <span class="token operator">&amp;</span> __GFP_NOFAIL<span class="token punctuation">;</span>
+
+    <span class="token comment">// 判断是否属于超过常规成本阈值的高阶分配请求</span>
+    <span class="token keyword">const</span> bool costly_order <span class="token operator">=</span> order <span class="token operator">&gt;</span> PAGE_ALLOC_COSTLY_ORDER<span class="token punctuation">;</span>
+
+    <span class="token comment">// 保存页面分配结果，初始为 NULL</span>
+    <span class="token keyword">struct</span> <span class="token class-name">page</span> <span class="token operator">*</span>page <span class="token operator">=</span> <span class="token constant">NULL</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 保存慢速路径使用的内部分配控制标志</span>
+    <span class="token keyword">unsigned</span> <span class="token keyword">int</span> alloc_flags<span class="token punctuation">;</span>
+
+    <span class="token comment">// 记录直接回收进展或 OOM 路径提供的重试信号</span>
+    <span class="token keyword">unsigned</span> <span class="token keyword">long</span> did_some_progress<span class="token punctuation">;</span>
+
+    <span class="token comment">// 保存当前内存规整优先级</span>
+    <span class="token keyword">enum</span> <span class="token class-name">compact_priority</span> compact_priority<span class="token punctuation">;</span>
+
+    <span class="token comment">// 保存最近一次内存规整结果</span>
+    <span class="token keyword">enum</span> <span class="token class-name">compact_result</span> compact_result<span class="token punctuation">;</span>
+
+    <span class="token comment">// 记录内存规整重试次数</span>
+    <span class="token keyword">int</span> compaction_retries<span class="token punctuation">;</span>
+
+    <span class="token comment">// 记录直接回收连续未取得进展的次数</span>
+    <span class="token keyword">int</span> no_progress_loops<span class="token punctuation">;</span>
+
+    <span class="token comment">// 保存 cpuset 允许节点集合的变化检测序列</span>
+    <span class="token keyword">unsigned</span> <span class="token keyword">int</span> cpuset_mems_cookie<span class="token punctuation">;</span>
+
+    <span class="token comment">// 保存 Zonelist 更新检测序列</span>
+    <span class="token keyword">unsigned</span> <span class="token keyword">int</span> zonelist_iter_cookie<span class="token punctuation">;</span>
+
+    <span class="token comment">// 保存当前请求允许使用的内存保留页权限</span>
+    <span class="token keyword">int</span> reserve_flags<span class="token punctuation">;</span>
+
+    <span class="token comment">// 控制是否优先执行内存规整</span>
+    bool compact_first <span class="token operator">=</span> false<span class="token punctuation">;</span>
+
+    <span class="token comment">// 控制放宽分配约束后是否允许立即重试一次</span>
+    bool can_retry_reserves <span class="token operator">=</span> true<span class="token punctuation">;</span>
+
+    <span class="token comment">// 对设置 __GFP_NOFAIL 的请求执行合理性检查，__GFP_NOFAIL 要求内核持续重试直至分配成功</span>
+    <span class="token comment">// 若当前请求缺乏有效的内存回收条件，就可能陷入无限等待甚至死锁</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">unlikely</span><span class="token punctuation">(</span>nofail<span class="token punctuation">)</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+        <span class="token comment">// NOFAIL 请求缺少直接回收权限时告警，避免不合理的无限等待</span>
+        <span class="token function">WARN_ON_ONCE</span><span class="token punctuation">(</span><span class="token operator">!</span>can_direct_reclaim<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// PF_MEMALLOC 任务不宜执行 NOFAIL 分配，避免递归回收风险</span>
+        <span class="token function">WARN_ON_ONCE</span><span class="token punctuation">(</span>current<span class="token operator">-&gt;</span>flags <span class="token operator">&amp;</span> PF_MEMALLOC<span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+restart<span class="token operator">:</span>
+    <span class="token comment">// 记录当前规整优先级下的内存规整重试次数</span>
+    compaction_retries <span class="token operator">=</span> <span class="token number">0</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 记录内存回收未取得有效进展的重试次数</span>
+    no_progress_loops <span class="token operator">=</span> <span class="token number">0</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 保存内存规整的执行结果，COMPACT_SKIPPED 表示内存规整被跳过</span>
+    compact_result <span class="token operator">=</span> COMPACT_SKIPPED<span class="token punctuation">;</span>
+
+    <span class="token comment">// 用于设置默认规整优先级，DEF_COMPACT_PRIORITY 表示内存规整的默认优先级</span>
+    compact_priority <span class="token operator">=</span> DEF_COMPACT_PRIORITY<span class="token punctuation">;</span>
+
+    <span class="token comment">// 检测分配期间节点约束是否发生变化</span>
+    cpuset_mems_cookie <span class="token operator">=</span> <span class="token function">read_mems_allowed_begin</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 记录当前 Zonelist 的更新序列号，以检测慢速分配期间候选 Zone 列表是否发生变化</span>
+    zonelist_iter_cookie <span class="token operator">=</span> <span class="token function">zonelist_iter_begin</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 允许规整时，高成本请求或非 MOVABLE 高阶请求优先尝试规整</span>
+    <span class="token comment">// costly_order 表示 order &gt; 3 即至少需要 16 个连续物理页</span>
+    <span class="token comment">// 高成本分配失败很可能是因为外部碎片导致空闲页面不连续，而非空闲页面总量不足</span>
+    <span class="token comment">// 非 MOVABLE 高阶分配，减少迁移类型混用，避免产生持久性外部碎片</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span>can_compact <span class="token operator">&amp;&amp;</span> <span class="token punctuation">(</span>costly_order <span class="token operator">||</span> <span class="token punctuation">(</span>order <span class="token operator">&gt;</span> <span class="token number">0</span> <span class="token operator">&amp;&amp;</span>
+                        ac<span class="token operator">-&gt;</span>migratetype <span class="token operator">!=</span> MIGRATE_MOVABLE<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+        <span class="token comment">// 设置优先规整策略，首次尝试跳过直接回收</span>
+        compact_first <span class="token operator">=</span> true<span class="token punctuation">;</span>
+
+        <span class="token comment">// 使用较低的初始规整优先级，控制首次规整开销</span>
+        compact_priority <span class="token operator">=</span> INIT_COMPACT_PRIORITY<span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 根据 GFP 标志、Order 及任务状态重新计算内部分配标志</span>
+    <span class="token comment">// 快速路径的分配策略相对保守，进入慢速路径后会采用更激进的策略</span>
+    <span class="token comment">// 比如快速路径通常采用 ALLOC_WMARK_LOW 限制水位，慢速路径则使用 ALLOC_WMARK_MIN</span>
+    alloc_flags <span class="token operator">=</span> <span class="token function">gfp_to_alloc_flags</span><span class="token punctuation">(</span>gfp_mask<span class="token punctuation">,</span> order<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 根据当前 Zone 类型上限及节点约束重新确定首选 Zone</span>
+    <span class="token comment">// 因为节点约束可能发生变化，且 Zonelist 可能更新</span>
+    ac<span class="token operator">-&gt;</span>preferred_zoneref <span class="token operator">=</span> <span class="token function">first_zones_zonelist</span><span class="token punctuation">(</span>
+        ac<span class="token operator">-&gt;</span>zonelist<span class="token punctuation">,</span> ac<span class="token operator">-&gt;</span>highest_zoneidx<span class="token punctuation">,</span> ac<span class="token operator">-&gt;</span>nodemask<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 当前分配约束下没有符合条件的 Zone，进入失败前处理</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token operator">!</span><span class="token function">zonelist_zone</span><span class="token punctuation">(</span>ac<span class="token operator">-&gt;</span>preferred_zoneref<span class="token punctuation">)</span><span class="token punctuation">)</span>
+        <span class="token keyword">goto</span> nopage<span class="token punctuation">;</span>
+
+    <span class="token comment">// 特殊 cpuset 配置下，验证硬边界范围内是否存在合适的 Zone</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">cpusets_insane_config</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">&amp;&amp;</span> <span class="token punctuation">(</span>gfp_mask <span class="token operator">&amp;</span> __GFP_HARDWALL<span class="token punctuation">)</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+        <span class="token comment">// 在当前任务允许的节点集合中查找符合类型要求的 Zone</span>
+        <span class="token keyword">struct</span> <span class="token class-name">zoneref</span> <span class="token operator">*</span>z <span class="token operator">=</span> <span class="token function">first_zones_zonelist</span><span class="token punctuation">(</span>
+            ac<span class="token operator">-&gt;</span>zonelist<span class="token punctuation">,</span> ac<span class="token operator">-&gt;</span>highest_zoneidx<span class="token punctuation">,</span>
+            <span class="token operator">&amp;</span>cpuset_current_mems_allowed<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// cpuset 范围内不存在合适的 Zone，进入失败前处理</span>
+        <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token operator">!</span><span class="token function">zonelist_zone</span><span class="token punctuation">(</span>z<span class="token punctuation">)</span><span class="token punctuation">)</span>
+            <span class="token keyword">goto</span> nopage<span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+retry<span class="token operator">:</span>
+    <span class="token comment">// 允许后台回收时，按需唤醒相关节点的 kswapd 线程</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span>alloc_flags <span class="token operator">&amp;</span> ALLOC_KSWAPD<span class="token punctuation">)</span>
+        <span class="token function">wake_all_kswapds</span><span class="token punctuation">(</span>order<span class="token punctuation">,</span> gfp_mask<span class="token punctuation">,</span> ac<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 使用当前分配策略重新尝试从候选 Zone 获取空闲页块</span>
+    <span class="token comment">// 因为此时内核已经重新调整了alloc_flags 和分配上下文，原本分配失败的请求可能再新的分配条件下直接成功</span>
+    page <span class="token operator">=</span> <span class="token function">get_page_from_freelist</span><span class="token punctuation">(</span>gfp_mask<span class="token punctuation">,</span> order<span class="token punctuation">,</span> alloc_flags<span class="token punctuation">,</span> ac<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 成功取页后进入统一返回出口</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span>page<span class="token punctuation">)</span>
+        <span class="token keyword">goto</span> got_pg<span class="token punctuation">;</span>
+
+    <span class="token comment">// 根据 GFP 标志和任务状态，判断是否允许降低或绕过水位限制以使用特殊内存保留页</span>
+    reserve_flags <span class="token operator">=</span> <span class="token function">__gfp_pfmemalloc_flags</span><span class="token punctuation">(</span>gfp_mask<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 获得保留页权限时调整内部标志 alloc_flags 进一步放宽分配限制，并保留后台回收权限</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span>reserve_flags<span class="token punctuation">)</span>
+        alloc_flags <span class="token operator">=</span> <span class="token function">gfp_to_alloc_flags_cma</span><span class="token punctuation">(</span>gfp_mask<span class="token punctuation">,</span> reserve_flags<span class="token punctuation">)</span> <span class="token operator">|</span>
+                      <span class="token punctuation">(</span>alloc_flags <span class="token operator">&amp;</span> ALLOC_KSWAPD<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 允许忽略部分节点策略或获得保留页权限时，放宽节点掩码约束</span>
+    <span class="token comment">// 因为获得保留页访问权限的任务通常承担着内存回收、系统自救或释放内存资源等重要职责</span>
+    <span class="token comment">// 若仍严格限制其内存分配范围，可能导致任务无法继续执行，进一步加剧内存压力</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token operator">!</span><span class="token punctuation">(</span>alloc_flags <span class="token operator">&amp;</span> ALLOC_CPUSET<span class="token punctuation">)</span> <span class="token operator">||</span> reserve_flags<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+        <span class="token comment">// 清除当前节点掩码，扩大候选节点范围</span>
+        ac<span class="token operator">-&gt;</span>nodemask <span class="token operator">=</span> <span class="token constant">NULL</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 根据调整后的节点约束重新确定首选 Zone</span>
+        ac<span class="token operator">-&gt;</span>preferred_zoneref <span class="token operator">=</span> <span class="token function">first_zones_zonelist</span><span class="token punctuation">(</span>
+            ac<span class="token operator">-&gt;</span>zonelist<span class="token punctuation">,</span> ac<span class="token operator">-&gt;</span>highest_zoneidx<span class="token punctuation">,</span> ac<span class="token operator">-&gt;</span>nodemask<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 首次放宽分配约束后，立即使用新条件重新取页</span>
+        <span class="token keyword">if</span> <span class="token punctuation">(</span>can_retry_reserves<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+            <span class="token comment">// 消耗本次立即重试机会，避免重复进入该分支</span>
+            can_retry_reserves <span class="token operator">=</span> false<span class="token punctuation">;</span>
+
+            <span class="token keyword">goto</span> retry<span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 当前请求不允许直接回收，无法继续通过回收补充空闲页面</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token operator">!</span>can_direct_reclaim<span class="token punctuation">)</span>
+        <span class="token keyword">goto</span> nopage<span class="token punctuation">;</span>
+
+    <span class="token comment">// PF_MEMALLOC 任务跳过直接回收，避免递归回收</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span>current<span class="token operator">-&gt;</span>flags <span class="token operator">&amp;</span> PF_MEMALLOC<span class="token punctuation">)</span>
+        <span class="token keyword">goto</span> nopage<span class="token punctuation">;</span>
+
+    <span class="token comment">// 未启用优先规整策略时，先执行直接回收并尝试取页</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token operator">!</span>compact_first<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+        <span class="token comment">// 执行直接内存回收，记录回收进展并尝试重新分配</span>
+        page <span class="token operator">=</span> <span class="token function">__alloc_pages_direct_reclaim</span><span class="token punctuation">(</span>
+            gfp_mask<span class="token punctuation">,</span> order<span class="token punctuation">,</span> alloc_flags<span class="token punctuation">,</span> ac<span class="token punctuation">,</span> <span class="token operator">&amp;</span>did_some_progress<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 直接回收后成功取得页块，进入统一返回出口</span>
+        <span class="token keyword">if</span> <span class="token punctuation">(</span>page<span class="token punctuation">)</span>
+            <span class="token keyword">goto</span> got_pg<span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 执行直接内存规整，并尝试获取所需的连续物理页块</span>
+    page <span class="token operator">=</span> <span class="token function">__alloc_pages_direct_compact</span><span class="token punctuation">(</span>
+        gfp_mask<span class="token punctuation">,</span> order<span class="token punctuation">,</span> alloc_flags<span class="token punctuation">,</span> ac<span class="token punctuation">,</span>
+        compact_priority<span class="token punctuation">,</span> <span class="token operator">&amp;</span>compact_result<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 内存规整后成功取得页块，进入统一返回出口</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span>page<span class="token punctuation">)</span>
+        <span class="token keyword">goto</span> got_pg<span class="token punctuation">;</span>
+
+    <span class="token comment">// 首次采用优先规整策略且分配失败时，调整后续执行顺序</span>
+    <span class="token comment">// </span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span>compact_first<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+        <span class="token comment">// 同时设置 __GFP_NORETRY 和 __GFP_THISNODE 时，不再执行后续回收</span>
+        <span class="token comment">// 避免仅限本地节点的分配请求产生不必要的直接回收压力</span>
+        <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">gfp_has_flags</span><span class="token punctuation">(</span>gfp_mask<span class="token punctuation">,</span> __GFP_NORETRY <span class="token operator">|</span> __GFP_THISNODE<span class="token punctuation">)</span><span class="token punctuation">)</span>
+            <span class="token keyword">goto</span> nopage<span class="token punctuation">;</span>
+
+        <span class="token comment">// 允许持续重试时，将规整优先级恢复为默认值</span>
+        <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token operator">!</span><span class="token punctuation">(</span>gfp_mask <span class="token operator">&amp;</span> __GFP_NORETRY<span class="token punctuation">)</span><span class="token punctuation">)</span>
+            compact_priority <span class="token operator">=</span> DEF_COMPACT_PRIORITY<span class="token punctuation">;</span>
+
+        <span class="token comment">// 取消优先规整策略，后续按照先回收再规整的顺序执行</span>
+        compact_first <span class="token operator">=</span> false<span class="token punctuation">;</span>
+
+        <span class="token keyword">goto</span> retry<span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 设置 __GFP_NORETRY 时，不再进入常规回收与规整重试</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span>gfp_mask <span class="token operator">&amp;</span> __GFP_NORETRY<span class="token punctuation">)</span>
+        <span class="token keyword">goto</span> nopage<span class="token punctuation">;</span>
+
+    <span class="token comment">// 高成本请求缺少规整能力或 __GFP_RETRY_MAYFAIL 时，停止常规重试</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span>costly_order <span class="token operator">&amp;&amp;</span> <span class="token punctuation">(</span><span class="token operator">!</span>can_compact <span class="token operator">||</span>
+                         <span class="token operator">!</span><span class="token punctuation">(</span>gfp_mask <span class="token operator">&amp;</span> __GFP_RETRY_MAYFAIL<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+        <span class="token keyword">goto</span> nopage<span class="token punctuation">;</span>
+
+    <span class="token comment">// 检查 cpuset 或 Zonelist 是否变化，必要时重新准备分配状态</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">check_retry_cpuset</span><span class="token punctuation">(</span>cpuset_mems_cookie<span class="token punctuation">,</span> ac<span class="token punctuation">)</span> <span class="token operator">||</span>
+        <span class="token function">check_retry_zonelist</span><span class="token punctuation">(</span>zonelist_iter_cookie<span class="token punctuation">)</span><span class="token punctuation">)</span>
+        <span class="token keyword">goto</span> restart<span class="token punctuation">;</span>
+
+    <span class="token comment">// 根据回收进展、可用内存及无进展次数判断是否继续回收重试</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">should_reclaim_retry</span><span class="token punctuation">(</span>gfp_mask<span class="token punctuation">,</span> order<span class="token punctuation">,</span> ac<span class="token punctuation">,</span> alloc_flags<span class="token punctuation">,</span>
+                             did_some_progress <span class="token operator">&gt;</span> <span class="token number">0</span><span class="token punctuation">,</span> <span class="token operator">&amp;</span>no_progress_loops<span class="token punctuation">)</span><span class="token punctuation">)</span>
+        <span class="token keyword">goto</span> retry<span class="token punctuation">;</span>
+
+    <span class="token comment">// 直接回收有进展且允许规整时，判断是否继续规整重试</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span>did_some_progress <span class="token operator">&gt;</span> <span class="token number">0</span> <span class="token operator">&amp;&amp;</span> can_compact <span class="token operator">&amp;&amp;</span>
+        <span class="token function">should_compact_retry</span><span class="token punctuation">(</span>ac<span class="token punctuation">,</span> order<span class="token punctuation">,</span> alloc_flags<span class="token punctuation">,</span>
+                             compact_result<span class="token punctuation">,</span> <span class="token operator">&amp;</span>compact_priority<span class="token punctuation">,</span>
+                             <span class="token operator">&amp;</span>compaction_retries<span class="token punctuation">)</span><span class="token punctuation">)</span>
+        <span class="token keyword">goto</span> retry<span class="token punctuation">;</span>
+
+    <span class="token comment">// defrag_mode 下仍限制碎片化回退时，放宽限制并重新尝试</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span>defrag_mode <span class="token operator">&amp;&amp;</span> <span class="token punctuation">(</span>alloc_flags <span class="token operator">&amp;</span> ALLOC_NOFRAGMENT<span class="token punctuation">)</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+        <span class="token comment">// 取消 ALLOC_NOFRAGMENT，允许更多迁移类型回退</span>
+        alloc_flags <span class="token operator">&amp;=</span> <span class="token operator">~</span>ALLOC_NOFRAGMENT<span class="token punctuation">;</span>
+
+        <span class="token keyword">goto</span> retry<span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 进入 OOM 处理前再次检查 cpuset 和 Zonelist 是否发生变化</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">check_retry_cpuset</span><span class="token punctuation">(</span>cpuset_mems_cookie<span class="token punctuation">,</span> ac<span class="token punctuation">)</span> <span class="token operator">||</span>
+        <span class="token function">check_retry_zonelist</span><span class="token punctuation">(</span>zonelist_iter_cookie<span class="token punctuation">)</span><span class="token punctuation">)</span>
+        <span class="token keyword">goto</span> restart<span class="token punctuation">;</span>
+
+    <span class="token comment">// 回收与规整未能满足请求，按分配条件尝试 OOM 处理</span>
+    page <span class="token operator">=</span> <span class="token function">__alloc_pages_may_oom</span><span class="token punctuation">(</span>
+        gfp_mask<span class="token punctuation">,</span> order<span class="token punctuation">,</span> ac<span class="token punctuation">,</span> <span class="token operator">&amp;</span>did_some_progress<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// OOM 处理路径成功取得页块，进入统一返回出口</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span>page<span class="token punctuation">)</span>
+        <span class="token keyword">goto</span> got_pg<span class="token punctuation">;</span>
+
+    <span class="token comment">// 当前任务为 OOM 受害者且满足特殊保留页条件时，停止重试</span>
+    <span class="token comment">// 避免反复使用特殊分配权限而陷入无效循环</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">tsk_is_oom_victim</span><span class="token punctuation">(</span>current<span class="token punctuation">)</span> <span class="token operator">&amp;&amp;</span>
+        <span class="token punctuation">(</span>alloc_flags <span class="token operator">&amp;</span> ALLOC_OOM <span class="token operator">||</span>
+         <span class="token punctuation">(</span>gfp_mask <span class="token operator">&amp;</span> __GFP_NOMEMALLOC<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+        <span class="token keyword">goto</span> nopage<span class="token punctuation">;</span>
+
+    <span class="token comment">// OOM 路径仍有进展时，重置回收计数并继续尝试分配</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span>did_some_progress<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+        <span class="token comment">// 清除此前累计的无进展回收次数</span>
+        no_progress_loops <span class="token operator">=</span> <span class="token number">0</span><span class="token punctuation">;</span>
+
+        <span class="token keyword">goto</span> retry<span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+nopage<span class="token operator">:</span>
+    <span class="token comment">// 分配失败前再次检查节点约束及 Zonelist 变化</span>
+    <span class="token comment">// 配置发生变化时重新初始化状态，避免沿用过时的分配条件</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">check_retry_cpuset</span><span class="token punctuation">(</span>cpuset_mems_cookie<span class="token punctuation">,</span> ac<span class="token punctuation">)</span> <span class="token operator">||</span>
+        <span class="token function">check_retry_zonelist</span><span class="token punctuation">(</span>zonelist_iter_cookie<span class="token punctuation">)</span><span class="token punctuation">)</span>
+        <span class="token keyword">goto</span> restart<span class="token punctuation">;</span>
+
+    <span class="token comment">// 对 __GFP_NOFAIL 请求执行额外处理，尽可能避免直接返回失败</span>
+    <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">unlikely</span><span class="token punctuation">(</span>nofail<span class="token punctuation">)</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+        <span class="token comment">// 缺少直接回收权限的 NOFAIL 请求不受支持，进入失败出口</span>
+        <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token operator">!</span>can_direct_reclaim<span class="token punctuation">)</span>
+            <span class="token keyword">goto</span> fail<span class="token punctuation">;</span>
+
+        <span class="token comment">// 允许 NOFAIL 请求使用部分内存保留页，但不完全绕过水位限制</span>
+        page <span class="token operator">=</span> <span class="token function">__alloc_pages_cpuset_fallback</span><span class="token punctuation">(</span>
+            gfp_mask<span class="token punctuation">,</span> order<span class="token punctuation">,</span> ALLOC_MIN_RESERVE<span class="token punctuation">,</span> ac<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 成功取得页块后进入统一返回出口</span>
+        <span class="token keyword">if</span> <span class="token punctuation">(</span>page<span class="token punctuation">)</span>
+            <span class="token keyword">goto</span> got_pg<span class="token punctuation">;</span>
+
+        <span class="token comment">// 主动提供调度机会，避免持续重试长期占用 CPU</span>
+        <span class="token function">cond_resched</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 本次仍未成功，继续尝试获取页面</span>
+        <span class="token keyword">goto</span> retry<span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+fail<span class="token operator">:</span>
+    <span class="token comment">// 根据 GFP 标志、告警限流及相关条件报告页面分配失败</span>
+    <span class="token function">warn_alloc</span><span class="token punctuation">(</span>gfp_mask<span class="token punctuation">,</span> ac<span class="token operator">-&gt;</span>nodemask<span class="token punctuation">,</span>
+               <span class="token string">"page allocation failure: order:%u"</span><span class="token punctuation">,</span> order<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+got_pg<span class="token operator">:</span>
+    <span class="token comment">// 返回成功分配的页块首页，未取得页块时返回 NULL</span>
+    <span class="token keyword">return</span> page<span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+
+                
+            </div>
+            <hr/>
+
+            
+
+    <div class="reprint" id="reprint-statement">
+        
+            <div class="reprint__author">
+                <span class="reprint-meta" style="font-weight: bold;">
+                    <i class="fas fa-user">
+                        文章作者:
+                    </i>
+                </span>
+                <span class="reprint-info">
+                    <a href="/about" rel="external nofollow noreferrer">Paopaozi</a>
+                </span>
+            </div>
+            <div class="reprint__type">
+                <span class="reprint-meta" style="font-weight: bold;">
+                    <i class="fas fa-link">
+                        文章链接:
+                    </i>
+                </span>
+                <span class="reprint-info">
+                    <a href="https://paopaoziye.github.io/2026/11/18/linux-nei-cun-guan-li-liu/">https://paopaoziye.github.io/2026/11/18/linux-nei-cun-guan-li-liu/</a>
+                </span>
+            </div>
+            <div class="reprint__notice">
+                <span class="reprint-meta" style="font-weight: bold;">
+                    <i class="fas fa-copyright">
+                        版权声明:
+                    </i>
+                </span>
+                <span class="reprint-info">
+                    本博客所有文章除特別声明外，均采用
+                    <a href="https://creativecommons.org/licenses/by/4.0/deed.zh" rel="external nofollow noopener noreferrer" target="_blank">CC BY 4.0</a>
+                    许可协议。转载请注明来源
+                    <a href="/about" target="_blank" rel="noopener noreferrer">Paopaozi</a>
+                    !
+                </span>
+            </div>
+        
+    </div>
+
+    <script async defer>
+      document.addEventListener("copy", function (e) {
+        let toastHTML = '<span>复制成功，请遵循本文的转载规则</span><button class="btn-flat toast-action" onclick="navToReprintStatement()" style="font-size: smaller">查看</a>';
+        M.toast({html: toastHTML})
+      });
+
+      function navToReprintStatement() {
+        $("html, body").animate({scrollTop: $("#reprint-statement").offset().top - 80}, 800);
+      }
+    </script>
+
+
+
+            <div class="tag_share" style="display: block;">
+                <div class="post-meta__tag-list" style="display: inline-block;">
+                    
+                        <div class="article-tag">
+                            
+                                <a href="/tags/Linux-Kernel-7-1-0/">
+                                    <span class="chip bg-color">Linux Kernel 7.1.0</span>
+                                </a>
+                            
+                        </div>
+                    
+                </div>
+                <div class="post_share" style="zoom: 80%; width: fit-content; display: inline-block; float: right; margin: -0.15rem 0;">
+                    <link rel="stylesheet" type="text/css" href="/libs/share/css/share.min.css">
+<div id="article-share">
+
+    
+    <div class="social-share" data-sites="twitter,facebook,google,qq,qzone,wechat,weibo,douban,linkedin" data-wechat-qrcode-helper="<p>微信扫一扫即可分享！</p>"></div>
+    <script src="/libs/share/js/social-share.min.js"></script>
+    
+
+    
+
+</div>
+
+                </div>
+            </div>
+            
+        </div>
+    </div>
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+<article id="prenext-posts" class="prev-next articles">
+    <div class="row article-row">
+        
+        <div class="article col s12 m6" data-aos="fade-up">
+            <div class="article-badge left-badge text-color">
+                <i class="fas fa-chevron-left"></i>&nbsp;上一篇</div>
+            <div class="card">
+                <a href="/2026/11/19/linux-jin-cheng-diao-du-er/">
+                    <div class="card-image">
+                        
+                        <img src="/medias/featureimages/19.webp" class="responsive-img" alt="Linux进程调度（二）" loading="lazy" decoding="async">
+                        
+                        <span class="card-title">Linux进程调度（二）</span>
+                    </div>
+                </a>
+                <div class="card-content article-content">
+                    <div class="summary block-with-text">
+                        
+                            调度流程
+                        
+                    </div>
+                    <div class="publish-info">
+                        <span class="publish-date">
+                            <i class="far fa-clock fa-fw icon-date"></i>2026-11-19
+                        </span>
+                        <span class="publish-author">
+                            
+                            <i class="fas fa-bookmark fa-fw icon-category"></i>
+                            
+                            <a href="/categories/Linux/" class="post-category">
+                                    Linux
+                                </a>
+                            
+                            
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="card-action article-tags">
+                    
+                    <a href="/tags/Linux-Kernel-7-1-0/">
+                        <span class="chip bg-color">Linux Kernel 7.1.0</span>
+                    </a>
+                    
+                </div>
+                
+            </div>
+        </div>
+        
+        
+        <div class="article col s12 m6" data-aos="fade-up">
+            <div class="article-badge right-badge text-color">
+                下一篇&nbsp;<i class="fas fa-chevron-right"></i>
+            </div>
+            <div class="card">
+                <a href="/2026/11/17/linux-jin-cheng-tong-xin-yi/">
+                    <div class="card-image">
+                        
+                        <img src="/medias/featureimages/21.webp" class="responsive-img" alt="Linux进程通信（一）" loading="lazy" decoding="async">
+                        
+                        <span class="card-title">Linux进程通信（一）</span>
+                    </div>
+                </a>
+                <div class="card-content article-content">
+                    <div class="summary block-with-text">
+                        
+                            基础知识
+                        
+                    </div>
+                    <div class="publish-info">
+                            <span class="publish-date">
+                                <i class="far fa-clock fa-fw icon-date"></i>2026-11-17
+                            </span>
+                        <span class="publish-author">
+                            
+                            <i class="fas fa-bookmark fa-fw icon-category"></i>
+                            
+                            <a href="/categories/Linux/" class="post-category">
+                                    Linux
+                                </a>
+                            
+                            
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="card-action article-tags">
+                    
+                    <a href="/tags/Linux-Kernel-7-1-0/">
+                        <span class="chip bg-color">Linux Kernel 7.1.0</span>
+                    </a>
+                    
+                </div>
+                
+            </div>
+        </div>
+        
+    </div>
+</article>
+
+</div>
+
+
+
+<!-- 代码块功能依赖 -->
+<script type="text/javascript" src="/libs/codeBlock/codeBlockFuction.js"></script>
+
+<!-- 代码语言 -->
+
+<script type="text/javascript" src="/libs/codeBlock/codeLang.js"></script>
+
+
+<!-- 代码块复制 -->
+
+<script type="text/javascript" src="/libs/codeBlock/codeCopy.js"></script>
+
+
+<!-- 代码块收缩 -->
+
+<script type="text/javascript" src="/libs/codeBlock/codeShrink.js"></script>
+
+
+    </div>
+    <div id="toc-aside" class="expanded col l3 hide-on-med-and-down">
+        <div class="toc-widget card" style="background-color: white;">
+            <div class="toc-title"><i class="far fa-list-alt"></i>&nbsp;&nbsp;目录</div>
+            <div id="toc-content"></div>
+        </div>
+    </div>
+</div>
+
+<!-- TOC 悬浮按钮. -->
+
+<div id="floating-toc-btn" class="hide-on-med-and-down">
+    <a class="btn-floating btn-large bg-color" href="#toc-content" aria-label="显示或隐藏目录" aria-controls="toc-content" aria-expanded="true">
+        <i class="fas fa-list-ul" aria-hidden="true"></i>
+    </a>
+</div>
+
+
+<script src="/libs/tocbot/tocbot.min.js"></script>
+<script>
+    $(function () {
+        tocbot.init({
+            tocSelector: '#toc-content',
+            contentSelector: '#articleContent',
+            headingsOffset: -($(window).height() * 0.4 - 45),
+            collapseDepth: Number('0'),
+            headingSelector: 'h2, h3, h4'
+        });
+
+        // modify the toc link href to support Chinese.
+        let i = 0;
+        let tocHeading = 'toc-heading-';
+        $('#toc-content a').each(function () {
+            $(this).attr('href', '#' + tocHeading + (++i));
+        });
+
+        // modify the heading title id to support Chinese.
+        i = 0;
+        $('#articleContent').children('h2, h3, h4').each(function () {
+            $(this).attr('id', tocHeading + (++i));
+        });
+
+        // Set scroll toc fixed.
+        let tocHeight = parseInt($(window).height() * 0.4 - 64);
+        let $tocWidget = $('.toc-widget');
+        $(window).scroll(function () {
+            let scroll = $(window).scrollTop();
+            /* add post toc fixed. */
+            if (scroll > tocHeight) {
+                $tocWidget.addClass('toc-fixed');
+            } else {
+                $tocWidget.removeClass('toc-fixed');
+            }
+        });
+
+        
+        /* 修复文章卡片 div 的宽度. */
+        let fixPostCardWidth = function (srcId, targetId) {
+            let srcDiv = $('#' + srcId);
+            if (srcDiv.length === 0) {
+                return;
+            }
+
+            let w = srcDiv.width();
+            if (w >= 450) {
+                w = w + 21;
+            } else if (w >= 350 && w < 450) {
+                w = w + 18;
+            } else if (w >= 300 && w < 350) {
+                w = w + 16;
+            } else {
+                w = w + 14;
+            }
+            $('#' + targetId).width(w);
+        };
+
+        // 切换TOC目录展开收缩的相关操作.
+        const expandedClass = 'expanded';
+        let $tocAside = $('#toc-aside');
+        let $mainContent = $('#main-content');
+        $('#floating-toc-btn .btn-floating').click(function (event) {
+            event.preventDefault();
+            let expanded = $tocAside.hasClass(expandedClass);
+            if (expanded) {
+                $tocAside.removeClass(expandedClass).hide();
+                $mainContent.removeClass('l9');
+            } else {
+                $tocAside.addClass(expandedClass).show();
+                $mainContent.addClass('l9');
+            }
+            $(this).attr('aria-expanded', String(!expanded));
+            fixPostCardWidth('artDetail', 'prenext-posts');
+        });
+        
+    });
+</script>
+
+    
+
+</main>
+
+
+
+
+    <footer class="page-footer bg-color">
+    
+    <div class="container row center-align" style="margin-bottom: 15px !important;">
+        <div class="col s12 m8 l8 copy-right">
+            Copyright&nbsp;&copy;
+            
+                <span id="year">2023-2026</span>
+            
+            <a href="/about" target="_blank" rel="noopener noreferrer">Paopaozi</a>
+            |&nbsp;Powered by&nbsp;<a href="https://hexo.io/" target="_blank" rel="noopener noreferrer">Hexo</a>
+            |&nbsp;Theme&nbsp;<a href="https://github.com/blinkfox/hexo-theme-matery" target="_blank" rel="noopener noreferrer">Matery</a>
+            <br>
+            
+            
+            
+            
+            
+            
+            <span id="busuanzi_container_site_pv">
+                |&nbsp;<i class="far fa-eye"></i>&nbsp;总访问量:&nbsp;<span id="busuanzi_value_site_pv"
+                    class="white-color"></span>&nbsp;次
+            </span>
+            
+            
+            <span id="busuanzi_container_site_uv">
+                |&nbsp;<i class="fas fa-users"></i>&nbsp;总访问人数:&nbsp;<span id="busuanzi_value_site_uv"
+                    class="white-color"></span>&nbsp;人
+            </span>
+            
+            <br>
+            
+            <span id="sitetime">载入运行时间...</span>
+            <script>
+                function siteTime() {
+                    var seconds = 1000;
+                    var minutes = seconds * 60;
+                    var hours = minutes * 60;
+                    var days = hours * 24;
+                    var years = days * 365;
+                    var today = new Date();
+                    var startYear = "2023";
+                    var startMonth = "2";
+                    var startDate = "22";
+                    var startHour = "0";
+                    var startMinute = "0";
+                    var startSecond = "0";
+                    var todayYear = today.getFullYear();
+                    var start = new Date(
+                        Number(startYear), Number(startMonth) - 1, Number(startDate),
+                        Number(startHour), Number(startMinute), Number(startSecond)
+                    );
+                    var diff = Date.now() - start.getTime();
+                    var diffYears = todayYear - start.getFullYear();
+                    var anniversary = new Date(start);
+                    anniversary.setFullYear(start.getFullYear() + diffYears);
+                    if (anniversary.getTime() > Date.now()) {
+                        diffYears--;
+                        anniversary.setFullYear(start.getFullYear() + diffYears);
+                    }
+                    diff = Date.now() - anniversary.getTime();
+                    var diffDays = Math.floor(diff / days);
+                    var diffHours = Math.floor((diff - diffDays * days) / hours);
+                    var diffMinutes = Math.floor((diff - diffDays * days - diffHours * hours) / minutes);
+                    var diffSeconds = Math.floor((diff - diffDays * days - diffHours * hours -
+                        diffMinutes * minutes) / seconds);
+                    if (startYear == todayYear) {
+                        document.getElementById("year").innerHTML = todayYear;
+                        document.getElementById("sitetime").innerHTML = "本站已安全运行 " + diffDays + " 天 " + diffHours +
+                            " 小时 " + diffMinutes + " 分钟 " + diffSeconds + " 秒";
+                    } else {
+                        document.getElementById("year").innerHTML = startYear + " - " + todayYear;
+                        document.getElementById("sitetime").innerHTML = "本站已安全运行 " + diffYears + " 年 " + diffDays +
+                            " 天 " + diffHours + " 小时 " + diffMinutes + " 分钟 " + diffSeconds + " 秒";
+                    }
+                }
+                siteTime();
+                setInterval(siteTime, 1000);
+            </script>
+            
+            <br>
+            
+        </div>
+        <div class="col s12 m4 l4 social-link social-statis">
+    <a href="https://github.com/paopaoziye" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="访问我的GitHub" data-position="top" data-delay="50">
+        <i class="fab fa-github"></i>
+    </a>
+
+
+
+    <a href="mailto:1781206070@qq.com" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="邮件联系我" data-position="top" data-delay="50">
+        <i class="fas fa-envelope-open"></i>
+    </a>
+
+
+
+
+
+
+
+    <a href="tencent://AddContact/?fromId=50&fromSubId=1&subcmd=all&uin=1781206070" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="QQ联系我: 1781206070" data-position="top" data-delay="50">
+        <i class="fab fa-qq"></i>
+    </a>
+
+
+
+
+
+
+
+    <a href="/atom.xml" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="RSS 订阅" data-position="top" data-delay="50">
+        <i class="fas fa-rss"></i>
+    </a>
+
+</div>
+    </div>
+</footer>
+
+<div class="progress-bar"></div>
+
+
+    <!-- 搜索遮罩框 -->
+<div id="searchModal" class="modal">
+    <div class="modal-content">
+        <div class="search-header">
+            <span class="title"><i class="fas fa-search" aria-hidden="true"></i>&nbsp;&nbsp;搜索</span>
+            <input type="search" id="searchInput" name="s" placeholder="请输入搜索的关键字"
+                   aria-label="搜索" class="search-input">
+        </div>
+        <div id="searchResult"></div>
+    </div>
+</div>
+
+<script type="text/javascript" src="/js/search.js"></script>
+<script type="text/javascript">
+$(function () {
+    searchFunc('/search.xml', 'searchInput', 'searchResult');
+});
+</script>
+
+    <!-- 回到顶部按钮 -->
+<div id="backTop" class="top-scroll">
+    <a class="btn-floating btn-large waves-effect waves-light" href="#!" aria-label="返回顶部">
+        <i class="fas fa-arrow-up" aria-hidden="true"></i>
+    </a>
+</div>
+
+
+    <script src="/libs/materialize/materialize.min.js"></script>
+    <script src="/libs/masonry/masonry.pkgd.min.js"></script>
+    <script src="/libs/aos/aos.js"></script>
+    <script src="/libs/scrollprogress/scrollProgress.min.js"></script>
+    <script src="/libs/lightGallery/js/lightgallery-all.min.js"></script>
+    <script src="/js/effects.js"></script>
+    <script src="/js/matery.js"></script>
+
+    <!-- Baidu Analytics -->
+
+    <!-- Baidu Push -->
+
+<script>
+    (function () {
+        var bp = document.createElement('script');
+        bp.src = 'https://zz.bdstatic.com/linksubmit/push.js';
+        var s = document.getElementsByTagName("script")[0];
+        s.parentNode.insertBefore(bp, s);
+    })();
+</script>
+
+    
+    <script async src="/libs/others/busuanzi.pure.mini.js"></script>
+    
+
+    
+
+    
+
+	
+    
+    <script>
+        window.MateryEffects.init({
+            effects: [
+                {
+                    name: 'clicklove',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/others/clicklove.js",
+                    options: { maxHearts: 32 }
+                },
+                {
+                    name: 'canvasNest',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/background/canvas-nest.js",
+                    options: {
+                        color: "0,0,255",
+                        opacity: 0.7,
+                        zIndex: -1,
+                        count: 99,
+                        fps: 30
+                    }
+                },
+                {
+                    name: 'ribbon',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/background/ribbon.min.js",
+                    options: {
+                        size: 150,
+                        alpha: 0.6,
+                        zIndex: -1,
+                        clickChange: true
+                    }
+                },
+                {
+                    name: 'ribbonDynamic',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/background/ribbon-dynamic.js",
+                    options: { fps: 30 }
+                },
+                {
+                    name: 'cursor',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/js/cursor.js",
+                    options: { maxParticles: 80 }
+                }
+            ],
+            typed: window.materyTypedConfig || null,
+            live2d: {"enabled":true,"src":"/live2dw/lib/L2Dwidget.min.js?094cbace49a39548bed64abff5988b05","options":{"pluginRootPath":"live2dw/","pluginJsPath":"lib/","pluginModelPath":"assets/","tagMode":true,"debug":false,"model":{"jsonPath":"/live2dw/assets/shizuku.model.json"},"display":{"position":"left","width":145,"height":315},"mobile":{"show":false,"scale":0.5},"react":{"opacityDefault":0.7,"opacityOnHover":0.8},"log":false}}
+        });
+    </script>
+
+    
+    <script src="/libs/instantpage/instantpage.js" type="module"></script>
+    
+
+        <style>
+            [bg-lazy] {
+                background-image: none !important;
+                background-color: #eee !important;
+            }
+        </style>
+        <script>
+            window.imageLazyLoadSetting = {
+                isSPA: false,
+                preloadRatio: 1,
+                processImages: null,
+            };
+        </script><script>window.addEventListener("load",function(){var t=/\.(gif|jpg|jpeg|tiff|png)$/i,r=/^data:image\/[a-z]+;base64,/;Array.prototype.slice.call(document.querySelectorAll("img[data-original]")).forEach(function(a){var e=a.parentNode;"A"===e.tagName&&(e.href.match(t)||e.href.match(r))&&(e.href=a.dataset.original)})});</script><script>!function(r){r.imageLazyLoadSetting.processImages=t;var e=r.imageLazyLoadSetting.isSPA,n=r.imageLazyLoadSetting.preloadRatio||1,c=a();function a(){var t=Array.prototype.slice.call(document.querySelectorAll("img[data-original]")),e=Array.prototype.slice.call(document.querySelectorAll("[bg-lazy]"));return t.concat(e)}function t(){e&&(c=a());for(var t,o=0;o<c.length;o++)0<=(t=(t=c[o]).getBoundingClientRect()).bottom&&0<=t.left&&t.top<=(r.innerHeight*n||document.documentElement.clientHeight*n)&&function(){var t,e,n,a,i=c[o];e=function(){c=c.filter(function(t){return i!==t}),r.imageLazyLoadSetting.onImageLoaded&&r.imageLazyLoadSetting.onImageLoaded(i)},(t=i).hasAttribute("bg-lazy")?(t.removeAttribute("bg-lazy"),e&&e()):(n=new Image,a=t.getAttribute("data-original"),n.onload=function(){t.src=a,t.removeAttribute("data-original"),e&&e()},t.src!==a&&(n.src=a))}()}function i(){clearTimeout(t.tId),t.tId=setTimeout(t,500)}t(),document.addEventListener("scroll",i),r.addEventListener("resize",i),r.addEventListener("orientationchange",i)}(this);</script></body>
+
+</html>

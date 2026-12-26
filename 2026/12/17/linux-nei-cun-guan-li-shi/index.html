@@ -1,0 +1,1181 @@
+<!DOCTYPE HTML>
+<html lang="zh-CN">
+
+
+
+<head>
+    <meta charset="utf-8">
+    <meta name="keywords" content="Linux内存管理（十）, Zfk&#39;s Study Notes">
+    <meta name="description" content="Linux内存回收">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="canonical" href="https://paopaoziye.github.io/2026/12/17/linux-nei-cun-guan-li-shi/">
+    <link rel="alternate" type="application/atom+xml" title="Zfk&#39;s Study Notes Atom Feed" href="/atom.xml">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Linux内存管理（十） | Zfk&#39;s Study Notes">
+    <meta property="og:description" content="Linux内存回收">
+    <meta property="og:url" content="https://paopaoziye.github.io/2026/12/17/linux-nei-cun-guan-li-shi/">
+    <meta property="og:site_name" content="Zfk&#39;s Study Notes">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Linux内存管理（十） | Zfk&#39;s Study Notes">
+    <meta name="twitter:description" content="Linux内存回收">
+    <meta name="twitter:url" content="https://paopaoziye.github.io/2026/12/17/linux-nei-cun-guan-li-shi/">
+    <meta name="renderer" content="webkit|ie-stand|ie-comp">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <!-- Global site tag (gtag.js) - Google Analytics -->
+
+
+    <title>Linux内存管理（十） | Zfk&#39;s Study Notes</title>
+    <link rel="icon" type="image/png" href="/favicon.png">
+
+    <link rel="stylesheet" type="text/css" href="/libs/awesome/css/all.css">
+    <link rel="stylesheet" type="text/css" href="/libs/materialize/materialize.min.css">
+    <link rel="stylesheet" type="text/css" href="/libs/aos/aos.css">
+    <link rel="stylesheet" type="text/css" href="/libs/animate/animate.min.css">
+    <link rel="stylesheet" type="text/css" href="/libs/lightGallery/css/lightgallery.min.css">
+    <link rel="stylesheet" type="text/css" href="/css/matery.css">
+    <link rel="stylesheet" type="text/css" href="/css/my.css">
+
+    <script src="/libs/jquery/jquery.min.js"></script>
+
+    <style type="text/css">
+        .uk-alert {
+            margin-bottom: 5px;
+            padding: 5px;
+            background: #ebf7fd;
+            color: #2d7091;
+            border: 0px solid #ffffff;
+            border-radius: 4px;
+            text-shadow: 0 1px 0 #ffffff;
+        }
+        .uk-alert-success {
+            background: rgba(120, 199, 9, 0.1);
+            color: rgba(120, 199, 9);
+            border-left: 6px solid rgba(120, 199, 9);
+            font-weight: 600;
+        }
+        .uk-alert-warning {
+            background: #FFF8E9;
+            color: #FFB91F;
+            border-left: 6px solid #FFB91F;
+            font-weight: 600;
+        }
+        .uk-alert-danger {
+            background: #FFE6E6;
+            color: #FF7979;
+            border-left: 6px solid#FF7979;
+            font-weight: 600;
+        }
+        .uk-alert-list {
+            background: #ECF7FE;
+            color: #3CACF4;
+            border-left: 6px solid#3CACF4;
+            font-weight: 600;
+        }
+ </style>
+<meta name="generator" content="Hexo 5.4.2">
+<style>.github-emoji { position: relative; display: inline-block; width: 1.2em; min-height: 1.2em; overflow: hidden; vertical-align: top; color: transparent; }  .github-emoji > span { position: relative; z-index: 10; }  .github-emoji img, .github-emoji .fancybox { margin: 0 !important; padding: 0 !important; border: none !important; outline: none !important; text-decoration: none !important; user-select: none !important; cursor: auto !important; }  .github-emoji img { height: 1.2em !important; width: 1.2em !important; position: absolute !important; left: 50% !important; top: 50% !important; transform: translate(-50%, -50%) !important; user-select: none !important; cursor: auto !important; } .github-emoji-fallback { color: inherit; } .github-emoji-fallback img { opacity: 0 !important; }</style>
+</head>
+
+
+
+<body>
+    <header class="navbar-fixed">
+    <nav id="headNav" class="bg-color nav-transparent">
+        <div id="navContainer" class="nav-wrapper container">
+            <div class="brand-logo">
+                <a href="/" class="waves-effect waves-light">
+                    
+                    <img src="/medias/my_logo.png" class="logo-img" alt="LOGO">
+                    
+                    <span class="logo-span">Zfk&#39;s Study Notes</span>
+                </a>
+            </div>
+            
+
+<a href="#" data-target="mobile-nav" class="sidenav-trigger button-collapse" aria-label="打开导航菜单"><i class="fas fa-bars" aria-hidden="true"></i></a>
+<ul class="right nav-menu">
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/" class="waves-effect waves-light">
+      
+      <i class="fas fa-home" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>首页</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/tags" class="waves-effect waves-light">
+      
+      <i class="fas fa-tags" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>标签</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/categories" class="waves-effect waves-light">
+      
+      <i class="fas fa-bookmark" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>分类</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/archives" class="waves-effect waves-light">
+      
+      <i class="fas fa-archive" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>归档</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/about" class="waves-effect waves-light">
+      
+      <i class="fas fa-user-circle" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>关于</span>
+    </a>
+    
+  </li>
+  
+  <li>
+    <a href="#searchModal" class="modal-trigger waves-effect waves-light" aria-label="搜索">
+      <i id="searchIcon" class="fas fa-search" aria-hidden="true" style="zoom: 0.85;"></i>
+    </a>
+  </li>
+</ul>
+
+
+<div id="mobile-nav" class="side-nav sidenav">
+
+    <div class="mobile-head bg-color">
+        
+        <img src="/medias/my_logo.png" class="logo-img circle responsive-img" alt="Zfk&#39;s Study Notes">
+        
+        <div class="logo-name">Zfk&#39;s Study Notes</div>
+        <div class="logo-desc">
+            
+            嵌入式系统、通信协议、RTOS 与软件开发学习笔记
+            
+        </div>
+    </div>
+
+    
+
+    <ul class="menu-list mobile-menu-list">
+        
+        <li class="m-nav-item">
+	  
+		<a href="/" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-home"></i>
+			
+			首页
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/tags" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-tags"></i>
+			
+			标签
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/categories" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-bookmark"></i>
+			
+			分类
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/archives" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-archive"></i>
+			
+			归档
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/about" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-user-circle"></i>
+			
+			关于
+		</a>
+          
+        </li>
+        
+        
+    </ul>
+</div>
+
+
+        </div>
+
+        
+    </nav>
+
+</header>
+
+    
+
+
+
+<div class="bg-cover pd-header post-cover" style="background-image: url('/medias/featureimages/1.webp')">
+    <div class="container" style="right: 0px;left: 0px;">
+        <div class="row">
+            <div class="col s12 m12 l12">
+                <div class="brand">
+                    <h1 class="description center-align post-title">Linux内存管理（十）</h1>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+<main class="post-container content">
+
+    
+    <link rel="stylesheet" href="/libs/tocbot/tocbot.css">
+<style>
+    #articleContent h1::before,
+    #articleContent h2::before,
+    #articleContent h3::before,
+    #articleContent h4::before,
+    #articleContent h5::before,
+    #articleContent h6::before {
+        display: block;
+        content: " ";
+        height: 100px;
+        margin-top: -100px;
+        visibility: hidden;
+    }
+
+    #articleContent :focus-visible {
+        outline: 2px solid #42b983;
+        outline-offset: 3px;
+    }
+
+    #articleContent :focus-visible {
+        outline: 2px solid #42b983;
+        outline-offset: 3px;
+    }
+
+    .toc-fixed {
+        position: fixed;
+        top: 64px;
+    }
+
+    .toc-widget {
+        width: 345px;
+        padding-left: 20px;
+    }
+
+    .toc-widget .toc-title {
+        padding: 35px 0 15px 17px;
+        font-size: 1.5rem;
+        font-weight: bold;
+        line-height: 1.5rem;
+    }
+
+    .toc-widget ol {
+        padding: 0;
+        list-style: none;
+    }
+
+    #toc-content {
+        padding-bottom: 30px;
+        overflow: auto;
+    }
+
+    #toc-content ol {
+        padding-left: 10px;
+    }
+
+    #toc-content ol li {
+        padding-left: 10px;
+    }
+
+    #toc-content .toc-link:hover {
+        color: #42b983;
+        font-weight: 700;
+        text-decoration: underline;
+    }
+
+    #toc-content .toc-link::before {
+        background-color: transparent;
+        max-height: 25px;
+
+        position: absolute;
+        right: 23.5vw;
+        display: block;
+    }
+
+    #toc-content .is-active-link {
+        color: #42b983;
+    }
+
+    #floating-toc-btn {
+        position: fixed;
+        right: 15px;
+        bottom: 76px;
+        padding-top: 15px;
+        margin-bottom: 0;
+        z-index: 998;
+    }
+
+    #floating-toc-btn .btn-floating {
+        width: 48px;
+        height: 48px;
+    }
+
+    #floating-toc-btn .btn-floating i {
+        line-height: 48px;
+        font-size: 1.4rem;
+    }
+</style>
+<div class="row">
+    <div id="main-content" class="col s12 m12 l9">
+        <!-- 文章内容详情 -->
+<div id="artDetail">
+    <div class="card">
+        <div class="card-content article-info">
+            <div class="row tag-cate">
+                <div class="col s7">
+                    
+                    <div class="article-tag">
+                        
+                            <a href="/tags/Linux-Kernel-7-1-0/">
+                                <span class="chip bg-color">Linux Kernel 7.1.0</span>
+                            </a>
+                        
+                    </div>
+                    
+                </div>
+                <div class="col s5 right-align">
+                    
+                    <div class="post-cate">
+                        <i class="fas fa-bookmark fa-fw icon-category"></i>
+                        
+                            <a href="/categories/Linux/" class="post-category">
+                                Linux
+                            </a>
+                        
+                    </div>
+                    
+                </div>
+            </div>
+
+            <div class="post-info">
+                
+                <div class="post-date info-break-policy">
+                    <i class="far fa-calendar-minus fa-fw"></i>发布日期:&nbsp;&nbsp;
+                    2026-12-17
+                </div>
+                
+
+                
+
+                
+
+                
+
+                
+            </div>
+        </div>
+        <hr class="clearfix">
+
+        
+        <!-- 是否加载使用自带的 prismjs. -->
+        <link rel="stylesheet" href="/libs/prism/prism.css">
+        
+
+        
+
+        <div class="card-content article-card-content">
+            <div id="articleContent">
+                <h1 id="Linux内核"><a href="#Linux内核" class="headerlink" title="Linux内核"></a>Linux内核</h1><h2 id="Linux内存管理"><a href="#Linux内存管理" class="headerlink" title="Linux内存管理"></a>Linux内存管理</h2><h3 id="Linux内存管理（十）"><a href="#Linux内存管理（十）" class="headerlink" title="Linux内存管理（十）"></a>Linux内存管理（十）</h3><h4 id="内存回收"><a href="#内存回收" class="headerlink" title="内存回收"></a>内存回收</h4><p><strong>①引言</strong></p>
+<blockquote>
+<p><strong>概述</strong>：内存回收指<code>Linux</code>内核在内存紧张时，<strong>释放可回收物理页面</strong>使其重新参与分配，从而<strong>缓解内存压力</strong>维持系统正常运行</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> Linux内核主要通过后台和直接两种方式执行内存回收，前者由kswapd内核线程负责，后者由当前发起内存分配请求的任务负责</div>
+<blockquote>
+<p><strong>可回收内存</strong>指可通过<strong>丢弃缓存</strong>、<strong>回写数据</strong>或<strong>交换换出</strong>等方式释放并复用的内存，如<strong>文件页</strong>、<strong>可换出的匿名页</strong>和<strong>部分内核缓存</strong>等</p>
+</blockquote>
+<blockquote>
+<p><strong>不可回收内存</strong>指无法通过<strong>常规回收机制</strong>释放，通常需等待<strong>使用者释放或解除限制后</strong>才能复用的内存，如<strong>内核栈</strong>和<strong>使用中的页表</strong>等</p>
+</blockquote>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 内存回收允许物理页面在不同用途之间动态复用，使内核能够充分利用有限的物理内存，同时为后续的内存分配请求提供可用页面</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 可回收内存并不意味着能够立即回收，页面访问频率、脏页状态、交换空间、页面引用及锁定状态等因素均会影响实际回收结果</div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> 内存回收存在性能开销，可能涉及页面扫描、解除映射、回写及换出等操作，频繁回收可能导致系统响应下降，甚至出现内存抖动</div>
+<blockquote>
+<p><strong>内存抖动</strong>指在内存极度紧张时页面<strong>刚被回收或换出便因再次访问而重新调入</strong>，导致系统<strong>频繁换页</strong>，进而整体性能急剧下降的现象</p>
+</blockquote>
+<p><img src="/images/loading.gif" data-original="/image/Linux_mm_14.png" alt="内存回收"><br><strong>②回收策略</strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>Linux</code>内核会结合页面的<strong>访问历史</strong>与<strong>回收成本</strong>，在尽量保留<strong>活跃页面</strong>的同时，优先回收<strong>近期使用价值较低</strong>的页面</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> Linux内核结合页面的近期访问情况与频率等信息评估其冷热程度，优先回收冷页，并尽量保留程序当前运行所需的工作集</div>
+<blockquote>
+<p><strong>热页</strong>通常指<strong>近期被频繁访问</strong>或<strong>短期内再次被访问可能性较高</strong>的页面，<strong>冷页</strong>则指<strong>近期较少访问</strong>或<strong>长时间未被访问</strong>的页面</p>
+</blockquote>
+<blockquote>
+<p><strong>工作集</strong>通常指程序在最近<strong>一定时间窗口内实际访问过的页面集合</strong>，主要用于反映该程序在当前执行阶段的<strong>活跃内存需求</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 内核通常优先回收长期未访问的页面，这一策略主要基于程序的访问局部性，即近期访问的内存及其邻近区域短期内更易被访问</div>
+<blockquote>
+<p>内核通常依据<strong>页表访问位</strong>与<strong>内核记录的访问状态等信息</strong>近似评估<strong>页面活跃度</strong>，以避免精确记录每次内存访问带来的额外开销</p>
+</blockquote>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 由于页面的冷热程度无法完全反映其回收价值，Linux内核还需结合历史回收结果及页面回收成本，通过以下机制动态调整回收策略</div>
+<blockquote>
+<p><strong>历史回收成本统计</strong>：内核通过统计页面回收产生的<code>CPU</code>及<code>I/O</code>开销，适当降低回收成本较高的页面类型的<strong>扫描优先级</strong></p>
+</blockquote>
+<blockquote>
+<p><strong><code>Refault</code>反馈机制</strong>：内核通过分析<strong>已淘汰页面的重新访问情况</strong>，判断页面是否被过早回收，并调整相关页面的<strong>保留优先级</strong></p>
+</blockquote>
+<blockquote>
+<p><strong><code>Swappiness</code>权重</strong>：内核依据配置的<strong>匿名页</strong>与<strong>文件页</strong>相对回收代价，平衡页面<strong>换出与缓存释放</strong>并调整两类页面的<strong>扫描优先级</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> 访问局部性是统计意义上的程序行为特征，并不能保证近期访问的页面必然被再次访问，也不能保证长期未访问的页面不再被使用</div>
+
+<p><img src="/images/loading.gif" data-original="/image/Linux_mm_17.png" alt="回收策略"><br><strong>③<code>scan_control</code></strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>Linux</code>内核管理<strong>单次内存回收</strong>的核心数据结构，用于描述<strong>回收目标</strong>、<strong>扫描范围</strong>及<strong>回收权限</strong>，并记录<strong>扫描进度</strong>和<strong>回收结果</strong>等</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> </div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> </div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> </div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> </div>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/* 描述一次内存回收操作的控制及状态信息 */</span>
+<span class="token keyword">struct</span> <span class="token class-name">scan_control</span> <span class="token punctuation">{</span>
+
+    <span class="token comment">/* 回收目标管理 */</span>
+    <span class="token keyword">unsigned</span> <span class="token keyword">long</span> nr_to_reclaim<span class="token punctuation">;</span>            <span class="token comment">// 目标回收页面数量</span>
+
+    <span class="token comment">/* 回收范围管理 */</span>
+    <span class="token class-name">nodemask_t</span> <span class="token operator">*</span>nodemask<span class="token punctuation">;</span>                   <span class="token comment">// 允许扫描的NUMA节点掩码</span>
+    <span class="token keyword">struct</span> <span class="token class-name">mem_cgroup</span> <span class="token operator">*</span>target_mem_cgroup<span class="token punctuation">;</span>   <span class="token comment">// 本次回收所针对的内存控制组</span>
+
+    <span class="token comment">/* 页面回收成本管理 */</span>
+    <span class="token keyword">unsigned</span> <span class="token keyword">long</span> anon_cost<span class="token punctuation">;</span>                <span class="token comment">// 匿名类页面的历史回收成本</span>
+    <span class="token keyword">unsigned</span> <span class="token keyword">long</span> file_cost<span class="token punctuation">;</span>                <span class="token comment">// 文件类页面的历史回收成本</span>
+
+    <span class="token comment">/* 主动回收参数 */</span>
+    <span class="token keyword">int</span> <span class="token operator">*</span>proactive_swappiness<span class="token punctuation">;</span>              <span class="token comment">// 主动回收指定的Swappiness参数</span>
+
+    <span class="token comment">/* 页面降级控制 */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name">DEACTIVATE_ANON</span> <span class="token expression"><span class="token number">1</span>                   </span><span class="token comment">// 允许匿名类页面降级</span></span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name">DEACTIVATE_FILE</span> <span class="token expression"><span class="token number">2</span>                   </span><span class="token comment">// 允许文件类页面降级</span></span>
+
+    <span class="token keyword">unsigned</span> <span class="token keyword">int</span> may_deactivate<span class="token operator">:</span><span class="token number">2</span><span class="token punctuation">;</span>          <span class="token comment">// 允许降级的页面类型</span>
+    <span class="token keyword">unsigned</span> <span class="token keyword">int</span> force_deactivate<span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">;</span>        <span class="token comment">// 是否强制允许页面降级</span>
+    <span class="token keyword">unsigned</span> <span class="token keyword">int</span> skipped_deactivate<span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">;</span>      <span class="token comment">// 是否跳过页面降级操作</span>
+
+    <span class="token comment">/* 回收权限管理 */</span>
+    <span class="token keyword">unsigned</span> <span class="token keyword">int</span> may_writepage<span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">;</span>           <span class="token comment">// 是否允许写出页面</span>
+    <span class="token keyword">unsigned</span> <span class="token keyword">int</span> may_unmap<span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">;</span>               <span class="token comment">// 是否允许解除页面映射</span>
+    <span class="token keyword">unsigned</span> <span class="token keyword">int</span> may_swap<span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">;</span>                <span class="token comment">// 是否允许交换换出</span>
+
+    <span class="token comment">/* 文件缓存回收策略 */</span>
+    <span class="token keyword">unsigned</span> <span class="token keyword">int</span> no_cache_trim_mode<span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">;</span>      <span class="token comment">// 是否禁止启用缓存裁剪模式</span>
+    <span class="token keyword">unsigned</span> <span class="token keyword">int</span> cache_trim_mode_failed<span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">;</span>  <span class="token comment">// 缓存裁剪模式是否曾经失败</span>
+
+    <span class="token comment">/* 主动回收标志 */</span>
+    <span class="token keyword">unsigned</span> <span class="token keyword">int</span> proactive<span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">;</span>               <span class="token comment">// 是否为用户空间发起的主动回收</span>
+
+    <span class="token comment">/* 内存控制组回收管理 */</span>
+    <span class="token keyword">unsigned</span> <span class="token keyword">int</span> memcg_low_reclaim<span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">;</span>       <span class="token comment">// 是否允许突破memory.low软保护</span>
+    <span class="token keyword">unsigned</span> <span class="token keyword">int</span> memcg_low_skipped<span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">;</span>       <span class="token comment">// 是否因memory.low限制或跳过回收</span>
+    <span class="token keyword">unsigned</span> <span class="token keyword">int</span> memcg_full_walk<span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">;</span>         <span class="token comment">// 是否完整遍历内存控制组子树</span>
+
+    <span class="token comment">/* 特殊回收状态 */</span>
+    <span class="token keyword">unsigned</span> <span class="token keyword">int</span> hibernation_mode<span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">;</span>        <span class="token comment">// 是否处于系统休眠回收模式</span>
+    <span class="token keyword">unsigned</span> <span class="token keyword">int</span> compaction_ready<span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">;</span>        <span class="token comment">// 是否已有Zone具备规整条件</span>
+
+    <span class="token comment">/* 当前节点的回收策略状态 */</span>
+    <span class="token keyword">unsigned</span> <span class="token keyword">int</span> cache_trim_mode<span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">;</span>         <span class="token comment">// 是否启用文件缓存裁剪模式</span>
+    <span class="token keyword">unsigned</span> <span class="token keyword">int</span> file_is_tiny<span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">;</span>            <span class="token comment">// 当前节点的文件页是否过少</span>
+
+    <span class="token comment">/* 内存分层管理 */</span>
+    <span class="token keyword">unsigned</span> <span class="token keyword">int</span> no_demotion<span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">;</span>             <span class="token comment">// 是否禁止向较低层级内存迁移页面</span>
+
+    <span class="token comment">/* 分配及扫描控制 */</span>
+    s8 order<span class="token punctuation">;</span>                               <span class="token comment">// 当前回收所关联的分配阶数</span>
+    s8 priority<span class="token punctuation">;</span>                            <span class="token comment">// 当前扫描优先级</span>
+    s8 reclaim_idx<span class="token punctuation">;</span>                         <span class="token comment">// 允许回收的最高Zone类型索引</span>
+    <span class="token class-name">gfp_t</span> gfp_mask<span class="token punctuation">;</span>                         <span class="token comment">// 当前回收上下文的GFP标志</span>
+
+    <span class="token comment">/* 页面扫描及回收统计 */</span>
+    <span class="token keyword">unsigned</span> <span class="token keyword">long</span> nr_scanned<span class="token punctuation">;</span>               <span class="token comment">// 当前统计范围内已扫描的页面数量</span>
+    <span class="token keyword">unsigned</span> <span class="token keyword">long</span> nr_reclaimed<span class="token punctuation">;</span>             <span class="token comment">// 当前累计计入回收进展的页面数量</span>
+
+    <span class="token comment">/* 页面隔离及回写状态统计 */</span>
+    <span class="token keyword">struct</span> <span class="token punctuation">{</span>
+        <span class="token keyword">unsigned</span> <span class="token keyword">int</span> dirty<span class="token punctuation">;</span>                 <span class="token comment">// 脏页及正在回写的页面数量</span>
+        <span class="token keyword">unsigned</span> <span class="token keyword">int</span> unqueued_dirty<span class="token punctuation">;</span>        <span class="token comment">// 尚未处于回写状态的脏页数量</span>
+        <span class="token keyword">unsigned</span> <span class="token keyword">int</span> congested<span class="token punctuation">;</span>             <span class="token comment">// 存在回写拥塞的页面数量</span>
+        <span class="token keyword">unsigned</span> <span class="token keyword">int</span> writeback<span class="token punctuation">;</span>             <span class="token comment">// 因回写而暂缓处理的页面数量</span>
+        <span class="token keyword">unsigned</span> <span class="token keyword">int</span> immediate<span class="token punctuation">;</span>             <span class="token comment">// 需要立即关注回写进展的页面数量</span>
+        <span class="token keyword">unsigned</span> <span class="token keyword">int</span> file_taken<span class="token punctuation">;</span>            <span class="token comment">// 从文件类LRU中隔离的页面数量</span>
+        <span class="token keyword">unsigned</span> <span class="token keyword">int</span> taken<span class="token punctuation">;</span>                 <span class="token comment">// 从LRU中隔离的页面总数</span>
+    <span class="token punctuation">}</span> nr<span class="token punctuation">;</span>
+
+    <span class="token comment">/* 非LRU回收状态管理 */</span>
+    <span class="token keyword">struct</span> <span class="token class-name">reclaim_state</span> reclaim_state<span class="token punctuation">;</span>     <span class="token comment">// 记录非LRU回收进展及辅助信息</span>
+<span class="token punctuation">}</span><span class="token punctuation">;</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p><strong>④</strong></p>
+<blockquote>
+<p><strong>概述</strong>：</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> </div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> </div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> </div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> </div>
+<p><strong>⑤</strong></p>
+<blockquote>
+<p><strong>概述</strong>：</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> </div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> </div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> </div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> </div>
+<p><strong>⑥</strong></p>
+<blockquote>
+<p><strong>概述</strong>：</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> </div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> </div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> </div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> </div>
+<p><strong>⑦</strong></p>
+<blockquote>
+<p><strong>概述</strong>：</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> </div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> </div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> </div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> </div>
+<p><strong>⑧</strong></p>
+<blockquote>
+<p><strong>概述</strong>：</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> </div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> </div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> </div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> </div>
+                
+            </div>
+            <hr/>
+
+            
+
+    <div class="reprint" id="reprint-statement">
+        
+            <div class="reprint__author">
+                <span class="reprint-meta" style="font-weight: bold;">
+                    <i class="fas fa-user">
+                        文章作者:
+                    </i>
+                </span>
+                <span class="reprint-info">
+                    <a href="/about" rel="external nofollow noreferrer">Paopaozi</a>
+                </span>
+            </div>
+            <div class="reprint__type">
+                <span class="reprint-meta" style="font-weight: bold;">
+                    <i class="fas fa-link">
+                        文章链接:
+                    </i>
+                </span>
+                <span class="reprint-info">
+                    <a href="https://paopaoziye.github.io/2026/12/17/linux-nei-cun-guan-li-shi/">https://paopaoziye.github.io/2026/12/17/linux-nei-cun-guan-li-shi/</a>
+                </span>
+            </div>
+            <div class="reprint__notice">
+                <span class="reprint-meta" style="font-weight: bold;">
+                    <i class="fas fa-copyright">
+                        版权声明:
+                    </i>
+                </span>
+                <span class="reprint-info">
+                    本博客所有文章除特別声明外，均采用
+                    <a href="https://creativecommons.org/licenses/by/4.0/deed.zh" rel="external nofollow noopener noreferrer" target="_blank">CC BY 4.0</a>
+                    许可协议。转载请注明来源
+                    <a href="/about" target="_blank" rel="noopener noreferrer">Paopaozi</a>
+                    !
+                </span>
+            </div>
+        
+    </div>
+
+    <script async defer>
+      document.addEventListener("copy", function (e) {
+        let toastHTML = '<span>复制成功，请遵循本文的转载规则</span><button class="btn-flat toast-action" onclick="navToReprintStatement()" style="font-size: smaller">查看</a>';
+        M.toast({html: toastHTML})
+      });
+
+      function navToReprintStatement() {
+        $("html, body").animate({scrollTop: $("#reprint-statement").offset().top - 80}, 800);
+      }
+    </script>
+
+
+
+            <div class="tag_share" style="display: block;">
+                <div class="post-meta__tag-list" style="display: inline-block;">
+                    
+                        <div class="article-tag">
+                            
+                                <a href="/tags/Linux-Kernel-7-1-0/">
+                                    <span class="chip bg-color">Linux Kernel 7.1.0</span>
+                                </a>
+                            
+                        </div>
+                    
+                </div>
+                <div class="post_share" style="zoom: 80%; width: fit-content; display: inline-block; float: right; margin: -0.15rem 0;">
+                    <link rel="stylesheet" type="text/css" href="/libs/share/css/share.min.css">
+<div id="article-share">
+
+    
+    <div class="social-share" data-sites="twitter,facebook,google,qq,qzone,wechat,weibo,douban,linkedin" data-wechat-qrcode-helper="<p>微信扫一扫即可分享！</p>"></div>
+    <script src="/libs/share/js/social-share.min.js"></script>
+    
+
+    
+
+</div>
+
+                </div>
+            </div>
+            
+        </div>
+    </div>
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+<article id="prenext-posts" class="prev-next articles">
+    <div class="row article-row">
+        
+        <div class="article col s12 m6" data-aos="fade-up">
+            <div class="article-badge left-badge text-color">
+                <i class="fas fa-chevron-left"></i>&nbsp;上一篇</div>
+            <div class="card">
+                <a href="/2026/12/18/linux-nei-cun-guan-li-shi-yi/">
+                    <div class="card-image">
+                        
+                        <img src="/medias/featureimages/1.webp" class="responsive-img" alt="Linux内存管理（十一）" loading="lazy" decoding="async">
+                        
+                        <span class="card-title">Linux内存管理（十一）</span>
+                    </div>
+                </a>
+                <div class="card-content article-content">
+                    <div class="summary block-with-text">
+                        
+                            Linux内存迁移
+                        
+                    </div>
+                    <div class="publish-info">
+                        <span class="publish-date">
+                            <i class="far fa-clock fa-fw icon-date"></i>2026-12-18
+                        </span>
+                        <span class="publish-author">
+                            
+                            <i class="fas fa-bookmark fa-fw icon-category"></i>
+                            
+                            <a href="/categories/Linux/" class="post-category">
+                                    Linux
+                                </a>
+                            
+                            
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="card-action article-tags">
+                    
+                    <a href="/tags/Linux-Kernel-7-1-0/">
+                        <span class="chip bg-color">Linux Kernel 7.1.0</span>
+                    </a>
+                    
+                </div>
+                
+            </div>
+        </div>
+        
+        
+        <div class="article col s12 m6" data-aos="fade-up">
+            <div class="article-badge right-badge text-color">
+                下一篇&nbsp;<i class="fas fa-chevron-right"></i>
+            </div>
+            <div class="card">
+                <a href="/2026/12/08/linux-nei-cun-guan-li-qi/">
+                    <div class="card-image">
+                        
+                        <img src="/medias/featureimages/1.webp" class="responsive-img" alt="Linux内存管理（七）" loading="lazy" decoding="async">
+                        
+                        <span class="card-title">Linux内存管理（七）</span>
+                    </div>
+                </a>
+                <div class="card-content article-content">
+                    <div class="summary block-with-text">
+                        
+                            物理页面释放
+                        
+                    </div>
+                    <div class="publish-info">
+                            <span class="publish-date">
+                                <i class="far fa-clock fa-fw icon-date"></i>2026-12-08
+                            </span>
+                        <span class="publish-author">
+                            
+                            <i class="fas fa-bookmark fa-fw icon-category"></i>
+                            
+                            <a href="/categories/Linux/" class="post-category">
+                                    Linux
+                                </a>
+                            
+                            
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="card-action article-tags">
+                    
+                    <a href="/tags/Linux-Kernel-7-1-0/">
+                        <span class="chip bg-color">Linux Kernel 7.1.0</span>
+                    </a>
+                    
+                </div>
+                
+            </div>
+        </div>
+        
+    </div>
+</article>
+
+</div>
+
+
+
+<!-- 代码块功能依赖 -->
+<script type="text/javascript" src="/libs/codeBlock/codeBlockFuction.js"></script>
+
+<!-- 代码语言 -->
+
+<script type="text/javascript" src="/libs/codeBlock/codeLang.js"></script>
+
+
+<!-- 代码块复制 -->
+
+<script type="text/javascript" src="/libs/codeBlock/codeCopy.js"></script>
+
+
+<!-- 代码块收缩 -->
+
+<script type="text/javascript" src="/libs/codeBlock/codeShrink.js"></script>
+
+
+    </div>
+    <div id="toc-aside" class="expanded col l3 hide-on-med-and-down">
+        <div class="toc-widget card" style="background-color: white;">
+            <div class="toc-title"><i class="far fa-list-alt"></i>&nbsp;&nbsp;目录</div>
+            <div id="toc-content"></div>
+        </div>
+    </div>
+</div>
+
+<!-- TOC 悬浮按钮. -->
+
+<div id="floating-toc-btn" class="hide-on-med-and-down">
+    <a class="btn-floating btn-large bg-color" href="#toc-content" aria-label="显示或隐藏目录" aria-controls="toc-content" aria-expanded="true">
+        <i class="fas fa-list-ul" aria-hidden="true"></i>
+    </a>
+</div>
+
+
+<script src="/libs/tocbot/tocbot.min.js"></script>
+<script>
+    $(function () {
+        tocbot.init({
+            tocSelector: '#toc-content',
+            contentSelector: '#articleContent',
+            headingsOffset: -($(window).height() * 0.4 - 45),
+            collapseDepth: Number('0'),
+            headingSelector: 'h2, h3, h4'
+        });
+
+        // modify the toc link href to support Chinese.
+        let i = 0;
+        let tocHeading = 'toc-heading-';
+        $('#toc-content a').each(function () {
+            $(this).attr('href', '#' + tocHeading + (++i));
+        });
+
+        // modify the heading title id to support Chinese.
+        i = 0;
+        $('#articleContent').children('h2, h3, h4').each(function () {
+            $(this).attr('id', tocHeading + (++i));
+        });
+
+        // Set scroll toc fixed.
+        let tocHeight = parseInt($(window).height() * 0.4 - 64);
+        let $tocWidget = $('.toc-widget');
+        $(window).scroll(function () {
+            let scroll = $(window).scrollTop();
+            /* add post toc fixed. */
+            if (scroll > tocHeight) {
+                $tocWidget.addClass('toc-fixed');
+            } else {
+                $tocWidget.removeClass('toc-fixed');
+            }
+        });
+
+        
+        /* 修复文章卡片 div 的宽度. */
+        let fixPostCardWidth = function (srcId, targetId) {
+            let srcDiv = $('#' + srcId);
+            if (srcDiv.length === 0) {
+                return;
+            }
+
+            let w = srcDiv.width();
+            if (w >= 450) {
+                w = w + 21;
+            } else if (w >= 350 && w < 450) {
+                w = w + 18;
+            } else if (w >= 300 && w < 350) {
+                w = w + 16;
+            } else {
+                w = w + 14;
+            }
+            $('#' + targetId).width(w);
+        };
+
+        // 切换TOC目录展开收缩的相关操作.
+        const expandedClass = 'expanded';
+        let $tocAside = $('#toc-aside');
+        let $mainContent = $('#main-content');
+        $('#floating-toc-btn .btn-floating').click(function (event) {
+            event.preventDefault();
+            let expanded = $tocAside.hasClass(expandedClass);
+            if (expanded) {
+                $tocAside.removeClass(expandedClass).hide();
+                $mainContent.removeClass('l9');
+            } else {
+                $tocAside.addClass(expandedClass).show();
+                $mainContent.addClass('l9');
+            }
+            $(this).attr('aria-expanded', String(!expanded));
+            fixPostCardWidth('artDetail', 'prenext-posts');
+        });
+        
+    });
+</script>
+
+    
+
+</main>
+
+
+
+
+    <footer class="page-footer bg-color">
+    
+    <div class="container row center-align" style="margin-bottom: 15px !important;">
+        <div class="col s12 m8 l8 copy-right">
+            Copyright&nbsp;&copy;
+            
+                <span id="year">2023-2026</span>
+            
+            <a href="/about" target="_blank" rel="noopener noreferrer">Paopaozi</a>
+            |&nbsp;Powered by&nbsp;<a href="https://hexo.io/" target="_blank" rel="noopener noreferrer">Hexo</a>
+            |&nbsp;Theme&nbsp;<a href="https://github.com/blinkfox/hexo-theme-matery" target="_blank" rel="noopener noreferrer">Matery</a>
+            <br>
+            
+            
+            
+            
+            
+            
+            <span id="busuanzi_container_site_pv">
+                |&nbsp;<i class="far fa-eye"></i>&nbsp;总访问量:&nbsp;<span id="busuanzi_value_site_pv"
+                    class="white-color"></span>&nbsp;次
+            </span>
+            
+            
+            <span id="busuanzi_container_site_uv">
+                |&nbsp;<i class="fas fa-users"></i>&nbsp;总访问人数:&nbsp;<span id="busuanzi_value_site_uv"
+                    class="white-color"></span>&nbsp;人
+            </span>
+            
+            <br>
+            
+            <span id="sitetime">载入运行时间...</span>
+            <script>
+                function siteTime() {
+                    var seconds = 1000;
+                    var minutes = seconds * 60;
+                    var hours = minutes * 60;
+                    var days = hours * 24;
+                    var years = days * 365;
+                    var today = new Date();
+                    var startYear = "2023";
+                    var startMonth = "2";
+                    var startDate = "22";
+                    var startHour = "0";
+                    var startMinute = "0";
+                    var startSecond = "0";
+                    var todayYear = today.getFullYear();
+                    var start = new Date(
+                        Number(startYear), Number(startMonth) - 1, Number(startDate),
+                        Number(startHour), Number(startMinute), Number(startSecond)
+                    );
+                    var diff = Date.now() - start.getTime();
+                    var diffYears = todayYear - start.getFullYear();
+                    var anniversary = new Date(start);
+                    anniversary.setFullYear(start.getFullYear() + diffYears);
+                    if (anniversary.getTime() > Date.now()) {
+                        diffYears--;
+                        anniversary.setFullYear(start.getFullYear() + diffYears);
+                    }
+                    diff = Date.now() - anniversary.getTime();
+                    var diffDays = Math.floor(diff / days);
+                    var diffHours = Math.floor((diff - diffDays * days) / hours);
+                    var diffMinutes = Math.floor((diff - diffDays * days - diffHours * hours) / minutes);
+                    var diffSeconds = Math.floor((diff - diffDays * days - diffHours * hours -
+                        diffMinutes * minutes) / seconds);
+                    if (startYear == todayYear) {
+                        document.getElementById("year").innerHTML = todayYear;
+                        document.getElementById("sitetime").innerHTML = "本站已安全运行 " + diffDays + " 天 " + diffHours +
+                            " 小时 " + diffMinutes + " 分钟 " + diffSeconds + " 秒";
+                    } else {
+                        document.getElementById("year").innerHTML = startYear + " - " + todayYear;
+                        document.getElementById("sitetime").innerHTML = "本站已安全运行 " + diffYears + " 年 " + diffDays +
+                            " 天 " + diffHours + " 小时 " + diffMinutes + " 分钟 " + diffSeconds + " 秒";
+                    }
+                }
+                siteTime();
+                setInterval(siteTime, 1000);
+            </script>
+            
+            <br>
+            
+        </div>
+        <div class="col s12 m4 l4 social-link social-statis">
+    <a href="https://github.com/paopaoziye" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="访问我的GitHub" data-position="top" data-delay="50">
+        <i class="fab fa-github"></i>
+    </a>
+
+
+
+    <a href="mailto:1781206070@qq.com" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="邮件联系我" data-position="top" data-delay="50">
+        <i class="fas fa-envelope-open"></i>
+    </a>
+
+
+
+
+
+
+
+    <a href="tencent://AddContact/?fromId=50&fromSubId=1&subcmd=all&uin=1781206070" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="QQ联系我: 1781206070" data-position="top" data-delay="50">
+        <i class="fab fa-qq"></i>
+    </a>
+
+
+
+
+
+
+
+    <a href="/atom.xml" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="RSS 订阅" data-position="top" data-delay="50">
+        <i class="fas fa-rss"></i>
+    </a>
+
+</div>
+    </div>
+</footer>
+
+<div class="progress-bar"></div>
+
+
+    <!-- 搜索遮罩框 -->
+<div id="searchModal" class="modal">
+    <div class="modal-content">
+        <div class="search-header">
+            <span class="title"><i class="fas fa-search" aria-hidden="true"></i>&nbsp;&nbsp;搜索</span>
+            <input type="search" id="searchInput" name="s" placeholder="请输入搜索的关键字"
+                   aria-label="搜索" class="search-input">
+        </div>
+        <div id="searchResult"></div>
+    </div>
+</div>
+
+<script type="text/javascript" src="/js/search.js"></script>
+<script type="text/javascript">
+$(function () {
+    searchFunc('/search.xml', 'searchInput', 'searchResult');
+});
+</script>
+
+    <!-- 回到顶部按钮 -->
+<div id="backTop" class="top-scroll">
+    <a class="btn-floating btn-large waves-effect waves-light" href="#!" aria-label="返回顶部">
+        <i class="fas fa-arrow-up" aria-hidden="true"></i>
+    </a>
+</div>
+
+
+    <script src="/libs/materialize/materialize.min.js"></script>
+    <script src="/libs/masonry/masonry.pkgd.min.js"></script>
+    <script src="/libs/aos/aos.js"></script>
+    <script src="/libs/scrollprogress/scrollProgress.min.js"></script>
+    <script src="/libs/lightGallery/js/lightgallery-all.min.js"></script>
+    <script src="/js/effects.js"></script>
+    <script src="/js/matery.js"></script>
+
+    <!-- Baidu Analytics -->
+
+    <!-- Baidu Push -->
+
+<script>
+    (function () {
+        var bp = document.createElement('script');
+        bp.src = 'https://zz.bdstatic.com/linksubmit/push.js';
+        var s = document.getElementsByTagName("script")[0];
+        s.parentNode.insertBefore(bp, s);
+    })();
+</script>
+
+    
+    <script async src="/libs/others/busuanzi.pure.mini.js"></script>
+    
+
+    
+
+    
+
+	
+    
+    <script>
+        window.MateryEffects.init({
+            effects: [
+                {
+                    name: 'clicklove',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/others/clicklove.js",
+                    options: { maxHearts: 32 }
+                },
+                {
+                    name: 'canvasNest',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/background/canvas-nest.js",
+                    options: {
+                        color: "0,0,255",
+                        opacity: 0.7,
+                        zIndex: -1,
+                        count: 99,
+                        fps: 30
+                    }
+                },
+                {
+                    name: 'ribbon',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/background/ribbon.min.js",
+                    options: {
+                        size: 150,
+                        alpha: 0.6,
+                        zIndex: -1,
+                        clickChange: true
+                    }
+                },
+                {
+                    name: 'ribbonDynamic',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/background/ribbon-dynamic.js",
+                    options: { fps: 30 }
+                },
+                {
+                    name: 'cursor',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/js/cursor.js",
+                    options: { maxParticles: 80 }
+                }
+            ],
+            typed: window.materyTypedConfig || null,
+            live2d: {"enabled":true,"src":"/live2dw/lib/L2Dwidget.min.js?094cbace49a39548bed64abff5988b05","options":{"pluginRootPath":"live2dw/","pluginJsPath":"lib/","pluginModelPath":"assets/","tagMode":true,"debug":false,"model":{"jsonPath":"/live2dw/assets/shizuku.model.json"},"display":{"position":"left","width":145,"height":315},"mobile":{"show":false,"scale":0.5},"react":{"opacityDefault":0.7,"opacityOnHover":0.8},"log":false}}
+        });
+    </script>
+
+    
+    <script src="/libs/instantpage/instantpage.js" type="module"></script>
+    
+
+        <style>
+            [bg-lazy] {
+                background-image: none !important;
+                background-color: #eee !important;
+            }
+        </style>
+        <script>
+            window.imageLazyLoadSetting = {
+                isSPA: false,
+                preloadRatio: 1,
+                processImages: null,
+            };
+        </script><script>window.addEventListener("load",function(){var t=/\.(gif|jpg|jpeg|tiff|png)$/i,r=/^data:image\/[a-z]+;base64,/;Array.prototype.slice.call(document.querySelectorAll("img[data-original]")).forEach(function(a){var e=a.parentNode;"A"===e.tagName&&(e.href.match(t)||e.href.match(r))&&(e.href=a.dataset.original)})});</script><script>!function(r){r.imageLazyLoadSetting.processImages=t;var e=r.imageLazyLoadSetting.isSPA,n=r.imageLazyLoadSetting.preloadRatio||1,c=a();function a(){var t=Array.prototype.slice.call(document.querySelectorAll("img[data-original]")),e=Array.prototype.slice.call(document.querySelectorAll("[bg-lazy]"));return t.concat(e)}function t(){e&&(c=a());for(var t,o=0;o<c.length;o++)0<=(t=(t=c[o]).getBoundingClientRect()).bottom&&0<=t.left&&t.top<=(r.innerHeight*n||document.documentElement.clientHeight*n)&&function(){var t,e,n,a,i=c[o];e=function(){c=c.filter(function(t){return i!==t}),r.imageLazyLoadSetting.onImageLoaded&&r.imageLazyLoadSetting.onImageLoaded(i)},(t=i).hasAttribute("bg-lazy")?(t.removeAttribute("bg-lazy"),e&&e()):(n=new Image,a=t.getAttribute("data-original"),n.onload=function(){t.src=a,t.removeAttribute("data-original"),e&&e()},t.src!==a&&(n.src=a))}()}function i(){clearTimeout(t.tId),t.tId=setTimeout(t,500)}t(),document.addEventListener("scroll",i),r.addEventListener("resize",i),r.addEventListener("orientationchange",i)}(this);</script></body>
+
+</html>

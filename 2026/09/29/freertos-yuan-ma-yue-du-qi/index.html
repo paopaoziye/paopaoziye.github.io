@@ -1,0 +1,2217 @@
+<!DOCTYPE HTML>
+<html lang="zh-CN">
+
+
+
+<head>
+    <meta charset="utf-8">
+    <meta name="keywords" content="FreeRTOS源码阅读（七）, Zfk&#39;s Study Notes">
+    <meta name="description" content="FreeRTOS任务通知">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="canonical" href="https://paopaoziye.github.io/2026/09/29/freertos-yuan-ma-yue-du-qi/">
+    <link rel="alternate" type="application/atom+xml" title="Zfk&#39;s Study Notes Atom Feed" href="/atom.xml">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="FreeRTOS源码阅读（七） | Zfk&#39;s Study Notes">
+    <meta property="og:description" content="FreeRTOS任务通知">
+    <meta property="og:url" content="https://paopaoziye.github.io/2026/09/29/freertos-yuan-ma-yue-du-qi/">
+    <meta property="og:site_name" content="Zfk&#39;s Study Notes">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="FreeRTOS源码阅读（七） | Zfk&#39;s Study Notes">
+    <meta name="twitter:description" content="FreeRTOS任务通知">
+    <meta name="twitter:url" content="https://paopaoziye.github.io/2026/09/29/freertos-yuan-ma-yue-du-qi/">
+    <meta name="renderer" content="webkit|ie-stand|ie-comp">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <!-- Global site tag (gtag.js) - Google Analytics -->
+
+
+    <title>FreeRTOS源码阅读（七） | Zfk&#39;s Study Notes</title>
+    <link rel="icon" type="image/png" href="/favicon.png">
+
+    <link rel="stylesheet" type="text/css" href="/libs/awesome/css/all.css">
+    <link rel="stylesheet" type="text/css" href="/libs/materialize/materialize.min.css">
+    <link rel="stylesheet" type="text/css" href="/libs/aos/aos.css">
+    <link rel="stylesheet" type="text/css" href="/libs/animate/animate.min.css">
+    <link rel="stylesheet" type="text/css" href="/libs/lightGallery/css/lightgallery.min.css">
+    <link rel="stylesheet" type="text/css" href="/css/matery.css">
+    <link rel="stylesheet" type="text/css" href="/css/my.css">
+
+    <script src="/libs/jquery/jquery.min.js"></script>
+
+    <style type="text/css">
+        .uk-alert {
+            margin-bottom: 5px;
+            padding: 5px;
+            background: #ebf7fd;
+            color: #2d7091;
+            border: 0px solid #ffffff;
+            border-radius: 4px;
+            text-shadow: 0 1px 0 #ffffff;
+        }
+        .uk-alert-success {
+            background: rgba(120, 199, 9, 0.1);
+            color: rgba(120, 199, 9);
+            border-left: 6px solid rgba(120, 199, 9);
+            font-weight: 600;
+        }
+        .uk-alert-warning {
+            background: #FFF8E9;
+            color: #FFB91F;
+            border-left: 6px solid #FFB91F;
+            font-weight: 600;
+        }
+        .uk-alert-danger {
+            background: #FFE6E6;
+            color: #FF7979;
+            border-left: 6px solid#FF7979;
+            font-weight: 600;
+        }
+        .uk-alert-list {
+            background: #ECF7FE;
+            color: #3CACF4;
+            border-left: 6px solid#3CACF4;
+            font-weight: 600;
+        }
+ </style>
+<meta name="generator" content="Hexo 5.4.2">
+<style>.github-emoji { position: relative; display: inline-block; width: 1.2em; min-height: 1.2em; overflow: hidden; vertical-align: top; color: transparent; }  .github-emoji > span { position: relative; z-index: 10; }  .github-emoji img, .github-emoji .fancybox { margin: 0 !important; padding: 0 !important; border: none !important; outline: none !important; text-decoration: none !important; user-select: none !important; cursor: auto !important; }  .github-emoji img { height: 1.2em !important; width: 1.2em !important; position: absolute !important; left: 50% !important; top: 50% !important; transform: translate(-50%, -50%) !important; user-select: none !important; cursor: auto !important; } .github-emoji-fallback { color: inherit; } .github-emoji-fallback img { opacity: 0 !important; }</style>
+</head>
+
+
+
+<body>
+    <header class="navbar-fixed">
+    <nav id="headNav" class="bg-color nav-transparent">
+        <div id="navContainer" class="nav-wrapper container">
+            <div class="brand-logo">
+                <a href="/" class="waves-effect waves-light">
+                    
+                    <img src="/medias/my_logo.png" class="logo-img" alt="LOGO">
+                    
+                    <span class="logo-span">Zfk&#39;s Study Notes</span>
+                </a>
+            </div>
+            
+
+<a href="#" data-target="mobile-nav" class="sidenav-trigger button-collapse" aria-label="打开导航菜单"><i class="fas fa-bars" aria-hidden="true"></i></a>
+<ul class="right nav-menu">
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/" class="waves-effect waves-light">
+      
+      <i class="fas fa-home" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>首页</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/tags" class="waves-effect waves-light">
+      
+      <i class="fas fa-tags" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>标签</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/categories" class="waves-effect waves-light">
+      
+      <i class="fas fa-bookmark" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>分类</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/archives" class="waves-effect waves-light">
+      
+      <i class="fas fa-archive" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>归档</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/about" class="waves-effect waves-light">
+      
+      <i class="fas fa-user-circle" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>关于</span>
+    </a>
+    
+  </li>
+  
+  <li>
+    <a href="#searchModal" class="modal-trigger waves-effect waves-light" aria-label="搜索">
+      <i id="searchIcon" class="fas fa-search" aria-hidden="true" style="zoom: 0.85;"></i>
+    </a>
+  </li>
+</ul>
+
+
+<div id="mobile-nav" class="side-nav sidenav">
+
+    <div class="mobile-head bg-color">
+        
+        <img src="/medias/my_logo.png" class="logo-img circle responsive-img" alt="Zfk&#39;s Study Notes">
+        
+        <div class="logo-name">Zfk&#39;s Study Notes</div>
+        <div class="logo-desc">
+            
+            嵌入式系统、通信协议、RTOS 与软件开发学习笔记
+            
+        </div>
+    </div>
+
+    
+
+    <ul class="menu-list mobile-menu-list">
+        
+        <li class="m-nav-item">
+	  
+		<a href="/" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-home"></i>
+			
+			首页
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/tags" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-tags"></i>
+			
+			标签
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/categories" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-bookmark"></i>
+			
+			分类
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/archives" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-archive"></i>
+			
+			归档
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/about" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-user-circle"></i>
+			
+			关于
+		</a>
+          
+        </li>
+        
+        
+    </ul>
+</div>
+
+
+        </div>
+
+        
+    </nav>
+
+</header>
+
+    
+
+
+
+<div class="bg-cover pd-header post-cover" style="background-image: url('/medias/featureimages/38.webp')">
+    <div class="container" style="right: 0px;left: 0px;">
+        <div class="row">
+            <div class="col s12 m12 l12">
+                <div class="brand">
+                    <h1 class="description center-align post-title">FreeRTOS源码阅读（七）</h1>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+<main class="post-container content">
+
+    
+    <link rel="stylesheet" href="/libs/tocbot/tocbot.css">
+<style>
+    #articleContent h1::before,
+    #articleContent h2::before,
+    #articleContent h3::before,
+    #articleContent h4::before,
+    #articleContent h5::before,
+    #articleContent h6::before {
+        display: block;
+        content: " ";
+        height: 100px;
+        margin-top: -100px;
+        visibility: hidden;
+    }
+
+    #articleContent :focus-visible {
+        outline: 2px solid #42b983;
+        outline-offset: 3px;
+    }
+
+    #articleContent :focus-visible {
+        outline: 2px solid #42b983;
+        outline-offset: 3px;
+    }
+
+    .toc-fixed {
+        position: fixed;
+        top: 64px;
+    }
+
+    .toc-widget {
+        width: 345px;
+        padding-left: 20px;
+    }
+
+    .toc-widget .toc-title {
+        padding: 35px 0 15px 17px;
+        font-size: 1.5rem;
+        font-weight: bold;
+        line-height: 1.5rem;
+    }
+
+    .toc-widget ol {
+        padding: 0;
+        list-style: none;
+    }
+
+    #toc-content {
+        padding-bottom: 30px;
+        overflow: auto;
+    }
+
+    #toc-content ol {
+        padding-left: 10px;
+    }
+
+    #toc-content ol li {
+        padding-left: 10px;
+    }
+
+    #toc-content .toc-link:hover {
+        color: #42b983;
+        font-weight: 700;
+        text-decoration: underline;
+    }
+
+    #toc-content .toc-link::before {
+        background-color: transparent;
+        max-height: 25px;
+
+        position: absolute;
+        right: 23.5vw;
+        display: block;
+    }
+
+    #toc-content .is-active-link {
+        color: #42b983;
+    }
+
+    #floating-toc-btn {
+        position: fixed;
+        right: 15px;
+        bottom: 76px;
+        padding-top: 15px;
+        margin-bottom: 0;
+        z-index: 998;
+    }
+
+    #floating-toc-btn .btn-floating {
+        width: 48px;
+        height: 48px;
+    }
+
+    #floating-toc-btn .btn-floating i {
+        line-height: 48px;
+        font-size: 1.4rem;
+    }
+</style>
+<div class="row">
+    <div id="main-content" class="col s12 m12 l9">
+        <!-- 文章内容详情 -->
+<div id="artDetail">
+    <div class="card">
+        <div class="card-content article-info">
+            <div class="row tag-cate">
+                <div class="col s7">
+                    
+                    <div class="article-tag">
+                        
+                            <a href="/tags/FreeRTOS/">
+                                <span class="chip bg-color">FreeRTOS</span>
+                            </a>
+                        
+                    </div>
+                    
+                </div>
+                <div class="col s5 right-align">
+                    
+                    <div class="post-cate">
+                        <i class="fas fa-bookmark fa-fw icon-category"></i>
+                        
+                            <a href="/categories/RTOS/" class="post-category">
+                                RTOS
+                            </a>
+                        
+                    </div>
+                    
+                </div>
+            </div>
+
+            <div class="post-info">
+                
+                <div class="post-date info-break-policy">
+                    <i class="far fa-calendar-minus fa-fw"></i>发布日期:&nbsp;&nbsp;
+                    2026-09-29
+                </div>
+                
+
+                
+
+                
+
+                
+
+                
+            </div>
+        </div>
+        <hr class="clearfix">
+
+        
+        <!-- 是否加载使用自带的 prismjs. -->
+        <link rel="stylesheet" href="/libs/prism/prism.css">
+        
+
+        
+
+        <div class="card-content article-card-content">
+            <div id="articleContent">
+                <h1 id="RTOS"><a href="#RTOS" class="headerlink" title="RTOS"></a>RTOS</h1><h2 id="FreeRTOS源码阅读"><a href="#FreeRTOS源码阅读" class="headerlink" title="FreeRTOS源码阅读"></a>FreeRTOS源码阅读</h2><h3 id="FreeRTOS源码阅读（七）"><a href="#FreeRTOS源码阅读（七）" class="headerlink" title="FreeRTOS源码阅读（七）"></a>FreeRTOS源码阅读（七）</h3><h4 id="任务通知"><a href="#任务通知" class="headerlink" title="任务通知"></a>任务通知</h4><p><strong>①引言</strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>FreeRTOS</code><strong>任务通知</strong>是一种直接基于<code>TCB</code>实现的<strong>轻量级通信机制</strong>，可通过<code>configUSE_TASK_NOTIFICATIONS</code>宏启用该功能</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 开启任务通知后，TCB中会出现两个成员ulNotifiedValue和ucNotifyState，分别用于保存任务通知值和任务通知状态</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 任务通知无需额外创建独立内核对象，因此能够减少内存占用和对象管理开销，同时通信路径更短，具有更高的执行效率</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 任务通知只能直接作用于指定任务，并且每次只能传递32位数据，在多消息缓存、多接收者和复杂数据传递场景下灵活性较低</div>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/* 任务通知槽的状态：未等待通知、正在等待通知、已收到通知 */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name">taskNOT_WAITING_NOTIFICATION</span>              <span class="token expression"><span class="token punctuation">(</span> <span class="token punctuation">(</span> <span class="token class-name">uint8_t</span> <span class="token punctuation">)</span> <span class="token number">0</span> <span class="token punctuation">)</span>                  </span><span class="token comment">// 该槽处于未等待通知状态</span></span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name">taskWAITING_NOTIFICATION</span>                  <span class="token expression"><span class="token punctuation">(</span> <span class="token punctuation">(</span> <span class="token class-name">uint8_t</span> <span class="token punctuation">)</span> <span class="token number">1</span> <span class="token punctuation">)</span>                  </span><span class="token comment">// 任务正在等待该槽的通知</span></span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name">taskNOTIFICATION_RECEIVED</span>                 <span class="token expression"><span class="token punctuation">(</span> <span class="token punctuation">(</span> <span class="token class-name">uint8_t</span> <span class="token punctuation">)</span> <span class="token number">2</span> <span class="token punctuation">)</span>                  </span><span class="token comment">// 该槽已经收到尚未处理的通知</span></span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 任务控制块中与任务通知相关的成员
+ */</span>
+<span class="token keyword">typedef</span> <span class="token keyword">struct</span> <span class="token class-name">tskTaskControlBlock</span>       
+<span class="token punctuation">{</span>
+    <span class="token comment">// configUSE_TASK_NOTIFICATIONS 为 1 时，为任务创建通知值和通知状态数组</span>
+    <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configUSE_TASK_NOTIFICATIONS <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+        <span class="token keyword">volatile</span> <span class="token class-name">uint32_t</span> ulNotifiedValue<span class="token punctuation">[</span> configTASK_NOTIFICATION_ARRAY_ENTRIES <span class="token punctuation">]</span><span class="token punctuation">;</span>  <span class="token comment">// 每个任务通知槽携带的 32 位通知值</span>
+        <span class="token keyword">volatile</span> <span class="token class-name">uint8_t</span> ucNotifyState<span class="token punctuation">[</span> configTASK_NOTIFICATION_ARRAY_ENTRIES <span class="token punctuation">]</span><span class="token punctuation">;</span>     <span class="token comment">// 各通知槽的通知状态</span>
+    <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+<span class="token punctuation">}</span> tskTCB<span class="token punctuation">;</span>
+
+<span class="token keyword">typedef</span> tskTCB TCB_t<span class="token punctuation">;</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">include</span> <span class="token string">"FreeRTOS.h"</span></span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">include</span> <span class="token string">"task.h"</span></span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">include</span> <span class="token string">&lt;stdint.h&gt;</span></span>
+
+<span class="token comment">/* 接收任务句柄 */</span>
+<span class="token keyword">static</span> TaskHandle_t xReceiverTaskHandle <span class="token operator">=</span> <span class="token constant">NULL</span><span class="token punctuation">;</span>
+
+<span class="token comment">/* 用于调试器观察接收到的数据 */</span>
+<span class="token keyword">volatile</span> <span class="token class-name">uint32_t</span> ulReceivedData <span class="token operator">=</span> <span class="token number">0</span><span class="token punctuation">;</span>
+
+
+<span class="token comment">/* 接收任务 */</span>
+<span class="token keyword">static</span> <span class="token keyword">void</span> <span class="token function">vReceiverTask</span><span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token operator">*</span> pvParameters <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token class-name">uint32_t</span> ulNotifyValue<span class="token punctuation">;</span>
+
+    <span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token punctuation">)</span> pvParameters<span class="token punctuation">;</span>
+
+    <span class="token keyword">for</span><span class="token punctuation">(</span> <span class="token punctuation">;</span><span class="token punctuation">;</span> <span class="token punctuation">)</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">/*
+         * 等待任务通知
+         *
+         * 0x00000000UL：进入等待前不清除通知值
+         * 0xFFFFFFFFUL：收到通知后清除全部通知值
+         * &amp;ulNotifyValue：保存收到的通知值
+         * portMAX_DELAY：无限等待
+         */</span>
+        <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token function">xTaskNotifyWait</span><span class="token punctuation">(</span>
+                <span class="token number">0x00000000UL</span><span class="token punctuation">,</span>
+                <span class="token number">0xFFFFFFFFUL</span><span class="token punctuation">,</span>
+                <span class="token operator">&amp;</span>ulNotifyValue<span class="token punctuation">,</span>
+                portMAX_DELAY <span class="token punctuation">)</span> <span class="token operator">==</span> pdTRUE <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">/* 保存收到的数据，方便调试器观察 */</span>
+            ulReceivedData <span class="token operator">=</span> ulNotifyValue<span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+
+
+<span class="token comment">/* 发送任务 */</span>
+<span class="token keyword">static</span> <span class="token keyword">void</span> <span class="token function">vSenderTask</span><span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token operator">*</span> pvParameters <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token class-name">uint32_t</span> ulSendValue <span class="token operator">=</span> <span class="token number">0</span><span class="token punctuation">;</span>
+
+    <span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token punctuation">)</span> pvParameters<span class="token punctuation">;</span>
+
+    <span class="token keyword">for</span><span class="token punctuation">(</span> <span class="token punctuation">;</span><span class="token punctuation">;</span> <span class="token punctuation">)</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">/* 每隔 1 秒发送一次 */</span>
+        <span class="token function">vTaskDelay</span><span class="token punctuation">(</span> <span class="token function">pdMS_TO_TICKS</span><span class="token punctuation">(</span> <span class="token number">1000</span> <span class="token punctuation">)</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        ulSendValue<span class="token operator">++</span><span class="token punctuation">;</span>
+
+        <span class="token comment">/*
+         * 向 Receiver 发送通知
+         * eSetValueWithOverwrite：
+         * 直接使用 ulSendValue 覆盖目标任务的通知值
+         */</span>
+        <span class="token function">xTaskNotify</span><span class="token punctuation">(</span>
+            xReceiverTaskHandle<span class="token punctuation">,</span>
+            ulSendValue<span class="token punctuation">,</span>
+            eSetValueWithOverwrite
+        <span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+
+
+<span class="token keyword">int</span> <span class="token function">main</span><span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    BaseType_t xReturn<span class="token punctuation">;</span>
+
+    <span class="token comment">/*
+     * 创建接收任务
+     * 优先级设为 2
+     */</span>
+    xReturn <span class="token operator">=</span> <span class="token function">xTaskCreate</span><span class="token punctuation">(</span>
+        vReceiverTask<span class="token punctuation">,</span>
+        <span class="token string">"Receiver"</span><span class="token punctuation">,</span>
+        <span class="token number">256</span><span class="token punctuation">,</span>
+        <span class="token constant">NULL</span><span class="token punctuation">,</span>
+        <span class="token number">2</span><span class="token punctuation">,</span>
+        <span class="token operator">&amp;</span>xReceiverTaskHandle
+    <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token function">configASSERT</span><span class="token punctuation">(</span> xReturn <span class="token operator">==</span> pdPASS <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">/*
+     * 创建发送任务
+     * 优先级设为 1
+     */</span>
+    xReturn <span class="token operator">=</span> <span class="token function">xTaskCreate</span><span class="token punctuation">(</span>
+        vSenderTask<span class="token punctuation">,</span>
+        <span class="token string">"Sender"</span><span class="token punctuation">,</span>
+        <span class="token number">256</span><span class="token punctuation">,</span>
+        <span class="token constant">NULL</span><span class="token punctuation">,</span>
+        <span class="token number">1</span><span class="token punctuation">,</span>
+        <span class="token constant">NULL</span>
+    <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token function">configASSERT</span><span class="token punctuation">(</span> xReturn <span class="token operator">==</span> pdPASS <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">/* 启动调度器 */</span>
+    <span class="token function">vTaskStartScheduler</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">/* 正常情况下不会执行到这里 */</span>
+    <span class="token keyword">for</span><span class="token punctuation">(</span> <span class="token punctuation">;</span><span class="token punctuation">;</span> <span class="token punctuation">)</span>
+    <span class="token punctuation">{</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p><strong>②通知发送</strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>FreeRTOS</code>提供<code>xTaskNotify</code>、<code>xTaskNotifyAndQuery</code>和<code>xTaskNotifyGive</code>等接口，本质上都是对<code>xTaskGenericNotify</code>的封装</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> xTaskGenericNotify会更新目标任务的通知值与通知状态，若目标任务正在等待通知，则将其解除阻塞并在必要时请求重新调度</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> eAction用于控制任务通知值的更新方式，可以通过eIncrement或eSetValueWithOverwrite实现轻量信号量和单值邮箱</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> eSetValueWithoutOverwrite遇到尚未处理的通知时会返回pdFAIL，因此发送方需要检查返回值，避免新数据未能写入</div>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c">
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name">tskDEFAULT_INDEX_TO_NOTIFY</span>    <span class="token expression"><span class="token punctuation">(</span> <span class="token number">0</span> <span class="token punctuation">)</span></span></span>
+
+<span class="token comment">/*
+ * 函数功能：
+ * 固定使用通知槽 0；不取回更新前通知值
+ * 更新目标任务指定槽的通知值与待处理状态，并在需要时解除通知等待；不会复制外部数据
+ *
+ * 参数：
+ * xTaskToNotify  输入，接收任务通知的目标任务句柄
+ * ulValue        输入，通知数值或位掩码，具体解释由 eAction 决定
+ * eAction        输入，通知值的处理方式：仅唤醒、置位、递增或覆盖写入等
+ *
+ * 返回值：
+ * pdPASS  通知发送成功
+ * pdFAIL  eSetValueWithoutOverwrite 遇到尚未处理的通知
+ */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">xTaskNotify</span><span class="token expression"><span class="token punctuation">(</span> xTaskToNotify<span class="token punctuation">,</span> ulValue<span class="token punctuation">,</span> eAction <span class="token punctuation">)</span> </span><span class="token punctuation">\</span>
+    <span class="token expression"><span class="token function">xTaskGenericNotify</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> xTaskToNotify <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> tskDEFAULT_INDEX_TO_NOTIFY <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> ulValue <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> eAction <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token constant">NULL</span> <span class="token punctuation">)</span></span></span>
+<span class="token comment">/*
+ * 函数功能：
+ * 使用参数指定通知槽；不取回更新前通知值
+ * 更新目标任务指定槽的通知值与待处理状态，并在需要时解除通知等待；不会复制外部数据
+ *
+ * 参数：
+ * xTaskToNotify    输入，接收任务通知的目标任务句柄
+ * uxIndexToNotify  输入，目标通知槽索引，必须小于 configTASK_NOTIFICATION_ARRAY_ENTRIES
+ * ulValue          输入，通知数值或位掩码，具体解释由 eAction 决定
+ * eAction          输入，通知值的处理方式：仅唤醒、置位、递增或覆盖写入等
+ *
+ * 返回值：
+ * pdPASS  通知发送成功
+ * pdFAIL  eSetValueWithoutOverwrite 遇到尚未处理的通知
+ */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">xTaskNotifyIndexed</span><span class="token expression"><span class="token punctuation">(</span> xTaskToNotify<span class="token punctuation">,</span> uxIndexToNotify<span class="token punctuation">,</span> ulValue<span class="token punctuation">,</span> eAction <span class="token punctuation">)</span> </span><span class="token punctuation">\</span>
+    <span class="token expression"><span class="token function">xTaskGenericNotify</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> xTaskToNotify <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> uxIndexToNotify <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> ulValue <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> eAction <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token constant">NULL</span> <span class="token punctuation">)</span></span></span>
+
+<span class="token comment">/*
+ * 函数功能：
+ * 固定使用通知槽 0；通过输出参数取回更新前通知值
+ * 更新目标任务指定槽的通知值与待处理状态，并在需要时解除通知等待；不会复制外部数据
+ *
+ * 参数：
+ * xTaskToNotify           输入，接收任务通知的目标任务句柄
+ * ulValue                 输入，通知数值或位掩码，具体解释由 eAction 决定
+ * eAction                 输入，通知值的处理方式：仅唤醒、置位、递增或覆盖写入等
+ * pulPreviousNotifyValue  输出，接收更新前的通知值
+ *
+ * 返回值：
+ * pdPASS  通知发送成功
+ * pdFAIL  eSetValueWithoutOverwrite 遇到尚未处理的通知
+ */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">xTaskNotifyAndQuery</span><span class="token expression"><span class="token punctuation">(</span> xTaskToNotify<span class="token punctuation">,</span> ulValue<span class="token punctuation">,</span> eAction<span class="token punctuation">,</span> pulPreviousNotifyValue <span class="token punctuation">)</span> </span><span class="token punctuation">\</span>
+    <span class="token expression"><span class="token function">xTaskGenericNotify</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> xTaskToNotify <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> tskDEFAULT_INDEX_TO_NOTIFY <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> ulValue <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> eAction <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> pulPreviousNotifyValue <span class="token punctuation">)</span> <span class="token punctuation">)</span></span></span>
+<span class="token comment">/*
+ * 函数功能：
+ * 使用参数指定通知槽；通过输出参数取回更新前通知值
+ * 更新目标任务指定槽的通知值与待处理状态，并在需要时解除通知等待；不会复制外部数据
+ *
+ * 参数：
+ * xTaskToNotify           输入，接收任务通知的目标任务句柄
+ * uxIndexToNotify         输入，目标通知槽索引，必须小于 configTASK_NOTIFICATION_ARRAY_ENTRIES
+ * ulValue                 输入，通知数值或位掩码，具体解释由 eAction 决定
+ * eAction                 输入，通知值的处理方式：仅唤醒、置位、递增或覆盖写入等
+ * pulPreviousNotifyValue  输出，接收更新前的通知值
+ *
+ * 返回值：
+ * pdPASS  通知发送成功
+ * pdFAIL  eSetValueWithoutOverwrite 遇到尚未处理的通知
+ */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">xTaskNotifyAndQueryIndexed</span><span class="token expression"><span class="token punctuation">(</span> xTaskToNotify<span class="token punctuation">,</span> uxIndexToNotify<span class="token punctuation">,</span> ulValue<span class="token punctuation">,</span> eAction<span class="token punctuation">,</span> pulPreviousNotifyValue <span class="token punctuation">)</span> </span><span class="token punctuation">\</span>
+    <span class="token expression"><span class="token function">xTaskGenericNotify</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> xTaskToNotify <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> uxIndexToNotify <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> ulValue <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> eAction <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> pulPreviousNotifyValue <span class="token punctuation">)</span> <span class="token punctuation">)</span></span></span>
+
+<span class="token comment">/*
+ * 函数功能：
+ * 递增通知槽 0的值并设置待处理状态，可解除目标通知等待
+ *
+ * 参数：
+ * xTaskToNotify  输入，接收任务通知的目标任务句柄
+ *
+ * 返回值：
+ * pdPASS  通知计数已递增并已设置通知状态
+ */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">xTaskNotifyGive</span><span class="token expression"><span class="token punctuation">(</span> xTaskToNotify <span class="token punctuation">)</span> </span><span class="token punctuation">\</span>
+    <span class="token expression"><span class="token function">xTaskGenericNotify</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> xTaskToNotify <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> tskDEFAULT_INDEX_TO_NOTIFY <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> <span class="token number">0</span> <span class="token punctuation">)</span><span class="token punctuation">,</span> eIncrement<span class="token punctuation">,</span> <span class="token constant">NULL</span> <span class="token punctuation">)</span></span></span>
+<span class="token comment">/*
+ * 函数功能：
+ * 递增指定通知槽的值并设置待处理状态，可解除目标通知等待
+ *
+ * 参数：
+ * xTaskToNotify    输入，接收任务通知的目标任务句柄
+ * uxIndexToNotify  输入，目标通知槽索引，必须小于 configTASK_NOTIFICATION_ARRAY_ENTRIES
+ *
+ * 返回值：
+ * pdPASS  通知计数已递增并已设置通知状态
+ */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">xTaskNotifyGiveIndexed</span><span class="token expression"><span class="token punctuation">(</span> xTaskToNotify<span class="token punctuation">,</span> uxIndexToNotify <span class="token punctuation">)</span> </span><span class="token punctuation">\</span>
+    <span class="token expression"><span class="token function">xTaskGenericNotify</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> xTaskToNotify <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> uxIndexToNotify <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> <span class="token number">0</span> <span class="token punctuation">)</span><span class="token punctuation">,</span> eIncrement<span class="token punctuation">,</span> <span class="token constant">NULL</span> <span class="token punctuation">)</span></span></span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 从任务上下文向目标任务发送通知，按 eAction 更新通知值并解除通知等待
+ *
+ * 参数：
+ * xTaskToNotify                 目标任务句柄
+ * uxIndexToNotify               目标通知数组下标
+ * ulValue                       按 eAction 解释的位集或新值
+ * eAction                       通知值的更新方式
+ * pulPreviousNotificationValue  可选输出参数，接收更新前的通知值
+ *
+ * 返回值：
+ * pdPASS  通知发送成功
+ * pdFAIL  eSetValueWithoutOverwrite 遇到尚未处理的通知
+ */</span>
+BaseType_t <span class="token function">xTaskGenericNotify</span><span class="token punctuation">(</span> TaskHandle_t xTaskToNotify<span class="token punctuation">,</span>
+                                UBaseType_t uxIndexToNotify<span class="token punctuation">,</span>
+                                <span class="token class-name">uint32_t</span> ulValue<span class="token punctuation">,</span>
+                                eNotifyAction eAction<span class="token punctuation">,</span>
+                                <span class="token class-name">uint32_t</span> <span class="token operator">*</span> pulPreviousNotificationValue <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 指向被通知任务的控制块</span>
+    TCB_t <span class="token operator">*</span> pxTCB<span class="token punctuation">;</span>
+    <span class="token comment">// 保存任务通知操作的结果</span>
+    BaseType_t xReturn <span class="token operator">=</span> pdPASS<span class="token punctuation">;</span>
+    <span class="token comment">// 保留通知前状态，用于判定是否需要解除阻塞</span>
+    <span class="token class-name">uint8_t</span> ucOriginalNotifyState<span class="token punctuation">;</span>
+
+    <span class="token comment">// 验证通知下标小于 configTASK_NOTIFICATION_ARRAY_ENTRIES</span>
+    <span class="token function">configASSERT</span><span class="token punctuation">(</span> uxIndexToNotify <span class="token operator">&lt;</span> configTASK_NOTIFICATION_ARRAY_ENTRIES <span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token comment">// 确认已提供要通知的任务句柄</span>
+    <span class="token function">configASSERT</span><span class="token punctuation">(</span> xTaskToNotify <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// TaskHandle_t 在内核中直接对应 TCB 指针</span>
+    pxTCB <span class="token operator">=</span> xTaskToNotify<span class="token punctuation">;</span>
+
+    <span class="token comment">// 保护通知值、通知状态和任务链表的联合更新</span>
+    <span class="token function">taskENTER_CRITICAL</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 若调用者需要，在修改前返回原通知值</span>
+        <span class="token keyword">if</span><span class="token punctuation">(</span> pulPreviousNotificationValue <span class="token operator">!=</span> <span class="token constant">NULL</span> <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token operator">*</span>pulPreviousNotificationValue <span class="token operator">=</span> pxTCB<span class="token operator">-&gt;</span>ulNotifiedValue<span class="token punctuation">[</span> uxIndexToNotify <span class="token punctuation">]</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+
+        <span class="token comment">// 保存发送通知前的通知状态</span>
+        ucOriginalNotifyState <span class="token operator">=</span> pxTCB<span class="token operator">-&gt;</span>ucNotifyState<span class="token punctuation">[</span> uxIndexToNotify <span class="token punctuation">]</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 将该通知槽标记为已收到通知</span>
+        pxTCB<span class="token operator">-&gt;</span>ucNotifyState<span class="token punctuation">[</span> uxIndexToNotify <span class="token punctuation">]</span> <span class="token operator">=</span> taskNOTIFICATION_RECEIVED<span class="token punctuation">;</span>
+
+        <span class="token comment">// eAction 决定 ulValue 是作为位掩码、新数值，还是完全不修改数值</span>
+        <span class="token keyword">switch</span><span class="token punctuation">(</span> eAction <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token keyword">case</span> eSetBits<span class="token operator">:</span>
+                <span class="token comment">// 按位或合并新旧通知值</span>
+                pxTCB<span class="token operator">-&gt;</span>ulNotifiedValue<span class="token punctuation">[</span> uxIndexToNotify <span class="token punctuation">]</span> <span class="token operator">|=</span> ulValue<span class="token punctuation">;</span>
+                <span class="token keyword">break</span><span class="token punctuation">;</span>
+
+            <span class="token keyword">case</span> eIncrement<span class="token operator">:</span>
+                <span class="token comment">// 将通知值当作计数器递增</span>
+                <span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>ulNotifiedValue<span class="token punctuation">[</span> uxIndexToNotify <span class="token punctuation">]</span> <span class="token punctuation">)</span><span class="token operator">++</span><span class="token punctuation">;</span>
+                <span class="token keyword">break</span><span class="token punctuation">;</span>
+
+            <span class="token keyword">case</span> eSetValueWithOverwrite<span class="token operator">:</span>
+                <span class="token comment">// 无条件用 ulValue 替换原值</span>
+                pxTCB<span class="token operator">-&gt;</span>ulNotifiedValue<span class="token punctuation">[</span> uxIndexToNotify <span class="token punctuation">]</span> <span class="token operator">=</span> ulValue<span class="token punctuation">;</span>
+                <span class="token keyword">break</span><span class="token punctuation">;</span>
+
+            <span class="token keyword">case</span> eSetValueWithoutOverwrite<span class="token operator">:</span>
+                <span class="token comment">// 仅在没有待消费通知时写入，避免覆盖未处理数值</span>
+                <span class="token keyword">if</span><span class="token punctuation">(</span> ucOriginalNotifyState <span class="token operator">!=</span> taskNOTIFICATION_RECEIVED <span class="token punctuation">)</span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// 没有待处理通知时，保存新的通知值</span>
+                    pxTCB<span class="token operator">-&gt;</span>ulNotifiedValue<span class="token punctuation">[</span> uxIndexToNotify <span class="token punctuation">]</span> <span class="token operator">=</span> ulValue<span class="token punctuation">;</span>
+                <span class="token punctuation">}</span>
+                <span class="token keyword">else</span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// 保留原值并向调用者报告不覆盖写入失败</span>
+                    xReturn <span class="token operator">=</span> pdFAIL<span class="token punctuation">;</span>
+                <span class="token punctuation">}</span>
+                <span class="token keyword">break</span><span class="token punctuation">;</span>
+
+            <span class="token keyword">case</span> eNoAction<span class="token operator">:</span>
+                <span class="token comment">// 只更新通知状态，不改变通知值</span>
+                <span class="token keyword">break</span><span class="token punctuation">;</span>
+
+            <span class="token keyword">default</span><span class="token operator">:</span>
+                <span class="token comment">// 通知动作不在支持的枚举范围内，用 tick 值为零的断言检查此路径</span>
+                <span class="token function">configASSERT</span><span class="token punctuation">(</span> xTickCount <span class="token operator">==</span> <span class="token punctuation">(</span> TickType_t <span class="token punctuation">)</span> <span class="token number">0</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+                <span class="token keyword">break</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+
+        <span class="token comment">// 只有目标正因等待通知而阻塞时才需要迁回就绪链表</span>
+        <span class="token keyword">if</span><span class="token punctuation">(</span> ucOriginalNotifyState <span class="token operator">==</span> taskWAITING_NOTIFICATION <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 将任务移出所在的延时链表或挂起链表</span>
+            <span class="token function">listREMOVE_ITEM</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>xStateListItem <span class="token punctuation">)</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token comment">// 将任务加入对应优先级的就绪链表</span>
+            <span class="token function">prvAddTaskToReadyList</span><span class="token punctuation">(</span> pxTCB <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// 通知等待不使用对象事件链表，确认事件项仍保持未挂接</span>
+            <span class="token function">configASSERT</span><span class="token punctuation">(</span> <span class="token function">listLIST_ITEM_CONTAINER</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>xEventListItem <span class="token punctuation">)</span> <span class="token punctuation">)</span> <span class="token operator">==</span> <span class="token constant">NULL</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// configUSE_TICKLESS_IDLE 不为 0 时，启用 Tickless Idle 时，通知唤醒需重算下一次唤醒时间</span>
+            <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configUSE_TICKLESS_IDLE <span class="token operator">!=</span> <span class="token number">0</span> <span class="token punctuation">)</span></span></span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 更新下一任务的唤醒时刻</span>
+                <span class="token function">prvResetNextTaskUnblockTime</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+            <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+
+            <span class="token comment">// 启用抢占时，检查是否需要切换任务</span>
+            <span class="token function">taskYIELD_ANY_CORE_IF_USING_PREEMPTION</span><span class="token punctuation">(</span> pxTCB <span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span>
+    <span class="token comment">// 退出临界区，结束本次共享状态保护</span>
+    <span class="token function">taskEXIT_CRITICAL</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 返回通知发送结果</span>
+    <span class="token keyword">return</span> xReturn<span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p><strong>③通知接收</strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>FreeRTOS</code>提供<code>xTaskNotifyWait</code>和<code>ulTaskNotifyTake</code>等接口，分别对应<strong>普通任务通知接收</strong>和<strong>计数型任务通知接收</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> xTaskNotifyWait等的底层实现是xTaskGenericNotifyWait，ulTaskNotifyTake等的底层实现是ulTaskGenericNotifyTake</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> xTaskGenericNotifyWait基于通知状态判断是否需要阻塞，ulTaskGenericNotifyTake基于通知值是否为零判断是否需要阻塞</div>
+<blockquote>
+<p>需要阻塞时，两者都会将对应<strong>任务通知状态</strong>修改为<code>taskWAITING_NOTIFICATION</code>，随后将任务加入<strong>延时列表</strong>并触发<strong>任务调度</strong></p>
+</blockquote>
+<blockquote>
+<p>注意任务因等待通知阻塞时，只需要将<code>xStateListItem</code>加入延时列表，不需要将<code>xEventListItem</code>挂载到对应事件列表</p>
+</blockquote>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> xTaskNotifyWait的ulBitsToClearOnEntry仅在无待处理通知且准备阻塞时执行，ulBitsToClearOnExit仅在成功收到通知后执行</div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> 任务通知的发送与接收接口需要根据通知语义配套使用，不能随意混用，否则可能出现通知已发送，但接收方无法正确处理的情况</div>
+<blockquote>
+<p>如发送方使用<code>xTaskNotify</code>且使用<code>eNoAction</code>，而接收方使用<code>ulTaskNotifyTake</code>，会出现<strong>任务已被唤醒</strong>但通知计数仍为<code>0</code>的情况</p>
+</blockquote>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 固定使用通知槽 0
+ * 等待当前任务指定槽的通知，按掩码清除入口或出口通知位；有待处理通知时入口清位不会执行
+ *
+ * 参数：
+ * ulBitsToClearOnEntry  输入，开始等待且没有待处理通知时清除的通知位掩码
+ * ulBitsToClearOnExit   输入，成功取得通知后清除的通知位掩码
+ * pulNotificationValue  输出，可选地接收出口清位之前的通知值
+ * xTicksToWait          输入，最长等待节拍数；0 表示立即尝试，portMAX_DELAY 的无限等待语义依接口与配置成立
+ *
+ * 返回值：
+ * pdTRUE   收到了指定槽的通知
+ * pdFALSE  等待结束时没有收到通知
+ */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">xTaskNotifyWait</span><span class="token expression"><span class="token punctuation">(</span> ulBitsToClearOnEntry<span class="token punctuation">,</span> ulBitsToClearOnExit<span class="token punctuation">,</span> pulNotificationValue<span class="token punctuation">,</span> xTicksToWait <span class="token punctuation">)</span> </span><span class="token punctuation">\</span>
+    <span class="token expression"><span class="token function">xTaskGenericNotifyWait</span><span class="token punctuation">(</span> tskDEFAULT_INDEX_TO_NOTIFY<span class="token punctuation">,</span> <span class="token punctuation">(</span> ulBitsToClearOnEntry <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> ulBitsToClearOnExit <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> pulNotificationValue <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> xTicksToWait <span class="token punctuation">)</span> <span class="token punctuation">)</span></span></span>
+<span class="token comment">/*
+ * 函数功能：
+ * 使用调用参数指定的通知槽
+ * 等待当前任务指定槽的通知，按掩码清除入口或出口通知位；有待处理通知时入口清位不会执行
+ *
+ * 参数：
+ * uxIndexToWaitOn       输入，当前任务等待的通知槽索引
+ * ulBitsToClearOnEntry  输入，开始等待且没有待处理通知时清除的通知位掩码
+ * ulBitsToClearOnExit   输入，成功取得通知后清除的通知位掩码
+ * pulNotificationValue  输出，可选地接收出口清位之前的通知值
+ * xTicksToWait          输入，最长等待节拍数；0 表示立即尝试，portMAX_DELAY 的无限等待语义依接口与配置成立
+ *
+ * 返回值：
+ * pdTRUE   收到了指定槽的通知
+ * pdFALSE  等待结束时没有收到通知
+ */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">xTaskNotifyWaitIndexed</span><span class="token expression"><span class="token punctuation">(</span> uxIndexToWaitOn<span class="token punctuation">,</span> ulBitsToClearOnEntry<span class="token punctuation">,</span> ulBitsToClearOnExit<span class="token punctuation">,</span> pulNotificationValue<span class="token punctuation">,</span> xTicksToWait <span class="token punctuation">)</span> </span><span class="token punctuation">\</span>
+    <span class="token expression"><span class="token function">xTaskGenericNotifyWait</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> uxIndexToWaitOn <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> ulBitsToClearOnEntry <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> ulBitsToClearOnExit <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> pulNotificationValue <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> xTicksToWait <span class="token punctuation">)</span> <span class="token punctuation">)</span></span></span>
+<span class="token comment">/*
+ * 函数功能：
+ * 固定使用通知槽 0
+ * 等待当前任务指定通知槽的值非零，退出时按参数选择清零或减一
+ *
+ * 参数：
+ * xClearCountOnExit  输入，pdTRUE 时把通知计数清零，pdFALSE 时只减一
+ * xTicksToWait       输入，最长等待 tick 数；0 表示立即尝试，INCLUDE_vTaskSuspend 为 1 时 portMAX_DELAY 表示无限等待
+ *
+ * 返回值：
+ * 大于 0  清零或减一之前的通知计数
+ * 0       等待结束时通知计数仍为零
+ */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">ulTaskNotifyTake</span><span class="token expression"><span class="token punctuation">(</span> xClearCountOnExit<span class="token punctuation">,</span> xTicksToWait <span class="token punctuation">)</span> </span><span class="token punctuation">\</span>
+    <span class="token expression"><span class="token function">ulTaskGenericNotifyTake</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> tskDEFAULT_INDEX_TO_NOTIFY <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> xClearCountOnExit <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> xTicksToWait <span class="token punctuation">)</span> <span class="token punctuation">)</span></span></span>
+<span class="token comment">/*
+ * 函数功能：
+ * 使用调用参数指定的通知槽
+ * 等待当前任务指定通知槽的值非零，退出时按参数选择清零或减一
+ *
+ * 参数：
+ * uxIndexToWaitOn    输入，当前任务等待的通知槽索引
+ * xClearCountOnExit  输入，pdTRUE 时把通知计数清零，pdFALSE 时只减一
+ * xTicksToWait       输入，最长等待 tick 数；0 表示立即尝试，INCLUDE_vTaskSuspend 为 1 时 portMAX_DELAY 表示无限等待
+ *
+ * 返回值：
+ * 大于 0  清零或减一之前的通知计数
+ * 0       等待结束时通知计数仍为零
+ */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">ulTaskNotifyTakeIndexed</span><span class="token expression"><span class="token punctuation">(</span> uxIndexToWaitOn<span class="token punctuation">,</span> xClearCountOnExit<span class="token punctuation">,</span> xTicksToWait <span class="token punctuation">)</span> </span><span class="token punctuation">\</span>
+    <span class="token expression"><span class="token function">ulTaskGenericNotifyTake</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> uxIndexToWaitOn <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> xClearCountOnExit <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> xTicksToWait <span class="token punctuation">)</span> <span class="token punctuation">)</span></span></span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 等待当前任务的指定通知，并按入参掩码在进入和退出时清除通知值位
+ *
+ * 参数：
+ * uxIndexToWaitOn       要等待的通知数组下标
+ * ulBitsToClearOnEntry  确认尚无待取通知后先清除的位
+ * ulBitsToClearOnExit   成功取得通知后清除的位
+ * pulNotificationValue  可选输出参数，接收退出前的通知值
+ * xTicksToWait          最长等待 tick 数
+ *
+ * 返回值：
+ * pdTRUE   本次调用取得通知
+ * pdFALSE  等待超时或未收到通知
+ */</span>
+BaseType_t <span class="token function">xTaskGenericNotifyWait</span><span class="token punctuation">(</span> UBaseType_t uxIndexToWaitOn<span class="token punctuation">,</span>
+                                    <span class="token class-name">uint32_t</span> ulBitsToClearOnEntry<span class="token punctuation">,</span>
+                                    <span class="token class-name">uint32_t</span> ulBitsToClearOnExit<span class="token punctuation">,</span>
+                                    <span class="token class-name">uint32_t</span> <span class="token operator">*</span> pulNotificationValue<span class="token punctuation">,</span>
+                                    TickType_t xTicksToWait <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// xReturn 保存等待结果，xAlreadyYielded 保存恢复调度器的切换结果，xShouldBlock 标记是否需要阻塞</span>
+    BaseType_t xReturn<span class="token punctuation">,</span> xAlreadyYielded<span class="token punctuation">,</span> xShouldBlock <span class="token operator">=</span> pdFALSE<span class="token punctuation">;</span>
+
+    <span class="token comment">// 通知下标必须落在当前 TCB 的通知数组范围内</span>
+    <span class="token function">configASSERT</span><span class="token punctuation">(</span> uxIndexToWaitOn <span class="token operator">&lt;</span> configTASK_NOTIFICATION_ARRAY_ENTRIES <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 没有待取通知且等待时间非零时，才进入阻塞准备流程</span>
+    <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> pxCurrentTCB<span class="token operator">-&gt;</span>ucNotifyState<span class="token punctuation">[</span> uxIndexToWaitOn <span class="token punctuation">]</span> <span class="token operator">!=</span> taskNOTIFICATION_RECEIVED <span class="token punctuation">)</span> <span class="token operator">&amp;&amp;</span> <span class="token punctuation">(</span> xTicksToWait <span class="token operator">&gt;</span> <span class="token punctuation">(</span> TickType_t <span class="token punctuation">)</span> <span class="token number">0</span> <span class="token punctuation">)</span> <span class="token punctuation">)</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 挂起调度器，保护后面的阻塞操作</span>
+        <span class="token function">vTaskSuspendAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 进入临界区，复查通知状态并设置等待状态</span>
+            <span class="token function">taskENTER_CRITICAL</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 再次检查是否有待取通知，因为vTaskSuspendAll()只是暂停任务调度，并不会屏蔽中断</span>
+                <span class="token comment">// vTaskSuspendAll() 和 taskENTER_CRITICAL() 期间仍可能有 ISR 发送通知，需避免覆盖通知状态导致错误阻塞</span>
+                <span class="token keyword">if</span><span class="token punctuation">(</span> pxCurrentTCB<span class="token operator">-&gt;</span>ucNotifyState<span class="token punctuation">[</span> uxIndexToWaitOn <span class="token punctuation">]</span> <span class="token operator">!=</span> taskNOTIFICATION_RECEIVED <span class="token punctuation">)</span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// 清除入口掩码指定的通知值位</span>
+                    pxCurrentTCB<span class="token operator">-&gt;</span>ulNotifiedValue<span class="token punctuation">[</span> uxIndexToWaitOn <span class="token punctuation">]</span> <span class="token operator">&amp;=</span> <span class="token operator">~</span>ulBitsToClearOnEntry<span class="token punctuation">;</span>
+
+                    <span class="token comment">// 将当前通知槽标记为等待通知</span>
+                    pxCurrentTCB<span class="token operator">-&gt;</span>ucNotifyState<span class="token punctuation">[</span> uxIndexToWaitOn <span class="token punctuation">]</span> <span class="token operator">=</span> taskWAITING_NOTIFICATION<span class="token punctuation">;</span>
+
+                    <span class="token comment">// 记录本次确实需要迁入延时链表</span>
+                    xShouldBlock <span class="token operator">=</span> pdTRUE<span class="token punctuation">;</span>
+                <span class="token punctuation">}</span>
+            <span class="token punctuation">}</span>
+            <span class="token comment">// 退出临界区，结束本次共享状态保护</span>
+            <span class="token function">taskEXIT_CRITICAL</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// 只有复查后仍无通知时才把当前任务加入延时链表</span>
+            <span class="token keyword">if</span><span class="token punctuation">(</span> xShouldBlock <span class="token operator">==</span> pdTRUE <span class="token punctuation">)</span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 将当前任务移入相应的等待链表</span>
+                <span class="token function">prvAddCurrentTaskToDelayedList</span><span class="token punctuation">(</span> xTicksToWait<span class="token punctuation">,</span> pdTRUE <span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+        <span class="token punctuation">}</span>
+        <span class="token comment">// 恢复调度器，并保存任务切换结果</span>
+        xAlreadyYielded <span class="token operator">=</span> <span class="token function">xTaskResumeAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 本次需要阻塞，且恢复调度器未请求切换任务时</span>
+        <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> xShouldBlock <span class="token operator">==</span> pdTRUE <span class="token punctuation">)</span> <span class="token operator">&amp;&amp;</span> <span class="token punctuation">(</span> xAlreadyYielded <span class="token operator">==</span> pdFALSE <span class="token punctuation">)</span> <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 让当前任务让出处理器，供调度器选择其他就绪任务</span>
+            <span class="token function">taskYIELD_WITHIN_API</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 无论通知已到达、无需等待，还是阻塞后收到通知或等待超时，最终都会执行以下代码</span>
+    <span class="token comment">// 原子地读取通知值、判定超时与否并清理退出位</span>
+    <span class="token function">taskENTER_CRITICAL</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 调用者是否提供了接收通知值的输出指针</span>
+        <span class="token keyword">if</span><span class="token punctuation">(</span> pulNotificationValue <span class="token operator">!=</span> <span class="token constant">NULL</span> <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 输出清除退出位之前的完整通知值，即使本次因超时返回</span>
+            <span class="token operator">*</span>pulNotificationValue <span class="token operator">=</span> pxCurrentTCB<span class="token operator">-&gt;</span>ulNotifiedValue<span class="token punctuation">[</span> uxIndexToWaitOn <span class="token punctuation">]</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+
+        <span class="token comment">// 退出等待时，仍未收到通知</span>
+        <span class="token keyword">if</span><span class="token punctuation">(</span> pxCurrentTCB<span class="token operator">-&gt;</span>ucNotifyState<span class="token punctuation">[</span> uxIndexToWaitOn <span class="token punctuation">]</span> <span class="token operator">!=</span> taskNOTIFICATION_RECEIVED <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 本次没有取得通知，返回失败</span>
+            xReturn <span class="token operator">=</span> pdFALSE<span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+        <span class="token keyword">else</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 清除退出掩码指定的通知值位</span>
+            pxCurrentTCB<span class="token operator">-&gt;</span>ulNotifiedValue<span class="token punctuation">[</span> uxIndexToWaitOn <span class="token punctuation">]</span> <span class="token operator">&amp;=</span> <span class="token operator">~</span>ulBitsToClearOnExit<span class="token punctuation">;</span>
+            <span class="token comment">// 本次已经取得通知，返回成功</span>
+            xReturn <span class="token operator">=</span> pdTRUE<span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+
+        <span class="token comment">// 结束本次等待周期</span>
+        pxCurrentTCB<span class="token operator">-&gt;</span>ucNotifyState<span class="token punctuation">[</span> uxIndexToWaitOn <span class="token punctuation">]</span> <span class="token operator">=</span> taskNOT_WAITING_NOTIFICATION<span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+    <span class="token comment">// 退出临界区，结束本次共享状态保护</span>
+    <span class="token function">taskEXIT_CRITICAL</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 返回本次等待是否取得通知</span>
+    <span class="token keyword">return</span> xReturn<span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 按计数信号量语义取得当前任务的通知值，必要时阻塞等待通知
+ *
+ * 参数：
+ * uxIndexToWaitOn    要等待的通知数组下标
+ * xClearCountOnExit  非零时取走全部计数，否则只减一
+ * xTicksToWait       通知值为零时的最长等待 tick 数
+ *
+ * 返回值：
+ * 退出时观察到的通知计数，超时未收到时为 0
+ */</span>
+<span class="token class-name">uint32_t</span> <span class="token function">ulTaskGenericNotifyTake</span><span class="token punctuation">(</span> UBaseType_t uxIndexToWaitOn<span class="token punctuation">,</span>
+                                    BaseType_t xClearCountOnExit<span class="token punctuation">,</span>
+                                    TickType_t xTicksToWait <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 保存本次取走前的通知计数</span>
+    <span class="token class-name">uint32_t</span> ulReturn<span class="token punctuation">;</span>
+    <span class="token comment">// xAlreadyYielded 保存恢复调度器的切换结果，xShouldBlock 标记本次是否需要阻塞</span>
+    BaseType_t xAlreadyYielded<span class="token punctuation">,</span> xShouldBlock <span class="token operator">=</span> pdFALSE<span class="token punctuation">;</span>
+
+    <span class="token comment">// 通知下标必须落在 TCB 的通知数组内</span>
+    <span class="token function">configASSERT</span><span class="token punctuation">(</span> uxIndexToWaitOn <span class="token operator">&lt;</span> configTASK_NOTIFICATION_ARRAY_ENTRIES <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 仅当计数仍为零且调用者允许等待时，才准备把当前任务阻塞</span>
+    <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> pxCurrentTCB<span class="token operator">-&gt;</span>ulNotifiedValue<span class="token punctuation">[</span> uxIndexToWaitOn <span class="token punctuation">]</span> <span class="token operator">==</span> <span class="token number">0U</span> <span class="token punctuation">)</span> <span class="token operator">&amp;&amp;</span> <span class="token punctuation">(</span> xTicksToWait <span class="token operator">&gt;</span> <span class="token punctuation">(</span> TickType_t <span class="token punctuation">)</span> <span class="token number">0</span> <span class="token punctuation">)</span> <span class="token punctuation">)</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 挂起调度器，保护当前任务进入阻塞态的链表操作</span>
+        <span class="token function">vTaskSuspendAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 进入临界区，复查通知计数并设置等待状态</span>
+            <span class="token function">taskENTER_CRITICAL</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 复查后，通知计数仍为零时</span>
+                <span class="token keyword">if</span><span class="token punctuation">(</span> pxCurrentTCB<span class="token operator">-&gt;</span>ulNotifiedValue<span class="token punctuation">[</span> uxIndexToWaitOn <span class="token punctuation">]</span> <span class="token operator">==</span> <span class="token number">0U</span> <span class="token punctuation">)</span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// 将当前通知槽标记为等待通知</span>
+                    pxCurrentTCB<span class="token operator">-&gt;</span>ucNotifyState<span class="token punctuation">[</span> uxIndexToWaitOn <span class="token punctuation">]</span> <span class="token operator">=</span> taskWAITING_NOTIFICATION<span class="token punctuation">;</span>
+
+                    <span class="token comment">// 记住二次检查仍需阻塞</span>
+                    xShouldBlock <span class="token operator">=</span> pdTRUE<span class="token punctuation">;</span>
+                <span class="token punctuation">}</span>
+            <span class="token punctuation">}</span>
+            <span class="token comment">// 退出临界区，结束本次共享状态保护</span>
+            <span class="token function">taskEXIT_CRITICAL</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// 只有没有在临界区内观察到新通知时才挂入延时链表</span>
+            <span class="token keyword">if</span><span class="token punctuation">(</span> xShouldBlock <span class="token operator">==</span> pdTRUE <span class="token punctuation">)</span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 将当前任务移入相应的等待链表</span>
+                <span class="token function">prvAddCurrentTaskToDelayedList</span><span class="token punctuation">(</span> xTicksToWait<span class="token punctuation">,</span> pdTRUE <span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+        <span class="token punctuation">}</span>
+        <span class="token comment">// 恢复调度器，并保存任务切换结果</span>
+        xAlreadyYielded <span class="token operator">=</span> <span class="token function">xTaskResumeAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 本次需要阻塞，且恢复调度器未请求切换任务时</span>
+        <span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> xShouldBlock <span class="token operator">==</span> pdTRUE <span class="token punctuation">)</span> <span class="token operator">&amp;&amp;</span> <span class="token punctuation">(</span> xAlreadyYielded <span class="token operator">==</span> pdFALSE <span class="token punctuation">)</span> <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 让当前任务让出处理器，供调度器选择其他就绪任务</span>
+            <span class="token function">taskYIELD_WITHIN_API</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 无论通知计数已非零、无需等待，还是阻塞后收到通知或等待超时，最终都会执行以下代码</span>
+    <span class="token comment">// 进入临界区，读取并更新通知计数</span>
+    <span class="token function">taskENTER_CRITICAL</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 保留消费前数值作为 API 返回值</span>
+        ulReturn <span class="token operator">=</span> pxCurrentTCB<span class="token operator">-&gt;</span>ulNotifiedValue<span class="token punctuation">[</span> uxIndexToWaitOn <span class="token punctuation">]</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 当前通知值是否含有可消费的计数</span>
+        <span class="token keyword">if</span><span class="token punctuation">(</span> ulReturn <span class="token operator">!=</span> <span class="token number">0U</span> <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 调用者要求取走全部通知计数时</span>
+            <span class="token keyword">if</span><span class="token punctuation">(</span> xClearCountOnExit <span class="token operator">!=</span> pdFALSE <span class="token punctuation">)</span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 一次取走全部通知计数，将计数清零</span>
+                pxCurrentTCB<span class="token operator">-&gt;</span>ulNotifiedValue<span class="token punctuation">[</span> uxIndexToWaitOn <span class="token punctuation">]</span> <span class="token operator">=</span> <span class="token punctuation">(</span> <span class="token class-name">uint32_t</span> <span class="token punctuation">)</span> <span class="token number">0U</span><span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+            <span class="token keyword">else</span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 只取走一次通知计数，其余计数保留</span>
+                pxCurrentTCB<span class="token operator">-&gt;</span>ulNotifiedValue<span class="token punctuation">[</span> uxIndexToWaitOn <span class="token punctuation">]</span> <span class="token operator">=</span> ulReturn <span class="token operator">-</span> <span class="token punctuation">(</span> <span class="token class-name">uint32_t</span> <span class="token punctuation">)</span> <span class="token number">1</span><span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+        <span class="token punctuation">}</span>
+
+        <span class="token comment">// 无论收到通知还是超时，退出时都恢复为未等待状态</span>
+        pxCurrentTCB<span class="token operator">-&gt;</span>ucNotifyState<span class="token punctuation">[</span> uxIndexToWaitOn <span class="token punctuation">]</span> <span class="token operator">=</span> taskNOT_WAITING_NOTIFICATION<span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+    <span class="token comment">// 退出临界区，结束本次共享状态保护</span>
+    <span class="token function">taskEXIT_CRITICAL</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 返回取走前观察到的通知计数</span>
+    <span class="token keyword">return</span> ulReturn<span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p><strong>④中断接口</strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>FreeRTOS</code>提供<code>xTaskNotifyFromISR</code>和<code>vTaskNotifyGiveFromISR</code>等接口，用于在<strong>中断服务程序</strong>中向指定任务<strong>发送通知</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 相关接口的底层实现是xTaskGenericNotifyFromISR和vTaskGenericNotifyGiveFromISR，详细如下所示</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 中断API通过pxHigherPriorityTaskWoken反馈是否需要任务切换，需要调用者根据该标志手动调用portYIELD_FROM_ISR请求调度</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 触发唤醒时，若调度器正在运行，中断API直接将xStateListItem加入就绪列表，反之将xEventListItem加入xPendingReadyList</div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> 调度器挂起期间，中断可能与任务同时修改状态列表，故FreeRTOS通过xPendingReadyList暂存唤醒请求，待恢复调度后统一处理</div>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 固定使用通知槽 0；不取回更新前通知值
+ * 在中断中更新指定通知槽，并报告是否唤醒更高优先级任务
+ *
+ * 参数：
+ * xTaskToNotify              输入，接收任务通知的目标任务句柄
+ * ulValue                    输入，通知数值或位掩码，具体解释由 eAction 决定
+ * eAction                    输入，通知值的处理方式：仅唤醒、置位、递增或覆盖写入等
+ * pxHigherPriorityTaskWoken  输出，收集中断退出时的切换请求；中断开始时初始化为 pdFALSE，需要切换时置 pdTRUE
+ *
+ * 返回值：
+ * pdPASS  通知发送成功
+ * pdFAIL  eSetValueWithoutOverwrite 遇到尚未处理的通知
+ */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">xTaskNotifyFromISR</span><span class="token expression"><span class="token punctuation">(</span> xTaskToNotify<span class="token punctuation">,</span> ulValue<span class="token punctuation">,</span> eAction<span class="token punctuation">,</span> pxHigherPriorityTaskWoken <span class="token punctuation">)</span> </span><span class="token punctuation">\</span>
+    <span class="token expression"><span class="token function">xTaskGenericNotifyFromISR</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> xTaskToNotify <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> tskDEFAULT_INDEX_TO_NOTIFY <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> ulValue <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> eAction <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token constant">NULL</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> pxHigherPriorityTaskWoken <span class="token punctuation">)</span> <span class="token punctuation">)</span></span></span>
+<span class="token comment">/*
+ * 函数功能：
+ * 使用参数指定通知槽；不取回更新前通知值
+ * 在中断中更新指定通知槽，并报告是否唤醒更高优先级任务
+ *
+ * 参数：
+ * xTaskToNotify              输入，接收任务通知的目标任务句柄
+ * uxIndexToNotify            输入，目标通知槽索引，必须小于 configTASK_NOTIFICATION_ARRAY_ENTRIES
+ * ulValue                    输入，通知数值或位掩码，具体解释由 eAction 决定
+ * eAction                    输入，通知值的处理方式：仅唤醒、置位、递增或覆盖写入等
+ * pxHigherPriorityTaskWoken  输出，收集中断退出时的切换请求；中断开始时初始化为 pdFALSE，需要切换时置 pdTRUE
+ *
+ * 返回值：
+ * pdPASS  通知发送成功
+ * pdFAIL  eSetValueWithoutOverwrite 遇到尚未处理的通知
+ */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">xTaskNotifyIndexedFromISR</span><span class="token expression"><span class="token punctuation">(</span> xTaskToNotify<span class="token punctuation">,</span> uxIndexToNotify<span class="token punctuation">,</span> ulValue<span class="token punctuation">,</span> eAction<span class="token punctuation">,</span> pxHigherPriorityTaskWoken <span class="token punctuation">)</span> </span><span class="token punctuation">\</span>
+    <span class="token expression"><span class="token function">xTaskGenericNotifyFromISR</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> xTaskToNotify <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> uxIndexToNotify <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> ulValue <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> eAction <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token constant">NULL</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> pxHigherPriorityTaskWoken <span class="token punctuation">)</span> <span class="token punctuation">)</span></span></span>
+
+<span class="token comment">/*
+ * 函数功能：
+ * 使用参数指定通知槽；通过输出参数取回更新前通知值
+ * 在中断中更新指定通知槽，可取回更新前的值并报告是否唤醒更高优先级任务
+ *
+ * 参数：
+ * xTaskToNotify                 输入，接收任务通知的目标任务句柄
+ * uxIndexToNotify               输入，目标通知槽索引，必须小于 configTASK_NOTIFICATION_ARRAY_ENTRIES
+ * ulValue                       输入，通知数值或位掩码，具体解释由 eAction 决定
+ * eAction                       输入，通知值的处理方式：仅唤醒、置位、递增或覆盖写入等
+ * pulPreviousNotificationValue  输出，可选地接收更新前的通知值，NULL 表示不读取旧值
+ * pxHigherPriorityTaskWoken     输出，收集中断退出时的切换请求；中断开始时初始化为 pdFALSE，需要切换时置 pdTRUE
+ *
+ * 返回值：
+ * pdPASS  通知发送成功
+ * pdFAIL  eSetValueWithoutOverwrite 遇到尚未处理的通知
+ */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">xTaskNotifyAndQueryIndexedFromISR</span><span class="token expression"><span class="token punctuation">(</span> xTaskToNotify<span class="token punctuation">,</span> uxIndexToNotify<span class="token punctuation">,</span> ulValue<span class="token punctuation">,</span> eAction<span class="token punctuation">,</span> pulPreviousNotificationValue<span class="token punctuation">,</span> pxHigherPriorityTaskWoken <span class="token punctuation">)</span> </span><span class="token punctuation">\</span>
+    <span class="token expression"><span class="token function">xTaskGenericNotifyFromISR</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> xTaskToNotify <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> uxIndexToNotify <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> ulValue <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> eAction <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> pulPreviousNotificationValue <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> pxHigherPriorityTaskWoken <span class="token punctuation">)</span> <span class="token punctuation">)</span></span></span>
+<span class="token comment">/*
+ * 函数功能：
+ * 固定使用通知槽 0；通过输出参数取回更新前通知值
+ * 在中断中更新指定通知槽，可取回更新前的值并报告是否唤醒更高优先级任务
+ *
+ * 参数：
+ * xTaskToNotify                 输入，接收任务通知的目标任务句柄
+ * ulValue                       输入，通知数值或位掩码，具体解释由 eAction 决定
+ * eAction                       输入，通知值的处理方式：仅唤醒、置位、递增或覆盖写入等
+ * pulPreviousNotificationValue  输出，可选地接收更新前的通知值，NULL 表示不读取旧值
+ * pxHigherPriorityTaskWoken     输出，收集中断退出时的切换请求；中断开始时初始化为 pdFALSE，需要切换时置 pdTRUE
+ *
+ * 返回值：
+ * pdPASS  通知发送成功
+ * pdFAIL  eSetValueWithoutOverwrite 遇到尚未处理的通知
+ */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">xTaskNotifyAndQueryFromISR</span><span class="token expression"><span class="token punctuation">(</span> xTaskToNotify<span class="token punctuation">,</span> ulValue<span class="token punctuation">,</span> eAction<span class="token punctuation">,</span> pulPreviousNotificationValue<span class="token punctuation">,</span> pxHigherPriorityTaskWoken <span class="token punctuation">)</span> </span><span class="token punctuation">\</span>
+    <span class="token expression"><span class="token function">xTaskGenericNotifyFromISR</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> xTaskToNotify <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> tskDEFAULT_INDEX_TO_NOTIFY <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> ulValue <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> eAction <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> pulPreviousNotificationValue <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> pxHigherPriorityTaskWoken <span class="token punctuation">)</span> <span class="token punctuation">)</span></span></span>
+<span class="token comment">/*
+ * 函数功能：
+ * 使用通知槽 0
+ * 从中断将目标通知槽计数加一，并在必要时解除该任务的通知等待
+ *
+ * 参数：
+ * xTaskToNotify              输入，接收任务通知的目标任务句柄
+ * pxHigherPriorityTaskWoken  输出，收集中断退出时的切换请求；中断开始时初始化为 pdFALSE，需要切换时置 pdTRUE
+ *
+ * 返回值：
+ * 无返回值
+ */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">vTaskNotifyGiveFromISR</span><span class="token expression"><span class="token punctuation">(</span> xTaskToNotify<span class="token punctuation">,</span> pxHigherPriorityTaskWoken <span class="token punctuation">)</span> </span><span class="token punctuation">\</span>
+    <span class="token expression"><span class="token function">vTaskGenericNotifyGiveFromISR</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> xTaskToNotify <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> tskDEFAULT_INDEX_TO_NOTIFY <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> pxHigherPriorityTaskWoken <span class="token punctuation">)</span> <span class="token punctuation">)</span></span></span>
+<span class="token comment">/*
+ * 函数功能：
+ * 使用指定通知槽
+ * 从中断将目标通知槽计数加一，并在必要时解除该任务的通知等待
+ *
+ * 参数：
+ * xTaskToNotify              输入，接收任务通知的目标任务句柄
+ * uxIndexToNotify            输入，目标通知槽索引，必须小于 configTASK_NOTIFICATION_ARRAY_ENTRIES
+ * pxHigherPriorityTaskWoken  输出，收集中断退出时的切换请求；中断开始时初始化为 pdFALSE，需要切换时置 pdTRUE
+ *
+ * 返回值：
+ * 无返回值
+ */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">vTaskNotifyGiveIndexedFromISR</span><span class="token expression"><span class="token punctuation">(</span> xTaskToNotify<span class="token punctuation">,</span> uxIndexToNotify<span class="token punctuation">,</span> pxHigherPriorityTaskWoken <span class="token punctuation">)</span> </span><span class="token punctuation">\</span>
+    <span class="token expression"><span class="token function">vTaskGenericNotifyGiveFromISR</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> xTaskToNotify <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> uxIndexToNotify <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> pxHigherPriorityTaskWoken <span class="token punctuation">)</span> <span class="token punctuation">)</span></span></span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 从 ISR 向目标任务发送通知，更新通知值并报告是否需要让出
+ *
+ * 参数：
+ * xTaskToNotify                 目标任务句柄
+ * uxIndexToNotify               目标通知数组下标
+ * ulValue                       按 eAction 解释的位集或新值
+ * eAction                       通知值的更新方式
+ * pulPreviousNotificationValue  可选输出参数，接收更新前的通知值
+ * pxHigherPriorityTaskWoken     可选输出参数，需请求 ISR 退出后调度时置 pdTRUE
+ *
+ * 返回值：
+ * pdPASS  通知发送成功
+ * pdFAIL  eSetValueWithoutOverwrite 遇到尚未处理的通知
+ */</span>
+BaseType_t <span class="token function">xTaskGenericNotifyFromISR</span><span class="token punctuation">(</span> TaskHandle_t xTaskToNotify<span class="token punctuation">,</span>
+                                        UBaseType_t uxIndexToNotify<span class="token punctuation">,</span>
+                                        <span class="token class-name">uint32_t</span> ulValue<span class="token punctuation">,</span>
+                                        eNotifyAction eAction<span class="token punctuation">,</span>
+                                        <span class="token class-name">uint32_t</span> <span class="token operator">*</span> pulPreviousNotificationValue<span class="token punctuation">,</span>
+                                        BaseType_t <span class="token operator">*</span> pxHigherPriorityTaskWoken <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 目标任务控制块</span>
+    TCB_t <span class="token operator">*</span> pxTCB<span class="token punctuation">;</span>
+    <span class="token comment">// 通知前状态，决定是否要将任务解阻塞</span>
+    <span class="token class-name">uint8_t</span> ucOriginalNotifyState<span class="token punctuation">;</span>
+    <span class="token comment">// 保存中断上下文任务通知操作的结果</span>
+    BaseType_t xReturn <span class="token operator">=</span> pdPASS<span class="token punctuation">;</span>
+    <span class="token comment">// ISR 临界区入口返回的中断屏蔽状态</span>
+    UBaseType_t uxSavedInterruptStatus<span class="token punctuation">;</span>
+
+    <span class="token comment">// 目标句柄必须有效且通知下标必须位于配置数组范围内</span>
+    <span class="token function">configASSERT</span><span class="token punctuation">(</span> xTaskToNotify <span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token comment">// 确认通知下标在配置的通知数组范围内</span>
+    <span class="token function">configASSERT</span><span class="token punctuation">(</span> uxIndexToNotify <span class="token operator">&lt;</span> configTASK_NOTIFICATION_ARRAY_ENTRIES <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 验证当前 ISR 优先级允许调用 FreeRTOS FromISR API</span>
+    <span class="token function">portASSERT_IF_INTERRUPT_PRIORITY_INVALID</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// TaskHandle_t 直接对应目标 TCB</span>
+    pxTCB <span class="token operator">=</span> xTaskToNotify<span class="token punctuation">;</span>
+
+    <span class="token comment">// 在 ISR 临界区内原子更新通知状态、通知值和调度链表</span>
+    uxSavedInterruptStatus <span class="token operator">=</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token function">taskENTER_CRITICAL_FROM_ISR</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 调用者是否要求取得更新前的通知值</span>
+        <span class="token keyword">if</span><span class="token punctuation">(</span> pulPreviousNotificationValue <span class="token operator">!=</span> <span class="token constant">NULL</span> <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 在修改前把原通知值回填给调用者</span>
+            <span class="token operator">*</span>pulPreviousNotificationValue <span class="token operator">=</span> pxTCB<span class="token operator">-&gt;</span>ulNotifiedValue<span class="token punctuation">[</span> uxIndexToNotify <span class="token punctuation">]</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+
+        <span class="token comment">// 保存发送通知前的通知状态</span>
+        ucOriginalNotifyState <span class="token operator">=</span> pxTCB<span class="token operator">-&gt;</span>ucNotifyState<span class="token punctuation">[</span> uxIndexToNotify <span class="token punctuation">]</span><span class="token punctuation">;</span>
+        <span class="token comment">// 将该通知槽标记为已收到通知</span>
+        pxTCB<span class="token operator">-&gt;</span>ucNotifyState<span class="token punctuation">[</span> uxIndexToNotify <span class="token punctuation">]</span> <span class="token operator">=</span> taskNOTIFICATION_RECEIVED<span class="token punctuation">;</span>
+
+        <span class="token comment">// 与任务上下文 API 使用相同的通知值更新语义</span>
+        <span class="token keyword">switch</span><span class="token punctuation">(</span> eAction <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token keyword">case</span> eSetBits<span class="token operator">:</span>
+                <span class="token comment">// 按位或合并新旧通知值</span>
+                pxTCB<span class="token operator">-&gt;</span>ulNotifiedValue<span class="token punctuation">[</span> uxIndexToNotify <span class="token punctuation">]</span> <span class="token operator">|=</span> ulValue<span class="token punctuation">;</span>
+                <span class="token keyword">break</span><span class="token punctuation">;</span>
+
+            <span class="token keyword">case</span> eIncrement<span class="token operator">:</span>
+                <span class="token comment">// 将通知值作为无符号计数器递增</span>
+                <span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>ulNotifiedValue<span class="token punctuation">[</span> uxIndexToNotify <span class="token punctuation">]</span> <span class="token punctuation">)</span><span class="token operator">++</span><span class="token punctuation">;</span>
+                <span class="token keyword">break</span><span class="token punctuation">;</span>
+
+            <span class="token keyword">case</span> eSetValueWithOverwrite<span class="token operator">:</span>
+                <span class="token comment">// 不考虑旧状态，直接用 ulValue 覆盖通知值</span>
+                pxTCB<span class="token operator">-&gt;</span>ulNotifiedValue<span class="token punctuation">[</span> uxIndexToNotify <span class="token punctuation">]</span> <span class="token operator">=</span> ulValue<span class="token punctuation">;</span>
+                <span class="token keyword">break</span><span class="token punctuation">;</span>
+
+            <span class="token keyword">case</span> eSetValueWithoutOverwrite<span class="token operator">:</span>
+
+                <span class="token comment">// 仅当没有尚待消费的通知时允许不覆盖写入</span>
+                <span class="token keyword">if</span><span class="token punctuation">(</span> ucOriginalNotifyState <span class="token operator">!=</span> taskNOTIFICATION_RECEIVED <span class="token punctuation">)</span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// 没有待处理通知时，保存新的通知值</span>
+                    pxTCB<span class="token operator">-&gt;</span>ulNotifiedValue<span class="token punctuation">[</span> uxIndexToNotify <span class="token punctuation">]</span> <span class="token operator">=</span> ulValue<span class="token punctuation">;</span>
+                <span class="token punctuation">}</span>
+                <span class="token keyword">else</span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// 保留旧值并报告写入冲突</span>
+                    xReturn <span class="token operator">=</span> pdFAIL<span class="token punctuation">;</span>
+                <span class="token punctuation">}</span>
+                <span class="token keyword">break</span><span class="token punctuation">;</span>
+
+            <span class="token keyword">case</span> eNoAction<span class="token operator">:</span>
+                <span class="token comment">// 只更新通知状态，不改变通知值</span>
+                <span class="token keyword">break</span><span class="token punctuation">;</span>
+
+            <span class="token keyword">default</span><span class="token operator">:</span>
+                <span class="token comment">// 通知动作不在支持的枚举范围内，用 tick 值为零的断言检查此路径</span>
+                <span class="token function">configASSERT</span><span class="token punctuation">(</span> xTickCount <span class="token operator">==</span> <span class="token punctuation">(</span> TickType_t <span class="token punctuation">)</span> <span class="token number">0</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+                <span class="token keyword">break</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+
+        <span class="token comment">// 目标正在等待本通知时，将其转移到可调度路径</span>
+        <span class="token keyword">if</span><span class="token punctuation">(</span> ucOriginalNotifyState <span class="token operator">==</span> taskWAITING_NOTIFICATION <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 任务通知无需创建独立的内核对象，因此任务因等待通知而阻塞时，只需要通过xStateListItem进入延时列表</span>
+            <span class="token comment">// 这里需要断言 EventListItem 没有被挂载到任何事件列表中</span>
+            <span class="token function">configASSERT</span><span class="token punctuation">(</span> <span class="token function">listLIST_ITEM_CONTAINER</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>xEventListItem <span class="token punctuation">)</span> <span class="token punctuation">)</span> <span class="token operator">==</span> <span class="token constant">NULL</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// 调度器可运行时直接改动延时与就绪链表</span>
+            <span class="token keyword">if</span><span class="token punctuation">(</span> uxSchedulerSuspended <span class="token operator">==</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token number">0U</span> <span class="token punctuation">)</span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 将任务移出所在的延时链表或挂起链表</span>
+                <span class="token function">listREMOVE_ITEM</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>xStateListItem <span class="token punctuation">)</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+                <span class="token comment">// 将任务加入对应优先级的就绪链表</span>
+                <span class="token function">prvAddTaskToReadyList</span><span class="token punctuation">(</span> pxTCB <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+                <span class="token comment">// configUSE_TICKLESS_IDLE 不为 0 时，启用 Tickless Idle 时，ISR 提前唤醒任务后重算下次唤醒时间</span>
+                <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configUSE_TICKLESS_IDLE <span class="token operator">!=</span> <span class="token number">0</span> <span class="token punctuation">)</span></span></span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// 更新下一任务的唤醒时刻</span>
+                    <span class="token function">prvResetNextTaskUnblockTime</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+                <span class="token punctuation">}</span>
+                <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+            <span class="token punctuation">}</span>
+            <span class="token keyword">else</span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 调度器挂起时不改延时链表，先放入待就绪链表</span>
+                <span class="token function">listINSERT_END</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> xPendingReadyList <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>xEventListItem <span class="token punctuation">)</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+
+            <span class="token comment">// configNUMBER_OF_CORES 为 1 时，单核直接比较优先级；多核按目标核心的调度状态判断是否让出</span>
+            <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configNUMBER_OF_CORES <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 单核下新就绪任务更高优先级时请求 ISR 退出后切换</span>
+                <span class="token keyword">if</span><span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>uxPriority <span class="token operator">&gt;</span> pxCurrentTCB<span class="token operator">-&gt;</span>uxPriority <span class="token punctuation">)</span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// 调用者提供输出指针时，报告 ISR 退出后需要切换到高优先级任务</span>
+                    <span class="token keyword">if</span><span class="token punctuation">(</span> pxHigherPriorityTaskWoken <span class="token operator">!=</span> <span class="token constant">NULL</span> <span class="token punctuation">)</span>
+                    <span class="token punctuation">{</span>
+                        <span class="token operator">*</span>pxHigherPriorityTaskWoken <span class="token operator">=</span> pdTRUE<span class="token punctuation">;</span>
+                    <span class="token punctuation">}</span>
+
+                    <span class="token comment">// 记录当前核心有待处理的任务切换请求</span>
+                    xYieldPendings<span class="token punctuation">[</span> <span class="token number">0</span> <span class="token punctuation">]</span> <span class="token operator">=</span> pdTRUE<span class="token punctuation">;</span>
+                <span class="token punctuation">}</span>
+            <span class="token punctuation">}</span>
+            <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">else</span></span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// configUSE_PREEMPTION 为 1 时，多核开启抢占时，通知唤醒可请求另一核心切换任务</span>
+                <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configUSE_PREEMPTION <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// 检查是否需要让其他任务为该任务让出核心</span>
+                    <span class="token function">prvYieldForTask</span><span class="token punctuation">(</span> pxTCB <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+                    <span class="token comment">// 当前核心有待处理的任务切换请求时</span>
+                    <span class="token keyword">if</span><span class="token punctuation">(</span> xYieldPendings<span class="token punctuation">[</span> <span class="token function">portGET_CORE_ID</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token punctuation">]</span> <span class="token operator">==</span> pdTRUE <span class="token punctuation">)</span>
+                    <span class="token punctuation">{</span>
+                        <span class="token comment">// 调用者是否提供了高优先级任务唤醒标志</span>
+                        <span class="token keyword">if</span><span class="token punctuation">(</span> pxHigherPriorityTaskWoken <span class="token operator">!=</span> <span class="token constant">NULL</span> <span class="token punctuation">)</span>
+                        <span class="token punctuation">{</span>
+                            <span class="token operator">*</span>pxHigherPriorityTaskWoken <span class="token operator">=</span> pdTRUE<span class="token punctuation">;</span>
+                        <span class="token punctuation">}</span>
+                    <span class="token punctuation">}</span>
+                <span class="token punctuation">}</span>
+                <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+            <span class="token punctuation">}</span>
+            <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span>
+    <span class="token comment">// 恢复进入临界区前的中断屏蔽状态</span>
+    <span class="token function">taskEXIT_CRITICAL_FROM_ISR</span><span class="token punctuation">(</span> uxSavedInterruptStatus <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 返回中断通知发送结果</span>
+    <span class="token keyword">return</span> xReturn<span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 从 ISR 按计数信号量语义递增目标通知值并解除通知等待
+ *
+ * 参数：
+ * xTaskToNotify              目标任务句柄
+ * uxIndexToNotify            目标通知数组下标
+ * pxHigherPriorityTaskWoken  可选输出参数，需请求 ISR 退出后调度时置 pdTRUE
+ *
+ * 返回值：
+ * 无返回值
+ */</span>
+<span class="token keyword">void</span> <span class="token function">vTaskGenericNotifyGiveFromISR</span><span class="token punctuation">(</span> TaskHandle_t xTaskToNotify<span class="token punctuation">,</span>
+                                    UBaseType_t uxIndexToNotify<span class="token punctuation">,</span>
+                                    BaseType_t <span class="token operator">*</span> pxHigherPriorityTaskWoken <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 保存被通知任务的 TCB</span>
+    TCB_t <span class="token operator">*</span> pxTCB<span class="token punctuation">;</span>
+    <span class="token comment">// 保存递增前的通知状态，用于判断目标是否正在等待</span>
+    <span class="token class-name">uint8_t</span> ucOriginalNotifyState<span class="token punctuation">;</span>
+    <span class="token comment">// 保存进入 ISR 临界区前的中断屏蔽状态</span>
+    UBaseType_t uxSavedInterruptStatus<span class="token punctuation">;</span>
+
+    <span class="token comment">// 验证目标任务、通知下标和当前 ISR API 调用优先级</span>
+    <span class="token function">configASSERT</span><span class="token punctuation">(</span> xTaskToNotify <span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token comment">// 确认通知下标在配置的通知数组范围内</span>
+    <span class="token function">configASSERT</span><span class="token punctuation">(</span> uxIndexToNotify <span class="token operator">&lt;</span> configTASK_NOTIFICATION_ARRAY_ENTRIES <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 检查当前中断优先级是否允许调用内核接口</span>
+    <span class="token function">portASSERT_IF_INTERRUPT_PRIORITY_INVALID</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// TaskHandle_t 直接对应目标 TCB</span>
+    pxTCB <span class="token operator">=</span> xTaskToNotify<span class="token punctuation">;</span>
+
+    <span class="token comment">// 在 ISR 临界区内联合更新通知和调度链表</span>
+    uxSavedInterruptStatus <span class="token operator">=</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token function">taskENTER_CRITICAL_FROM_ISR</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 保存递增通知计数前的通知状态</span>
+        ucOriginalNotifyState <span class="token operator">=</span> pxTCB<span class="token operator">-&gt;</span>ucNotifyState<span class="token punctuation">[</span> uxIndexToNotify <span class="token punctuation">]</span><span class="token punctuation">;</span>
+        <span class="token comment">// 将该通知槽标记为已收到通知</span>
+        pxTCB<span class="token operator">-&gt;</span>ucNotifyState<span class="token punctuation">[</span> uxIndexToNotify <span class="token punctuation">]</span> <span class="token operator">=</span> taskNOTIFICATION_RECEIVED<span class="token punctuation">;</span>
+
+        <span class="token comment">// give 语义等价于把通知值作为计数器加一</span>
+        <span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>ulNotifiedValue<span class="token punctuation">[</span> uxIndexToNotify <span class="token punctuation">]</span> <span class="token punctuation">)</span><span class="token operator">++</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 目标正等待该通知时才需要解除阻塞</span>
+        <span class="token keyword">if</span><span class="token punctuation">(</span> ucOriginalNotifyState <span class="token operator">==</span> taskWAITING_NOTIFICATION <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 通知等待不挂入对象事件链表</span>
+            <span class="token function">configASSERT</span><span class="token punctuation">(</span> <span class="token function">listLIST_ITEM_CONTAINER</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>xEventListItem <span class="token punctuation">)</span> <span class="token punctuation">)</span> <span class="token operator">==</span> <span class="token constant">NULL</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// 调度器运行时直接从延时链表迁到就绪链表</span>
+            <span class="token keyword">if</span><span class="token punctuation">(</span> uxSchedulerSuspended <span class="token operator">==</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token number">0U</span> <span class="token punctuation">)</span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 将任务移出所在的延时链表或挂起链表</span>
+                <span class="token function">listREMOVE_ITEM</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>xStateListItem <span class="token punctuation">)</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+                <span class="token comment">// 将任务加入对应优先级的就绪链表</span>
+                <span class="token function">prvAddTaskToReadyList</span><span class="token punctuation">(</span> pxTCB <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+                <span class="token comment">// configUSE_TICKLESS_IDLE 不为 0 时，启用 Tickless Idle 时，通知唤醒后更新最近任务解阻塞时间</span>
+                <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configUSE_TICKLESS_IDLE <span class="token operator">!=</span> <span class="token number">0</span> <span class="token punctuation">)</span></span></span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// 更新下一任务的唤醒时刻</span>
+                    <span class="token function">prvResetNextTaskUnblockTime</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+                <span class="token punctuation">}</span>
+                <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+            <span class="token punctuation">}</span>
+            <span class="token keyword">else</span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 调度器挂起时不能改动就绪/延时链表，先登记到待就绪链表</span>
+                <span class="token function">listINSERT_END</span><span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> xPendingReadyList <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>xEventListItem <span class="token punctuation">)</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+
+            <span class="token comment">// configNUMBER_OF_CORES 为 1 时，单核直接比较优先级；多核按目标核心的调度状态判断是否让出</span>
+            <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configNUMBER_OF_CORES <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// 单核下更高优先级目标就绪时请求 ISR 退出后切换</span>
+                <span class="token keyword">if</span><span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>uxPriority <span class="token operator">&gt;</span> pxCurrentTCB<span class="token operator">-&gt;</span>uxPriority <span class="token punctuation">)</span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// 按需通过输出参数通知调用者</span>
+                    <span class="token keyword">if</span><span class="token punctuation">(</span> pxHigherPriorityTaskWoken <span class="token operator">!=</span> <span class="token constant">NULL</span> <span class="token punctuation">)</span>
+                    <span class="token punctuation">{</span>
+                        <span class="token operator">*</span>pxHigherPriorityTaskWoken <span class="token operator">=</span> pdTRUE<span class="token punctuation">;</span>
+                    <span class="token punctuation">}</span>
+
+                    <span class="token comment">// 记录当前核心有待处理的任务切换请求</span>
+                    xYieldPendings<span class="token punctuation">[</span> <span class="token number">0</span> <span class="token punctuation">]</span> <span class="token operator">=</span> pdTRUE<span class="token punctuation">;</span>
+                <span class="token punctuation">}</span>
+            <span class="token punctuation">}</span>
+            <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">else</span></span>
+            <span class="token punctuation">{</span>
+                <span class="token comment">// configUSE_PREEMPTION 为 1 时，多核开启抢占时，通知唤醒可请求另一核心切换任务</span>
+                <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configUSE_PREEMPTION <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+                <span class="token punctuation">{</span>
+                    <span class="token comment">// 检查是否需要让其他任务为该任务让出核心</span>
+                    <span class="token function">prvYieldForTask</span><span class="token punctuation">(</span> pxTCB <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+                    <span class="token comment">// 当前核心有待处理的任务切换请求时</span>
+                    <span class="token keyword">if</span><span class="token punctuation">(</span> xYieldPendings<span class="token punctuation">[</span> <span class="token function">portGET_CORE_ID</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token punctuation">]</span> <span class="token operator">==</span> pdTRUE <span class="token punctuation">)</span>
+                    <span class="token punctuation">{</span>
+                        <span class="token comment">// 调用者是否提供了高优先级任务唤醒标志</span>
+                        <span class="token keyword">if</span><span class="token punctuation">(</span> pxHigherPriorityTaskWoken <span class="token operator">!=</span> <span class="token constant">NULL</span> <span class="token punctuation">)</span>
+                        <span class="token punctuation">{</span>
+                            <span class="token operator">*</span>pxHigherPriorityTaskWoken <span class="token operator">=</span> pdTRUE<span class="token punctuation">;</span>
+                        <span class="token punctuation">}</span>
+                    <span class="token punctuation">}</span>
+                <span class="token punctuation">}</span>
+                <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+            <span class="token punctuation">}</span>
+            <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span>
+    <span class="token comment">// 恢复进入临界区前的中断屏蔽状态</span>
+    <span class="token function">taskEXIT_CRITICAL_FROM_ISR</span><span class="token punctuation">(</span> uxSavedInterruptStatus <span class="token punctuation">)</span><span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p><strong>⑤状态清除</strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>FreeRTOS</code>提供<code>xTaskNotifyStateClear</code>和<code>ulTaskNotifyValueClear</code>等接口，分别用于清除待处理<strong>通知状态</strong>和<strong>通知值指定位</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 相关接口的底层实现是xTaskGenericNotifyStateClear和ulTaskGenericNotifyValueClear，详细如下所示</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 两个接口无需等待通知即可独立清除通知状态或通知值，适用于丢弃过期通知、清理事件标志及重置通知槽等场景</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 通知状态与通知值相互独立，清除通知状态不会清除通知值，清除通知值也不会改变通知状态，两者不能混为一谈</div>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 固定使用通知槽 0
+ * 清除指定槽的待处理通知状态，保留通知数值
+ *
+ * 参数：
+ * xTask  输入，要操作或查询的任务句柄，NULL 表示当前任务
+ *
+ * 返回值：
+ * pdTRUE   此前存在待处理通知，现已清除该状态
+ * pdFALSE  此前没有待处理通知
+ */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">xTaskNotifyStateClear</span><span class="token expression"><span class="token punctuation">(</span> xTask <span class="token punctuation">)</span> </span><span class="token punctuation">\</span>
+    <span class="token expression"><span class="token function">xTaskGenericNotifyStateClear</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> xTask <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> tskDEFAULT_INDEX_TO_NOTIFY <span class="token punctuation">)</span> <span class="token punctuation">)</span></span></span>
+<span class="token comment">/*
+ * 函数功能：
+ * 使用调用参数指定的通知槽
+ * 清除指定槽的待处理通知状态，保留通知数值
+ *
+ * 参数：
+ * xTask           输入，要操作或查询的任务句柄，NULL 表示当前任务
+ * uxIndexToClear  输入，需要清理通知状态或通知数值的槽索引
+ *
+ * 返回值：
+ * pdTRUE   此前存在待处理通知，现已清除该状态
+ * pdFALSE  此前没有待处理通知
+ */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">xTaskNotifyStateClearIndexed</span><span class="token expression"><span class="token punctuation">(</span> xTask<span class="token punctuation">,</span> uxIndexToClear <span class="token punctuation">)</span> </span><span class="token punctuation">\</span>
+    <span class="token expression"><span class="token function">xTaskGenericNotifyStateClear</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> xTask <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> uxIndexToClear <span class="token punctuation">)</span> <span class="token punctuation">)</span></span></span>
+<span class="token comment">/*
+ * 函数功能：
+ * 固定使用通知槽 0
+ * 按 ulBitsToClear 掩码清除指定槽通知值中的位
+ *
+ * 参数：
+ * xTask          输入，要操作或查询的任务句柄，NULL 表示当前任务
+ * ulBitsToClear  输入，要求清零的位掩码
+ *
+ * 返回值：
+ * 通知值  按掩码清位之前的通知数值
+ */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">ulTaskNotifyValueClear</span><span class="token expression"><span class="token punctuation">(</span> xTask<span class="token punctuation">,</span> ulBitsToClear <span class="token punctuation">)</span> </span><span class="token punctuation">\</span>
+    <span class="token expression"><span class="token function">ulTaskGenericNotifyValueClear</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> xTask <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> tskDEFAULT_INDEX_TO_NOTIFY <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> ulBitsToClear <span class="token punctuation">)</span> <span class="token punctuation">)</span></span></span>
+<span class="token comment">/*
+ * 函数功能：
+ * 使用调用参数指定的通知槽
+ * 按 ulBitsToClear 掩码清除指定槽通知值中的位
+ *
+ * 参数：
+ * xTask           输入，要操作或查询的任务句柄，NULL 表示当前任务
+ * uxIndexToClear  输入，需要清理通知状态或通知数值的槽索引
+ * ulBitsToClear   输入，要求清零的位掩码
+ *
+ * 返回值：
+ * 通知值  按掩码清位之前的通知数值
+ */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">ulTaskNotifyValueClearIndexed</span><span class="token expression"><span class="token punctuation">(</span> xTask<span class="token punctuation">,</span> uxIndexToClear<span class="token punctuation">,</span> ulBitsToClear <span class="token punctuation">)</span> </span><span class="token punctuation">\</span>
+    <span class="token expression"><span class="token function">ulTaskGenericNotifyValueClear</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> xTask <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> uxIndexToClear <span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span> ulBitsToClear <span class="token punctuation">)</span> <span class="token punctuation">)</span></span></span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 将已接收的通知状态重置为未等待，不改变通知值
+ *
+ * 参数：
+ * xTask           目标任务句柄，为 NULL 时表示当前任务
+ * uxIndexToClear  目标通知数组下标
+ *
+ * 返回值：
+ * pdPASS  原状态为已接收并已清除
+ * pdFAIL  原状态不是已接收
+ */</span>
+BaseType_t <span class="token function">xTaskGenericNotifyStateClear</span><span class="token punctuation">(</span> TaskHandle_t xTask<span class="token punctuation">,</span>
+                                            UBaseType_t uxIndexToClear <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 指向要清理通知状态的任务</span>
+    TCB_t <span class="token operator">*</span> pxTCB<span class="token punctuation">;</span>
+    <span class="token comment">// 报告原状态是否允许本次清理</span>
+    BaseType_t xReturn<span class="token punctuation">;</span>
+
+    <span class="token comment">// 目标下标必须位于通知数组范围内</span>
+    <span class="token function">configASSERT</span><span class="token punctuation">(</span> uxIndexToClear <span class="token operator">&lt;</span> configTASK_NOTIFICATION_ARRAY_ENTRIES <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 获取要修改的任务，传入 NULL 时使用当前任务</span>
+    pxTCB <span class="token operator">=</span> <span class="token function">prvGetTCBFromHandle</span><span class="token punctuation">(</span> xTask <span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token comment">// 确认任务控制块非空</span>
+    <span class="token function">configASSERT</span><span class="token punctuation">(</span> pxTCB <span class="token operator">!=</span> <span class="token constant">NULL</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 通知发送可与此 API 并发，因此在临界区内检查并改状态</span>
+    <span class="token function">taskENTER_CRITICAL</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 只有尚待消费的已接收状态允许被显式清除</span>
+        <span class="token keyword">if</span><span class="token punctuation">(</span> pxTCB<span class="token operator">-&gt;</span>ucNotifyState<span class="token punctuation">[</span> uxIndexToClear <span class="token punctuation">]</span> <span class="token operator">==</span> taskNOTIFICATION_RECEIVED <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 清除状态但保留 ulNotifiedValue，调用者可另行读取或清位</span>
+            pxTCB<span class="token operator">-&gt;</span>ucNotifyState<span class="token punctuation">[</span> uxIndexToClear <span class="token punctuation">]</span> <span class="token operator">=</span> taskNOT_WAITING_NOTIFICATION<span class="token punctuation">;</span>
+            <span class="token comment">// 通知状态已经清除，返回成功</span>
+            xReturn <span class="token operator">=</span> pdPASS<span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+        <span class="token keyword">else</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 原状态不是已收到通知，返回未清除</span>
+            xReturn <span class="token operator">=</span> pdFAIL<span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span>
+    <span class="token comment">// 退出临界区，结束本次共享状态保护</span>
+    <span class="token function">taskEXIT_CRITICAL</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 返回是否清除了已收到通知的状态</span>
+    <span class="token keyword">return</span> xReturn<span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 返回通知值快照并原子清除指定位
+ *
+ * 参数：
+ * xTask           目标任务句柄，为 NULL 时表示当前任务
+ * uxIndexToClear  目标通知数组下标
+ * ulBitsToClear   要清除的通知值位掩码
+ *
+ * 返回值：
+ * 清位前的通知值
+ */</span>
+<span class="token class-name">uint32_t</span> <span class="token function">ulTaskGenericNotifyValueClear</span><span class="token punctuation">(</span> TaskHandle_t xTask<span class="token punctuation">,</span>
+                                        UBaseType_t uxIndexToClear<span class="token punctuation">,</span>
+                                        <span class="token class-name">uint32_t</span> ulBitsToClear <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 指向要清除通知值位的任务</span>
+    TCB_t <span class="token operator">*</span> pxTCB<span class="token punctuation">;</span>
+    <span class="token comment">// 保留修改前的完整通知值</span>
+    <span class="token class-name">uint32_t</span> ulReturn<span class="token punctuation">;</span>
+
+    <span class="token comment">// 目标下标必须位于通知数组范围内</span>
+    <span class="token function">configASSERT</span><span class="token punctuation">(</span> uxIndexToClear <span class="token operator">&lt;</span> configTASK_NOTIFICATION_ARRAY_ENTRIES <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 获取要查询的任务，传入 NULL 时使用当前任务</span>
+    pxTCB <span class="token operator">=</span> <span class="token function">prvGetTCBFromHandle</span><span class="token punctuation">(</span> xTask <span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token comment">// 确认任务控制块非空</span>
+    <span class="token function">configASSERT</span><span class="token punctuation">(</span> pxTCB <span class="token operator">!=</span> <span class="token constant">NULL</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 原子地快照通知值并清除指定位</span>
+    <span class="token function">taskENTER_CRITICAL</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 保存清位前的通知值，供函数返回</span>
+        ulReturn <span class="token operator">=</span> pxTCB<span class="token operator">-&gt;</span>ulNotifiedValue<span class="token punctuation">[</span> uxIndexToClear <span class="token punctuation">]</span><span class="token punctuation">;</span>
+        <span class="token comment">// 清除掩码指定的通知值位，保留其他位</span>
+        pxTCB<span class="token operator">-&gt;</span>ulNotifiedValue<span class="token punctuation">[</span> uxIndexToClear <span class="token punctuation">]</span> <span class="token operator">&amp;=</span> <span class="token operator">~</span>ulBitsToClear<span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+    <span class="token comment">// 退出临界区，结束本次共享状态保护</span>
+    <span class="token function">taskEXIT_CRITICAL</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 返回清位前的通知值</span>
+    <span class="token keyword">return</span> ulReturn<span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+                
+            </div>
+            <hr/>
+
+            
+
+    <div class="reprint" id="reprint-statement">
+        
+            <div class="reprint__author">
+                <span class="reprint-meta" style="font-weight: bold;">
+                    <i class="fas fa-user">
+                        文章作者:
+                    </i>
+                </span>
+                <span class="reprint-info">
+                    <a href="/about" rel="external nofollow noreferrer">Paopaozi</a>
+                </span>
+            </div>
+            <div class="reprint__type">
+                <span class="reprint-meta" style="font-weight: bold;">
+                    <i class="fas fa-link">
+                        文章链接:
+                    </i>
+                </span>
+                <span class="reprint-info">
+                    <a href="https://paopaoziye.github.io/2026/09/29/freertos-yuan-ma-yue-du-qi/">https://paopaoziye.github.io/2026/09/29/freertos-yuan-ma-yue-du-qi/</a>
+                </span>
+            </div>
+            <div class="reprint__notice">
+                <span class="reprint-meta" style="font-weight: bold;">
+                    <i class="fas fa-copyright">
+                        版权声明:
+                    </i>
+                </span>
+                <span class="reprint-info">
+                    本博客所有文章除特別声明外，均采用
+                    <a href="https://creativecommons.org/licenses/by/4.0/deed.zh" rel="external nofollow noopener noreferrer" target="_blank">CC BY 4.0</a>
+                    许可协议。转载请注明来源
+                    <a href="/about" target="_blank" rel="noopener noreferrer">Paopaozi</a>
+                    !
+                </span>
+            </div>
+        
+    </div>
+
+    <script async defer>
+      document.addEventListener("copy", function (e) {
+        let toastHTML = '<span>复制成功，请遵循本文的转载规则</span><button class="btn-flat toast-action" onclick="navToReprintStatement()" style="font-size: smaller">查看</a>';
+        M.toast({html: toastHTML})
+      });
+
+      function navToReprintStatement() {
+        $("html, body").animate({scrollTop: $("#reprint-statement").offset().top - 80}, 800);
+      }
+    </script>
+
+
+
+            <div class="tag_share" style="display: block;">
+                <div class="post-meta__tag-list" style="display: inline-block;">
+                    
+                        <div class="article-tag">
+                            
+                                <a href="/tags/FreeRTOS/">
+                                    <span class="chip bg-color">FreeRTOS</span>
+                                </a>
+                            
+                        </div>
+                    
+                </div>
+                <div class="post_share" style="zoom: 80%; width: fit-content; display: inline-block; float: right; margin: -0.15rem 0;">
+                    <link rel="stylesheet" type="text/css" href="/libs/share/css/share.min.css">
+<div id="article-share">
+
+    
+    <div class="social-share" data-sites="twitter,facebook,google,qq,qzone,wechat,weibo,douban,linkedin" data-wechat-qrcode-helper="<p>微信扫一扫即可分享！</p>"></div>
+    <script src="/libs/share/js/social-share.min.js"></script>
+    
+
+    
+
+</div>
+
+                </div>
+            </div>
+            
+        </div>
+    </div>
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+<article id="prenext-posts" class="prev-next articles">
+    <div class="row article-row">
+        
+        <div class="article col s12 m6" data-aos="fade-up">
+            <div class="article-badge left-badge text-color">
+                <i class="fas fa-chevron-left"></i>&nbsp;上一篇</div>
+            <div class="card">
+                <a href="/2026/09/30/freertos-yuan-ma-yue-du-ba/">
+                    <div class="card-image">
+                        
+                        <img src="/medias/featureimages/38.webp" class="responsive-img" alt="FreeRTOS源码阅读（八）" loading="lazy" decoding="async">
+                        
+                        <span class="card-title">FreeRTOS源码阅读（八）</span>
+                    </div>
+                </a>
+                <div class="card-content article-content">
+                    <div class="summary block-with-text">
+                        
+                            FreeRTOS消息队列
+                        
+                    </div>
+                    <div class="publish-info">
+                        <span class="publish-date">
+                            <i class="far fa-clock fa-fw icon-date"></i>2026-09-30
+                        </span>
+                        <span class="publish-author">
+                            
+                            <i class="fas fa-bookmark fa-fw icon-category"></i>
+                            
+                            <a href="/categories/RTOS/" class="post-category">
+                                    RTOS
+                                </a>
+                            
+                            
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="card-action article-tags">
+                    
+                    <a href="/tags/FreeRTOS/">
+                        <span class="chip bg-color">FreeRTOS</span>
+                    </a>
+                    
+                </div>
+                
+            </div>
+        </div>
+        
+        
+        <div class="article col s12 m6" data-aos="fade-up">
+            <div class="article-badge right-badge text-color">
+                下一篇&nbsp;<i class="fas fa-chevron-right"></i>
+            </div>
+            <div class="card">
+                <a href="/2026/09/28/freertos-yuan-ma-yue-du-liu/">
+                    <div class="card-image">
+                        
+                        <img src="/medias/featureimages/38.webp" class="responsive-img" alt="FreeRTOS源码阅读（六）" loading="lazy" decoding="async">
+                        
+                        <span class="card-title">FreeRTOS源码阅读（六）</span>
+                    </div>
+                </a>
+                <div class="card-content article-content">
+                    <div class="summary block-with-text">
+                        
+                            FreeRTOS任务状态切换
+                        
+                    </div>
+                    <div class="publish-info">
+                            <span class="publish-date">
+                                <i class="far fa-clock fa-fw icon-date"></i>2026-09-28
+                            </span>
+                        <span class="publish-author">
+                            
+                            <i class="fas fa-bookmark fa-fw icon-category"></i>
+                            
+                            <a href="/categories/RTOS/" class="post-category">
+                                    RTOS
+                                </a>
+                            
+                            
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="card-action article-tags">
+                    
+                    <a href="/tags/FreeRTOS/">
+                        <span class="chip bg-color">FreeRTOS</span>
+                    </a>
+                    
+                </div>
+                
+            </div>
+        </div>
+        
+    </div>
+</article>
+
+</div>
+
+
+
+<!-- 代码块功能依赖 -->
+<script type="text/javascript" src="/libs/codeBlock/codeBlockFuction.js"></script>
+
+<!-- 代码语言 -->
+
+<script type="text/javascript" src="/libs/codeBlock/codeLang.js"></script>
+
+
+<!-- 代码块复制 -->
+
+<script type="text/javascript" src="/libs/codeBlock/codeCopy.js"></script>
+
+
+<!-- 代码块收缩 -->
+
+<script type="text/javascript" src="/libs/codeBlock/codeShrink.js"></script>
+
+
+    </div>
+    <div id="toc-aside" class="expanded col l3 hide-on-med-and-down">
+        <div class="toc-widget card" style="background-color: white;">
+            <div class="toc-title"><i class="far fa-list-alt"></i>&nbsp;&nbsp;目录</div>
+            <div id="toc-content"></div>
+        </div>
+    </div>
+</div>
+
+<!-- TOC 悬浮按钮. -->
+
+<div id="floating-toc-btn" class="hide-on-med-and-down">
+    <a class="btn-floating btn-large bg-color" href="#toc-content" aria-label="显示或隐藏目录" aria-controls="toc-content" aria-expanded="true">
+        <i class="fas fa-list-ul" aria-hidden="true"></i>
+    </a>
+</div>
+
+
+<script src="/libs/tocbot/tocbot.min.js"></script>
+<script>
+    $(function () {
+        tocbot.init({
+            tocSelector: '#toc-content',
+            contentSelector: '#articleContent',
+            headingsOffset: -($(window).height() * 0.4 - 45),
+            collapseDepth: Number('0'),
+            headingSelector: 'h2, h3, h4'
+        });
+
+        // modify the toc link href to support Chinese.
+        let i = 0;
+        let tocHeading = 'toc-heading-';
+        $('#toc-content a').each(function () {
+            $(this).attr('href', '#' + tocHeading + (++i));
+        });
+
+        // modify the heading title id to support Chinese.
+        i = 0;
+        $('#articleContent').children('h2, h3, h4').each(function () {
+            $(this).attr('id', tocHeading + (++i));
+        });
+
+        // Set scroll toc fixed.
+        let tocHeight = parseInt($(window).height() * 0.4 - 64);
+        let $tocWidget = $('.toc-widget');
+        $(window).scroll(function () {
+            let scroll = $(window).scrollTop();
+            /* add post toc fixed. */
+            if (scroll > tocHeight) {
+                $tocWidget.addClass('toc-fixed');
+            } else {
+                $tocWidget.removeClass('toc-fixed');
+            }
+        });
+
+        
+        /* 修复文章卡片 div 的宽度. */
+        let fixPostCardWidth = function (srcId, targetId) {
+            let srcDiv = $('#' + srcId);
+            if (srcDiv.length === 0) {
+                return;
+            }
+
+            let w = srcDiv.width();
+            if (w >= 450) {
+                w = w + 21;
+            } else if (w >= 350 && w < 450) {
+                w = w + 18;
+            } else if (w >= 300 && w < 350) {
+                w = w + 16;
+            } else {
+                w = w + 14;
+            }
+            $('#' + targetId).width(w);
+        };
+
+        // 切换TOC目录展开收缩的相关操作.
+        const expandedClass = 'expanded';
+        let $tocAside = $('#toc-aside');
+        let $mainContent = $('#main-content');
+        $('#floating-toc-btn .btn-floating').click(function (event) {
+            event.preventDefault();
+            let expanded = $tocAside.hasClass(expandedClass);
+            if (expanded) {
+                $tocAside.removeClass(expandedClass).hide();
+                $mainContent.removeClass('l9');
+            } else {
+                $tocAside.addClass(expandedClass).show();
+                $mainContent.addClass('l9');
+            }
+            $(this).attr('aria-expanded', String(!expanded));
+            fixPostCardWidth('artDetail', 'prenext-posts');
+        });
+        
+    });
+</script>
+
+    
+
+</main>
+
+
+
+
+    <footer class="page-footer bg-color">
+    
+    <div class="container row center-align" style="margin-bottom: 15px !important;">
+        <div class="col s12 m8 l8 copy-right">
+            Copyright&nbsp;&copy;
+            
+                <span id="year">2023-2026</span>
+            
+            <a href="/about" target="_blank" rel="noopener noreferrer">Paopaozi</a>
+            |&nbsp;Powered by&nbsp;<a href="https://hexo.io/" target="_blank" rel="noopener noreferrer">Hexo</a>
+            |&nbsp;Theme&nbsp;<a href="https://github.com/blinkfox/hexo-theme-matery" target="_blank" rel="noopener noreferrer">Matery</a>
+            <br>
+            
+            
+            
+            
+            
+            
+            <span id="busuanzi_container_site_pv">
+                |&nbsp;<i class="far fa-eye"></i>&nbsp;总访问量:&nbsp;<span id="busuanzi_value_site_pv"
+                    class="white-color"></span>&nbsp;次
+            </span>
+            
+            
+            <span id="busuanzi_container_site_uv">
+                |&nbsp;<i class="fas fa-users"></i>&nbsp;总访问人数:&nbsp;<span id="busuanzi_value_site_uv"
+                    class="white-color"></span>&nbsp;人
+            </span>
+            
+            <br>
+            
+            <span id="sitetime">载入运行时间...</span>
+            <script>
+                function siteTime() {
+                    var seconds = 1000;
+                    var minutes = seconds * 60;
+                    var hours = minutes * 60;
+                    var days = hours * 24;
+                    var years = days * 365;
+                    var today = new Date();
+                    var startYear = "2023";
+                    var startMonth = "2";
+                    var startDate = "22";
+                    var startHour = "0";
+                    var startMinute = "0";
+                    var startSecond = "0";
+                    var todayYear = today.getFullYear();
+                    var start = new Date(
+                        Number(startYear), Number(startMonth) - 1, Number(startDate),
+                        Number(startHour), Number(startMinute), Number(startSecond)
+                    );
+                    var diff = Date.now() - start.getTime();
+                    var diffYears = todayYear - start.getFullYear();
+                    var anniversary = new Date(start);
+                    anniversary.setFullYear(start.getFullYear() + diffYears);
+                    if (anniversary.getTime() > Date.now()) {
+                        diffYears--;
+                        anniversary.setFullYear(start.getFullYear() + diffYears);
+                    }
+                    diff = Date.now() - anniversary.getTime();
+                    var diffDays = Math.floor(diff / days);
+                    var diffHours = Math.floor((diff - diffDays * days) / hours);
+                    var diffMinutes = Math.floor((diff - diffDays * days - diffHours * hours) / minutes);
+                    var diffSeconds = Math.floor((diff - diffDays * days - diffHours * hours -
+                        diffMinutes * minutes) / seconds);
+                    if (startYear == todayYear) {
+                        document.getElementById("year").innerHTML = todayYear;
+                        document.getElementById("sitetime").innerHTML = "本站已安全运行 " + diffDays + " 天 " + diffHours +
+                            " 小时 " + diffMinutes + " 分钟 " + diffSeconds + " 秒";
+                    } else {
+                        document.getElementById("year").innerHTML = startYear + " - " + todayYear;
+                        document.getElementById("sitetime").innerHTML = "本站已安全运行 " + diffYears + " 年 " + diffDays +
+                            " 天 " + diffHours + " 小时 " + diffMinutes + " 分钟 " + diffSeconds + " 秒";
+                    }
+                }
+                siteTime();
+                setInterval(siteTime, 1000);
+            </script>
+            
+            <br>
+            
+        </div>
+        <div class="col s12 m4 l4 social-link social-statis">
+    <a href="https://github.com/paopaoziye" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="访问我的GitHub" data-position="top" data-delay="50">
+        <i class="fab fa-github"></i>
+    </a>
+
+
+
+    <a href="mailto:1781206070@qq.com" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="邮件联系我" data-position="top" data-delay="50">
+        <i class="fas fa-envelope-open"></i>
+    </a>
+
+
+
+
+
+
+
+    <a href="tencent://AddContact/?fromId=50&fromSubId=1&subcmd=all&uin=1781206070" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="QQ联系我: 1781206070" data-position="top" data-delay="50">
+        <i class="fab fa-qq"></i>
+    </a>
+
+
+
+
+
+
+
+    <a href="/atom.xml" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="RSS 订阅" data-position="top" data-delay="50">
+        <i class="fas fa-rss"></i>
+    </a>
+
+</div>
+    </div>
+</footer>
+
+<div class="progress-bar"></div>
+
+
+    <!-- 搜索遮罩框 -->
+<div id="searchModal" class="modal">
+    <div class="modal-content">
+        <div class="search-header">
+            <span class="title"><i class="fas fa-search" aria-hidden="true"></i>&nbsp;&nbsp;搜索</span>
+            <input type="search" id="searchInput" name="s" placeholder="请输入搜索的关键字"
+                   aria-label="搜索" class="search-input">
+        </div>
+        <div id="searchResult"></div>
+    </div>
+</div>
+
+<script type="text/javascript" src="/js/search.js"></script>
+<script type="text/javascript">
+$(function () {
+    searchFunc('/search.xml', 'searchInput', 'searchResult');
+});
+</script>
+
+    <!-- 回到顶部按钮 -->
+<div id="backTop" class="top-scroll">
+    <a class="btn-floating btn-large waves-effect waves-light" href="#!" aria-label="返回顶部">
+        <i class="fas fa-arrow-up" aria-hidden="true"></i>
+    </a>
+</div>
+
+
+    <script src="/libs/materialize/materialize.min.js"></script>
+    <script src="/libs/masonry/masonry.pkgd.min.js"></script>
+    <script src="/libs/aos/aos.js"></script>
+    <script src="/libs/scrollprogress/scrollProgress.min.js"></script>
+    <script src="/libs/lightGallery/js/lightgallery-all.min.js"></script>
+    <script src="/js/effects.js"></script>
+    <script src="/js/matery.js"></script>
+
+    <!-- Baidu Analytics -->
+
+    <!-- Baidu Push -->
+
+<script>
+    (function () {
+        var bp = document.createElement('script');
+        bp.src = 'https://zz.bdstatic.com/linksubmit/push.js';
+        var s = document.getElementsByTagName("script")[0];
+        s.parentNode.insertBefore(bp, s);
+    })();
+</script>
+
+    
+    <script async src="/libs/others/busuanzi.pure.mini.js"></script>
+    
+
+    
+
+    
+
+	
+    
+    <script>
+        window.MateryEffects.init({
+            effects: [
+                {
+                    name: 'clicklove',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/others/clicklove.js",
+                    options: { maxHearts: 32 }
+                },
+                {
+                    name: 'canvasNest',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/background/canvas-nest.js",
+                    options: {
+                        color: "0,0,255",
+                        opacity: 0.7,
+                        zIndex: -1,
+                        count: 99,
+                        fps: 30
+                    }
+                },
+                {
+                    name: 'ribbon',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/background/ribbon.min.js",
+                    options: {
+                        size: 150,
+                        alpha: 0.6,
+                        zIndex: -1,
+                        clickChange: true
+                    }
+                },
+                {
+                    name: 'ribbonDynamic',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/background/ribbon-dynamic.js",
+                    options: { fps: 30 }
+                },
+                {
+                    name: 'cursor',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/js/cursor.js",
+                    options: { maxParticles: 80 }
+                }
+            ],
+            typed: window.materyTypedConfig || null,
+            live2d: {"enabled":true,"src":"/live2dw/lib/L2Dwidget.min.js?094cbace49a39548bed64abff5988b05","options":{"pluginRootPath":"live2dw/","pluginJsPath":"lib/","pluginModelPath":"assets/","tagMode":true,"debug":false,"model":{"jsonPath":"/live2dw/assets/shizuku.model.json"},"display":{"position":"left","width":145,"height":315},"mobile":{"show":false,"scale":0.5},"react":{"opacityDefault":0.7,"opacityOnHover":0.8},"log":false}}
+        });
+    </script>
+
+    
+    <script src="/libs/instantpage/instantpage.js" type="module"></script>
+    
+
+        <style>
+            [bg-lazy] {
+                background-image: none !important;
+                background-color: #eee !important;
+            }
+        </style>
+        <script>
+            window.imageLazyLoadSetting = {
+                isSPA: false,
+                preloadRatio: 1,
+                processImages: null,
+            };
+        </script><script>window.addEventListener("load",function(){var t=/\.(gif|jpg|jpeg|tiff|png)$/i,r=/^data:image\/[a-z]+;base64,/;Array.prototype.slice.call(document.querySelectorAll("img[data-original]")).forEach(function(a){var e=a.parentNode;"A"===e.tagName&&(e.href.match(t)||e.href.match(r))&&(e.href=a.dataset.original)})});</script><script>!function(r){r.imageLazyLoadSetting.processImages=t;var e=r.imageLazyLoadSetting.isSPA,n=r.imageLazyLoadSetting.preloadRatio||1,c=a();function a(){var t=Array.prototype.slice.call(document.querySelectorAll("img[data-original]")),e=Array.prototype.slice.call(document.querySelectorAll("[bg-lazy]"));return t.concat(e)}function t(){e&&(c=a());for(var t,o=0;o<c.length;o++)0<=(t=(t=c[o]).getBoundingClientRect()).bottom&&0<=t.left&&t.top<=(r.innerHeight*n||document.documentElement.clientHeight*n)&&function(){var t,e,n,a,i=c[o];e=function(){c=c.filter(function(t){return i!==t}),r.imageLazyLoadSetting.onImageLoaded&&r.imageLazyLoadSetting.onImageLoaded(i)},(t=i).hasAttribute("bg-lazy")?(t.removeAttribute("bg-lazy"),e&&e()):(n=new Image,a=t.getAttribute("data-original"),n.onload=function(){t.src=a,t.removeAttribute("data-original"),e&&e()},t.src!==a&&(n.src=a))}()}function i(){clearTimeout(t.tId),t.tId=setTimeout(t,500)}t(),document.addEventListener("scroll",i),r.addEventListener("resize",i),r.addEventListener("orientationchange",i)}(this);</script></body>
+
+</html>

@@ -1,0 +1,1183 @@
+<!DOCTYPE HTML>
+<html lang="zh-CN">
+
+
+
+<head>
+    <meta charset="utf-8">
+    <meta name="keywords" content="PCIe协议（一）, Zfk&#39;s Study Notes">
+    <meta name="description" content="PCIe协议简介">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="canonical" href="https://paopaoziye.github.io/2026/09/22/pcie-xie-yi-yi/">
+    <link rel="alternate" type="application/atom+xml" title="Zfk&#39;s Study Notes Atom Feed" href="/atom.xml">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="PCIe协议（一） | Zfk&#39;s Study Notes">
+    <meta property="og:description" content="PCIe协议简介">
+    <meta property="og:url" content="https://paopaoziye.github.io/2026/09/22/pcie-xie-yi-yi/">
+    <meta property="og:site_name" content="Zfk&#39;s Study Notes">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="PCIe协议（一） | Zfk&#39;s Study Notes">
+    <meta name="twitter:description" content="PCIe协议简介">
+    <meta name="twitter:url" content="https://paopaoziye.github.io/2026/09/22/pcie-xie-yi-yi/">
+    <meta name="renderer" content="webkit|ie-stand|ie-comp">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <!-- Global site tag (gtag.js) - Google Analytics -->
+
+
+    <title>PCIe协议（一） | Zfk&#39;s Study Notes</title>
+    <link rel="icon" type="image/png" href="/favicon.png">
+
+    <link rel="stylesheet" type="text/css" href="/libs/awesome/css/all.css">
+    <link rel="stylesheet" type="text/css" href="/libs/materialize/materialize.min.css">
+    <link rel="stylesheet" type="text/css" href="/libs/aos/aos.css">
+    <link rel="stylesheet" type="text/css" href="/libs/animate/animate.min.css">
+    <link rel="stylesheet" type="text/css" href="/libs/lightGallery/css/lightgallery.min.css">
+    <link rel="stylesheet" type="text/css" href="/css/matery.css">
+    <link rel="stylesheet" type="text/css" href="/css/my.css">
+
+    <script src="/libs/jquery/jquery.min.js"></script>
+
+    <style type="text/css">
+        .uk-alert {
+            margin-bottom: 5px;
+            padding: 5px;
+            background: #ebf7fd;
+            color: #2d7091;
+            border: 0px solid #ffffff;
+            border-radius: 4px;
+            text-shadow: 0 1px 0 #ffffff;
+        }
+        .uk-alert-success {
+            background: rgba(120, 199, 9, 0.1);
+            color: rgba(120, 199, 9);
+            border-left: 6px solid rgba(120, 199, 9);
+            font-weight: 600;
+        }
+        .uk-alert-warning {
+            background: #FFF8E9;
+            color: #FFB91F;
+            border-left: 6px solid #FFB91F;
+            font-weight: 600;
+        }
+        .uk-alert-danger {
+            background: #FFE6E6;
+            color: #FF7979;
+            border-left: 6px solid#FF7979;
+            font-weight: 600;
+        }
+        .uk-alert-list {
+            background: #ECF7FE;
+            color: #3CACF4;
+            border-left: 6px solid#3CACF4;
+            font-weight: 600;
+        }
+ </style>
+<meta name="generator" content="Hexo 5.4.2">
+<style>.github-emoji { position: relative; display: inline-block; width: 1.2em; min-height: 1.2em; overflow: hidden; vertical-align: top; color: transparent; }  .github-emoji > span { position: relative; z-index: 10; }  .github-emoji img, .github-emoji .fancybox { margin: 0 !important; padding: 0 !important; border: none !important; outline: none !important; text-decoration: none !important; user-select: none !important; cursor: auto !important; }  .github-emoji img { height: 1.2em !important; width: 1.2em !important; position: absolute !important; left: 50% !important; top: 50% !important; transform: translate(-50%, -50%) !important; user-select: none !important; cursor: auto !important; } .github-emoji-fallback { color: inherit; } .github-emoji-fallback img { opacity: 0 !important; }</style>
+</head>
+
+
+
+<body>
+    <header class="navbar-fixed">
+    <nav id="headNav" class="bg-color nav-transparent">
+        <div id="navContainer" class="nav-wrapper container">
+            <div class="brand-logo">
+                <a href="/" class="waves-effect waves-light">
+                    
+                    <img src="/medias/my_logo.png" class="logo-img" alt="LOGO">
+                    
+                    <span class="logo-span">Zfk&#39;s Study Notes</span>
+                </a>
+            </div>
+            
+
+<a href="#" data-target="mobile-nav" class="sidenav-trigger button-collapse" aria-label="打开导航菜单"><i class="fas fa-bars" aria-hidden="true"></i></a>
+<ul class="right nav-menu">
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/" class="waves-effect waves-light">
+      
+      <i class="fas fa-home" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>首页</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/tags" class="waves-effect waves-light">
+      
+      <i class="fas fa-tags" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>标签</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/categories" class="waves-effect waves-light">
+      
+      <i class="fas fa-bookmark" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>分类</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/archives" class="waves-effect waves-light">
+      
+      <i class="fas fa-archive" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>归档</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/about" class="waves-effect waves-light">
+      
+      <i class="fas fa-user-circle" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>关于</span>
+    </a>
+    
+  </li>
+  
+  <li>
+    <a href="#searchModal" class="modal-trigger waves-effect waves-light" aria-label="搜索">
+      <i id="searchIcon" class="fas fa-search" aria-hidden="true" style="zoom: 0.85;"></i>
+    </a>
+  </li>
+</ul>
+
+
+<div id="mobile-nav" class="side-nav sidenav">
+
+    <div class="mobile-head bg-color">
+        
+        <img src="/medias/my_logo.png" class="logo-img circle responsive-img" alt="Zfk&#39;s Study Notes">
+        
+        <div class="logo-name">Zfk&#39;s Study Notes</div>
+        <div class="logo-desc">
+            
+            嵌入式系统、通信协议、RTOS 与软件开发学习笔记
+            
+        </div>
+    </div>
+
+    
+
+    <ul class="menu-list mobile-menu-list">
+        
+        <li class="m-nav-item">
+	  
+		<a href="/" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-home"></i>
+			
+			首页
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/tags" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-tags"></i>
+			
+			标签
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/categories" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-bookmark"></i>
+			
+			分类
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/archives" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-archive"></i>
+			
+			归档
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/about" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-user-circle"></i>
+			
+			关于
+		</a>
+          
+        </li>
+        
+        
+    </ul>
+</div>
+
+
+        </div>
+
+        
+    </nav>
+
+</header>
+
+    
+
+
+
+<div class="bg-cover pd-header post-cover" style="background-image: url('/medias/featureimages/29.webp')">
+    <div class="container" style="right: 0px;left: 0px;">
+        <div class="row">
+            <div class="col s12 m12 l12">
+                <div class="brand">
+                    <h1 class="description center-align post-title">PCIe协议（一）</h1>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+<main class="post-container content">
+
+    
+    <link rel="stylesheet" href="/libs/tocbot/tocbot.css">
+<style>
+    #articleContent h1::before,
+    #articleContent h2::before,
+    #articleContent h3::before,
+    #articleContent h4::before,
+    #articleContent h5::before,
+    #articleContent h6::before {
+        display: block;
+        content: " ";
+        height: 100px;
+        margin-top: -100px;
+        visibility: hidden;
+    }
+
+    #articleContent :focus-visible {
+        outline: 2px solid #42b983;
+        outline-offset: 3px;
+    }
+
+    #articleContent :focus-visible {
+        outline: 2px solid #42b983;
+        outline-offset: 3px;
+    }
+
+    .toc-fixed {
+        position: fixed;
+        top: 64px;
+    }
+
+    .toc-widget {
+        width: 345px;
+        padding-left: 20px;
+    }
+
+    .toc-widget .toc-title {
+        padding: 35px 0 15px 17px;
+        font-size: 1.5rem;
+        font-weight: bold;
+        line-height: 1.5rem;
+    }
+
+    .toc-widget ol {
+        padding: 0;
+        list-style: none;
+    }
+
+    #toc-content {
+        padding-bottom: 30px;
+        overflow: auto;
+    }
+
+    #toc-content ol {
+        padding-left: 10px;
+    }
+
+    #toc-content ol li {
+        padding-left: 10px;
+    }
+
+    #toc-content .toc-link:hover {
+        color: #42b983;
+        font-weight: 700;
+        text-decoration: underline;
+    }
+
+    #toc-content .toc-link::before {
+        background-color: transparent;
+        max-height: 25px;
+
+        position: absolute;
+        right: 23.5vw;
+        display: block;
+    }
+
+    #toc-content .is-active-link {
+        color: #42b983;
+    }
+
+    #floating-toc-btn {
+        position: fixed;
+        right: 15px;
+        bottom: 76px;
+        padding-top: 15px;
+        margin-bottom: 0;
+        z-index: 998;
+    }
+
+    #floating-toc-btn .btn-floating {
+        width: 48px;
+        height: 48px;
+    }
+
+    #floating-toc-btn .btn-floating i {
+        line-height: 48px;
+        font-size: 1.4rem;
+    }
+</style>
+<div class="row">
+    <div id="main-content" class="col s12 m12 l9">
+        <!-- 文章内容详情 -->
+<div id="artDetail">
+    <div class="card">
+        <div class="card-content article-info">
+            <div class="row tag-cate">
+                <div class="col s7">
+                    
+                    <div class="article-tag">
+                        
+                            <a href="/tags/PCIe/">
+                                <span class="chip bg-color">PCIe</span>
+                            </a>
+                        
+                    </div>
+                    
+                </div>
+                <div class="col s5 right-align">
+                    
+                    <div class="post-cate">
+                        <i class="fas fa-bookmark fa-fw icon-category"></i>
+                        
+                            <a href="/categories/%E9%80%9A%E4%BF%A1%E5%8D%8F%E8%AE%AE/" class="post-category">
+                                通信协议
+                            </a>
+                        
+                    </div>
+                    
+                </div>
+            </div>
+
+            <div class="post-info">
+                
+                <div class="post-date info-break-policy">
+                    <i class="far fa-calendar-minus fa-fw"></i>发布日期:&nbsp;&nbsp;
+                    2026-09-22
+                </div>
+                
+
+                
+
+                
+
+                
+
+                
+            </div>
+        </div>
+        <hr class="clearfix">
+
+        
+        <!-- 是否加载使用自带的 prismjs. -->
+        <link rel="stylesheet" href="/libs/prism/prism.css">
+        
+
+        
+
+        <div class="card-content article-card-content">
+            <div id="articleContent">
+                <h1 id="通信协议"><a href="#通信协议" class="headerlink" title="通信协议"></a>通信协议</h1><h2 id="PCIe协议"><a href="#PCIe协议" class="headerlink" title="PCIe协议"></a>PCIe协议</h2><h3 id="PCIe协议（一）"><a href="#PCIe协议（一）" class="headerlink" title="PCIe协议（一）"></a>PCIe协议（一）</h3><h4 id="协议简介"><a href="#协议简介" class="headerlink" title="协议简介"></a>协议简介</h4><p><strong>①引言</strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>PCIe</code>是用于连接<strong>处理器</strong>、<strong>芯片组</strong>与<strong>高速外设</strong>的<strong>高速串行互连标准</strong>，采用<strong>分层协议与数据包交换机制</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> PCIe采用点对点连接，支持全双工通信，并通过可扩展的Lane结构灵活调整Link宽度，从而满足不同设备对传输带宽与性能的需求</div>
+<blockquote>
+<p><code>Lane</code>为<code>PCIe</code>中最基本的<strong>双向数据通道</strong>，由一对<strong>发送差分线</strong>和一对<strong>接收差分线</strong>组成，<code>Link</code>是由若干<code>Lane</code>组成的<strong>设备间连接</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> PCIe具有高带宽、低延迟、全双工和良好扩展性等优点，能够满足网卡、显卡等高速外设对大规模数据传输和高性能通信的需求</div>
+<blockquote>
+<p><code>PCIe</code>采用<strong>树状拓扑结构</strong>，由<code>Root Complex</code>、<code>Switch</code>和<code>Endpoint</code>等组件通过<code>Port</code>与<code>Link</code>逐级连接，构成完整的<code>PCIe</code>系统</p>
+</blockquote>
+<blockquote>
+<p><code>Root Complex</code>：位于<code>PCIe</code><strong>拓扑根部</strong>，负责连接<strong>处理器</strong>、<strong>内存系统</strong>与<code>PCIe</code>设备，并负责系统侧对<code>PCIe</code>事务的<strong>发起</strong>、<strong>转发</strong>和<strong>管理</strong></p>
+</blockquote>
+<blockquote>
+<p><code>Endpoint</code>：位于<code>PCIe</code><strong>拓扑末端</strong>，代表具体的<code>PCIe</code>功能设备，负责<strong>响应系统访问</strong>并完成<strong>网卡</strong>、<strong>显卡</strong>和<strong>存储</strong>等实际外设功能</p>
+</blockquote>
+<blockquote>
+<p><code>Switch</code>：位于<code>Root Complex</code>与多个<code>Endpoint</code>之间，用于<strong>扩展<code>PCIe</code>拓扑并转发数据包</strong>，使一条上游连接能够连接<strong>多个下游设备</strong></p>
+</blockquote>
+<blockquote>
+<p><code>Port</code>：用于连接<code>Link</code>的<strong>接口端口</strong>，其中<code>Upstream Port</code>朝向<code>Root Complex</code>方向，<code>Downstream Port</code>则朝向<code>Endpoint</code>方向</p>
+</blockquote>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> PCIe协议复杂、硬件设计难度高且调试成本较大，对高速信号完整性、PCB布线以及系统软硬件协同设计提出了较高要求</div>
+
+<p><strong>②设备寻址</strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>PCIe</code>采用<code>Bus</code>、<code>Device</code>和<code>Function</code>对系统中的<strong>每个功能单元</strong>进行标识，使系统能够<strong>准确定位并访问</strong>对应的<code>PCIe</code>设备</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> Bus、Device和Function三者组合形成BDF地址，通常表示为Bus:Device.Function，用于唯一标识系统中的一个PCIe Function</div>
+<blockquote>
+<p><code>Bus</code>表示设备所在的<strong>总线编号</strong>，<code>Device</code>表示某条<code>Bus</code>上的<strong>设备编号</strong>，<code>Function</code>表示一个<code>Device</code>内部<strong>相互独立的功能单元</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> BDF可以理解为PCIe Function在系统中的逻辑地址，系统通过该地址定位目标功能，并访问其配置空间以完成设备识别与功能配置</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 一个物理PCIe设备可包含多个独立的Function，因此BDF实际唯一标识的是具体的Function，而不是整个物理设备</div>
+<p><strong>③配置空间</strong></p>
+<blockquote>
+<p><strong>概述</strong>：每个<code>PCIe Function</code>拥有的一块<strong>标准化配置寄存器空间</strong>，用于存放设备的<strong>身份信息</strong>、<strong>资源需求</strong>和<strong>支持特性</strong>等信息</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> PCIe配置空间主要由标准配置头、能力列表以及扩展配置区域等部分组成，并按照统一格式组织各类配置寄存器</div>
+<blockquote>
+<p><strong>标准配置头</strong>位于配置空间前<code>64 Byte</code>，用于保存设备的<strong>身份信息</strong>、<strong>基本控制状态</strong>、<strong>资源映射信息</strong>以及<strong>配置头类型</strong>等基础配置内容</p>
+</blockquote>
+<blockquote>
+<p><strong>能力列表</strong>位于<strong>传统<code>PCI</code>兼容配置区域</strong>，通过<strong>链表结构</strong>组织设备支持的<strong>扩展能力</strong>如<code>MSI</code>、<code>MSI-X</code>和<strong>电源管理</strong>等</p>
+</blockquote>
+<blockquote>
+<p><strong>扩展配置区域</strong>位于<code>PCIe</code><strong>扩展区域</strong>，同样采用<strong>链表结构</strong>组织更高级的<code>PCIe</code><strong>扩展能力</strong>如<code>AER</code>、<code>SR-IOV</code>和<code>ACS</code>等</p>
+</blockquote>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> PCIe配置空间最大为4 KB，其中前256 Byte保留了传统PCI的配置空间格式，所以PCIe在软件层面仍然兼容很多PCI的设备管理机制</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 配置空间并不等同于设备的功能寄存器，前者用于识别与配置设备，后者通常通过BAR映射到系统地址空间后访问</div>
+<pre class="line-numbers language-map" data-language="map"><code class="language-map">Offset
+
+00h <span class="token memory-border">┌</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┐</span>
+    <span class="token memory-border">│</span> Vendor ID       <span class="token memory-border">│</span> Device ID   <span class="token memory-border">│</span>
+04h <span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span>
+    <span class="token memory-border">│</span> Command         <span class="token memory-border">│</span> Status      <span class="token memory-border">│</span>
+08h <span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span>
+    <span class="token memory-border">│</span> Revision / Class <span class="token region-name">Code</span>         <span class="token memory-border">│</span>
+0Ch <span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span>
+    <span class="token memory-border">│</span> Header Type / BIST ...        <span class="token memory-border">│</span>
+10h <span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span>
+    <span class="token memory-border">│</span> BAR0                          <span class="token memory-border">│</span>
+14h <span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span>
+    <span class="token memory-border">│</span> BAR1                          <span class="token memory-border">│</span>
+18h <span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span>
+    <span class="token memory-border">│</span> BAR2                          <span class="token memory-border">│</span>
+1Ch <span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span>
+    <span class="token memory-border">│</span> BAR3                          <span class="token memory-border">│</span>
+20h <span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span>
+    <span class="token memory-border">│</span> BAR4                          <span class="token memory-border">│</span>
+24h <span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span>
+    <span class="token memory-border">│</span> BAR5                          <span class="token memory-border">│</span>
+    <span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span>
+    <span class="token memory-border">│</span> Subsystem ID 等               <span class="token memory-border">│</span>
+34h <span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span>
+    <span class="token memory-border">│</span> Capabilities Pointer          <span class="token memory-border">│</span>
+    <span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span>
+    <span class="token memory-border">│</span> Interrupt 等                  <span class="token memory-border">│</span>
+3Fh <span class="token memory-border">└</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┘</span>
+| 内容                      | 作用          |
+| ----------------------- | ----------- |
+| `Vendor ID / Device ID` | 确定设备身份      |生产厂商与硬件类型
+| `Class <span class="token region-name">Code</span>`            | 判断设备类型      |网络设备、显示设备和USB
+| `Command / Status`      | 控制和查看设备基本状态 |
+| `BAR`                   | 描述设备需要映射的资源 |
+| `Header Type`           | 判断配置头类型     |
+| `Subsystem ID`          | 标识具体产品/子系统  |
+| `Capabilities Pointer`  | 找到设备支持的扩展能力 |
+<span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p>BAR<br>这个 Function 内部需要暴露给 CPU 的资源如Control Registers和Status Registers等，应该映射到系统地址空间的哪里<br>因此设备通过 BAR 告诉系统我需要一块多大的地址空间，以及这块空间具有什么属性系统枚举时再为它分配实际地址<br>只是一个配置寄存器，不是设备真正的大量功能寄存器本身</p>
+<p>Capabilities 通常通过一个链表结构组织，每个Capability通常包含Capability ID、Next Pointer和Capability Data</p>
+<p>MSI / MSI-X 我支持基于消息的中断机制</p>
+<p>0x100 ~ 0xFFF属于PCIe Extended Capabilities，</p>
+<pre class="line-numbers language-none"><code class="language-none">Vendor ID / Device ID     → 这是谁
+Class Code                → 这是什么类型的设备
+Command / Status          → 当前状态和基本控制
+BAR                       → 需要多少地址空间、映射到哪里
+Capability                → 支持哪些扩展能力<span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p>配置头<br>不同设备的配置头不同Type 0 Endpoint，Type 1 Bridge</p>
+<p>[BDF] + [Configuration Offset]</p>
+<p>ECAM 把整个 PCIe 配置空间映射进 CPU 的地址空间</p>
+<p>ECAM Base<br>+<br>Bus      × 1 MB<br>+<br>Device   × 32 KB<br>+<br>Function × 4 KB<br>+<br>Register Offset</p>
+<p>Address =<br>Base</p>
+<ul>
+<li>(Bus &lt;&lt; 20)</li>
+<li>(Device &lt;&lt; 15)</li>
+<li>(Function &lt;&lt; 12)</li>
+<li>Offset、</li>
+</ul>
+<p>Configuration Space 和普通设备寄存器的区别</p>
+<p>Configuration Space<br>│<br>├── Vendor ID<br>├── Device ID<br>├── BAR0<br>├── MSI Capability<br>└── PCIe Capability</p>
+<p>BAR0 Address Space<br>│<br>├── Control Register<br>├── Status Register<br>├── Queue Register<br>├── DMA Register<br>└── …<br><strong>④设备枚举</strong></p>
+<blockquote>
+<p><strong>概述</strong>：系统启动时主动扫描<code>PCIe</code>拓扑，通过访问各<code>BDF</code>配置空间<strong>发现并识别设备</strong>，同时完成<strong>总线号与地址资源分配</strong>的过程</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> Vendor ID位于配置空间起始位置，且有效Function必须具有合法值，因此系统通常通过读取该字段判断目标设备是否存在</div>
+<blockquote>
+<p>系统首先检查<code>Function 0</code>，若设备支持<strong>多功能</strong>，则继续扫描该<code>Device</code>下的其他<code>Function</code></p>
+</blockquote>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 系统通过BAR确定设备所需地址空间大小与类型，再从系统可用地址范围中分配不冲突的区域，并将分配结果写回BAR</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 对于Bridge或Switch Port，还需要给其下游链路分配新的Bus Number，并继续递归扫描和枚举后续连接的PCIe设备</div>
+<pre class="line-numbers language-map" data-language="map"><code class="language-map">系统启动
+   ↓
+从 Root Bus 开始
+   ↓
+扫描 Bus / Device / Function
+   ↓
+读取 Vendor ID
+   ↓
+判断 Function 是否存在
+   ↓
+读取 Device ID / Class <span class="token region-name">Code</span> / Header Type
+   ↓
+判断设备类型
+   ↓
+<span class="token memory-border">┌</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┐</span>
+<span class="token memory-border">│</span>                          <span class="token memory-border">│</span>
+Endpoint              Bridge / Switch Port
+<span class="token memory-border">│</span>                          <span class="token memory-border">│</span>
+<span class="token memory-border">│</span>                          <span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span> 分配 Bus Number
+<span class="token memory-border">│</span>                          <span class="token memory-border">│</span>
+<span class="token memory-border">│</span>                          <span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span> 递归扫描下游 Bus
+<span class="token memory-border">│</span>                          |
+<span class="token memory-border">└</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span>┬<span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┘</span>
+               ↓
+            检查 BAR
+               ↓
+       确定资源大小与类型
+               ↓
+          分配地址空间
+               ↓
+            写回 BAR
+               ↓
+         遍历 Capability
+               ↓
+      配置 Command 等寄存器
+               ↓
+            枚举完成<span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p><strong>⑤BAR与地址空间</strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>BAR</code>用于描述该<code>Function</code>需要映射到<strong>系统地址空间</strong>中的资源</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> BAR本质上是一个基地址寄存器</div>
+<p>Memory BAR和I/O BAR</p>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> </div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> </div>
+<p><code>BAR</code>为<strong>基地址寄存器</strong>，用于告诉CPU设备的一块资源被映射到了以0x80000000为起始地址的位置<br>保存的是设备资源的映射基地址<br>设备提出资源需求，系统统一分配地址，减少设备冲突</p>
+<p>Memory BAR</p>
+
+                
+            </div>
+            <hr/>
+
+            
+
+    <div class="reprint" id="reprint-statement">
+        
+            <div class="reprint__author">
+                <span class="reprint-meta" style="font-weight: bold;">
+                    <i class="fas fa-user">
+                        文章作者:
+                    </i>
+                </span>
+                <span class="reprint-info">
+                    <a href="/about" rel="external nofollow noreferrer">Paopaozi</a>
+                </span>
+            </div>
+            <div class="reprint__type">
+                <span class="reprint-meta" style="font-weight: bold;">
+                    <i class="fas fa-link">
+                        文章链接:
+                    </i>
+                </span>
+                <span class="reprint-info">
+                    <a href="https://paopaoziye.github.io/2026/09/22/pcie-xie-yi-yi/">https://paopaoziye.github.io/2026/09/22/pcie-xie-yi-yi/</a>
+                </span>
+            </div>
+            <div class="reprint__notice">
+                <span class="reprint-meta" style="font-weight: bold;">
+                    <i class="fas fa-copyright">
+                        版权声明:
+                    </i>
+                </span>
+                <span class="reprint-info">
+                    本博客所有文章除特別声明外，均采用
+                    <a href="https://creativecommons.org/licenses/by/4.0/deed.zh" rel="external nofollow noopener noreferrer" target="_blank">CC BY 4.0</a>
+                    许可协议。转载请注明来源
+                    <a href="/about" target="_blank" rel="noopener noreferrer">Paopaozi</a>
+                    !
+                </span>
+            </div>
+        
+    </div>
+
+    <script async defer>
+      document.addEventListener("copy", function (e) {
+        let toastHTML = '<span>复制成功，请遵循本文的转载规则</span><button class="btn-flat toast-action" onclick="navToReprintStatement()" style="font-size: smaller">查看</a>';
+        M.toast({html: toastHTML})
+      });
+
+      function navToReprintStatement() {
+        $("html, body").animate({scrollTop: $("#reprint-statement").offset().top - 80}, 800);
+      }
+    </script>
+
+
+
+            <div class="tag_share" style="display: block;">
+                <div class="post-meta__tag-list" style="display: inline-block;">
+                    
+                        <div class="article-tag">
+                            
+                                <a href="/tags/PCIe/">
+                                    <span class="chip bg-color">PCIe</span>
+                                </a>
+                            
+                        </div>
+                    
+                </div>
+                <div class="post_share" style="zoom: 80%; width: fit-content; display: inline-block; float: right; margin: -0.15rem 0;">
+                    <link rel="stylesheet" type="text/css" href="/libs/share/css/share.min.css">
+<div id="article-share">
+
+    
+    <div class="social-share" data-sites="twitter,facebook,google,qq,qzone,wechat,weibo,douban,linkedin" data-wechat-qrcode-helper="<p>微信扫一扫即可分享！</p>"></div>
+    <script src="/libs/share/js/social-share.min.js"></script>
+    
+
+    
+
+</div>
+
+                </div>
+            </div>
+            
+        </div>
+    </div>
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+<article id="prenext-posts" class="prev-next articles">
+    <div class="row article-row">
+        
+        <div class="article col s12 m6" data-aos="fade-up">
+            <div class="article-badge left-badge text-color">
+                <i class="fas fa-chevron-left"></i>&nbsp;上一篇</div>
+            <div class="card">
+                <a href="/2026/09/23/modbus-xie-yi-er/">
+                    <div class="card-image">
+                        
+                        <img src="/medias/featureimages/29.webp" class="responsive-img" alt="Modbus协议（二）" loading="lazy" decoding="async">
+                        
+                        <span class="card-title">Modbus协议（二）</span>
+                    </div>
+                </a>
+                <div class="card-content article-content">
+                    <div class="summary block-with-text">
+                        
+                            Modbus RTU简介
+                        
+                    </div>
+                    <div class="publish-info">
+                        <span class="publish-date">
+                            <i class="far fa-clock fa-fw icon-date"></i>2026-09-23
+                        </span>
+                        <span class="publish-author">
+                            
+                            <i class="fas fa-bookmark fa-fw icon-category"></i>
+                            
+                            <a href="/categories/%E9%80%9A%E4%BF%A1%E5%8D%8F%E8%AE%AE/" class="post-category">
+                                    通信协议
+                                </a>
+                            
+                            
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="card-action article-tags">
+                    
+                    <a href="/tags/%E9%80%9A%E4%BF%A1%E5%8D%8F%E8%AE%AE/">
+                        <span class="chip bg-color">通信协议</span>
+                    </a>
+                    
+                </div>
+                
+            </div>
+        </div>
+        
+        
+        <div class="article col s12 m6" data-aos="fade-up">
+            <div class="article-badge right-badge text-color">
+                下一篇&nbsp;<i class="fas fa-chevron-right"></i>
+            </div>
+            <div class="card">
+                <a href="/2026/09/20/uart-xie-yi-er/">
+                    <div class="card-image">
+                        
+                        <img src="/medias/featureimages/29.webp" class="responsive-img" alt="UART协议（二）" loading="lazy" decoding="async">
+                        
+                        <span class="card-title">UART协议（二）</span>
+                    </div>
+                </a>
+                <div class="card-content article-content">
+                    <div class="summary block-with-text">
+                        
+                            基于STM32F407VET6撰写裸机驱动
+                        
+                    </div>
+                    <div class="publish-info">
+                            <span class="publish-date">
+                                <i class="far fa-clock fa-fw icon-date"></i>2026-09-20
+                            </span>
+                        <span class="publish-author">
+                            
+                            <i class="fas fa-bookmark fa-fw icon-category"></i>
+                            
+                            <a href="/categories/%E9%80%9A%E4%BF%A1%E5%8D%8F%E8%AE%AE/" class="post-category">
+                                    通信协议
+                                </a>
+                            
+                            
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="card-action article-tags">
+                    
+                    <a href="/tags/%E9%80%9A%E4%BF%A1%E5%8D%8F%E8%AE%AE/">
+                        <span class="chip bg-color">通信协议</span>
+                    </a>
+                    
+                </div>
+                
+            </div>
+        </div>
+        
+    </div>
+</article>
+
+</div>
+
+
+
+<!-- 代码块功能依赖 -->
+<script type="text/javascript" src="/libs/codeBlock/codeBlockFuction.js"></script>
+
+<!-- 代码语言 -->
+
+<script type="text/javascript" src="/libs/codeBlock/codeLang.js"></script>
+
+
+<!-- 代码块复制 -->
+
+<script type="text/javascript" src="/libs/codeBlock/codeCopy.js"></script>
+
+
+<!-- 代码块收缩 -->
+
+<script type="text/javascript" src="/libs/codeBlock/codeShrink.js"></script>
+
+
+    </div>
+    <div id="toc-aside" class="expanded col l3 hide-on-med-and-down">
+        <div class="toc-widget card" style="background-color: white;">
+            <div class="toc-title"><i class="far fa-list-alt"></i>&nbsp;&nbsp;目录</div>
+            <div id="toc-content"></div>
+        </div>
+    </div>
+</div>
+
+<!-- TOC 悬浮按钮. -->
+
+<div id="floating-toc-btn" class="hide-on-med-and-down">
+    <a class="btn-floating btn-large bg-color" href="#toc-content" aria-label="显示或隐藏目录" aria-controls="toc-content" aria-expanded="true">
+        <i class="fas fa-list-ul" aria-hidden="true"></i>
+    </a>
+</div>
+
+
+<script src="/libs/tocbot/tocbot.min.js"></script>
+<script>
+    $(function () {
+        tocbot.init({
+            tocSelector: '#toc-content',
+            contentSelector: '#articleContent',
+            headingsOffset: -($(window).height() * 0.4 - 45),
+            collapseDepth: Number('0'),
+            headingSelector: 'h2, h3, h4'
+        });
+
+        // modify the toc link href to support Chinese.
+        let i = 0;
+        let tocHeading = 'toc-heading-';
+        $('#toc-content a').each(function () {
+            $(this).attr('href', '#' + tocHeading + (++i));
+        });
+
+        // modify the heading title id to support Chinese.
+        i = 0;
+        $('#articleContent').children('h2, h3, h4').each(function () {
+            $(this).attr('id', tocHeading + (++i));
+        });
+
+        // Set scroll toc fixed.
+        let tocHeight = parseInt($(window).height() * 0.4 - 64);
+        let $tocWidget = $('.toc-widget');
+        $(window).scroll(function () {
+            let scroll = $(window).scrollTop();
+            /* add post toc fixed. */
+            if (scroll > tocHeight) {
+                $tocWidget.addClass('toc-fixed');
+            } else {
+                $tocWidget.removeClass('toc-fixed');
+            }
+        });
+
+        
+        /* 修复文章卡片 div 的宽度. */
+        let fixPostCardWidth = function (srcId, targetId) {
+            let srcDiv = $('#' + srcId);
+            if (srcDiv.length === 0) {
+                return;
+            }
+
+            let w = srcDiv.width();
+            if (w >= 450) {
+                w = w + 21;
+            } else if (w >= 350 && w < 450) {
+                w = w + 18;
+            } else if (w >= 300 && w < 350) {
+                w = w + 16;
+            } else {
+                w = w + 14;
+            }
+            $('#' + targetId).width(w);
+        };
+
+        // 切换TOC目录展开收缩的相关操作.
+        const expandedClass = 'expanded';
+        let $tocAside = $('#toc-aside');
+        let $mainContent = $('#main-content');
+        $('#floating-toc-btn .btn-floating').click(function (event) {
+            event.preventDefault();
+            let expanded = $tocAside.hasClass(expandedClass);
+            if (expanded) {
+                $tocAside.removeClass(expandedClass).hide();
+                $mainContent.removeClass('l9');
+            } else {
+                $tocAside.addClass(expandedClass).show();
+                $mainContent.addClass('l9');
+            }
+            $(this).attr('aria-expanded', String(!expanded));
+            fixPostCardWidth('artDetail', 'prenext-posts');
+        });
+        
+    });
+</script>
+
+    
+
+</main>
+
+
+
+
+    <footer class="page-footer bg-color">
+    
+    <div class="container row center-align" style="margin-bottom: 15px !important;">
+        <div class="col s12 m8 l8 copy-right">
+            Copyright&nbsp;&copy;
+            
+                <span id="year">2023-2026</span>
+            
+            <a href="/about" target="_blank" rel="noopener noreferrer">Paopaozi</a>
+            |&nbsp;Powered by&nbsp;<a href="https://hexo.io/" target="_blank" rel="noopener noreferrer">Hexo</a>
+            |&nbsp;Theme&nbsp;<a href="https://github.com/blinkfox/hexo-theme-matery" target="_blank" rel="noopener noreferrer">Matery</a>
+            <br>
+            
+            
+            
+            
+            
+            
+            <span id="busuanzi_container_site_pv">
+                |&nbsp;<i class="far fa-eye"></i>&nbsp;总访问量:&nbsp;<span id="busuanzi_value_site_pv"
+                    class="white-color"></span>&nbsp;次
+            </span>
+            
+            
+            <span id="busuanzi_container_site_uv">
+                |&nbsp;<i class="fas fa-users"></i>&nbsp;总访问人数:&nbsp;<span id="busuanzi_value_site_uv"
+                    class="white-color"></span>&nbsp;人
+            </span>
+            
+            <br>
+            
+            <span id="sitetime">载入运行时间...</span>
+            <script>
+                function siteTime() {
+                    var seconds = 1000;
+                    var minutes = seconds * 60;
+                    var hours = minutes * 60;
+                    var days = hours * 24;
+                    var years = days * 365;
+                    var today = new Date();
+                    var startYear = "2023";
+                    var startMonth = "2";
+                    var startDate = "22";
+                    var startHour = "0";
+                    var startMinute = "0";
+                    var startSecond = "0";
+                    var todayYear = today.getFullYear();
+                    var start = new Date(
+                        Number(startYear), Number(startMonth) - 1, Number(startDate),
+                        Number(startHour), Number(startMinute), Number(startSecond)
+                    );
+                    var diff = Date.now() - start.getTime();
+                    var diffYears = todayYear - start.getFullYear();
+                    var anniversary = new Date(start);
+                    anniversary.setFullYear(start.getFullYear() + diffYears);
+                    if (anniversary.getTime() > Date.now()) {
+                        diffYears--;
+                        anniversary.setFullYear(start.getFullYear() + diffYears);
+                    }
+                    diff = Date.now() - anniversary.getTime();
+                    var diffDays = Math.floor(diff / days);
+                    var diffHours = Math.floor((diff - diffDays * days) / hours);
+                    var diffMinutes = Math.floor((diff - diffDays * days - diffHours * hours) / minutes);
+                    var diffSeconds = Math.floor((diff - diffDays * days - diffHours * hours -
+                        diffMinutes * minutes) / seconds);
+                    if (startYear == todayYear) {
+                        document.getElementById("year").innerHTML = todayYear;
+                        document.getElementById("sitetime").innerHTML = "本站已安全运行 " + diffDays + " 天 " + diffHours +
+                            " 小时 " + diffMinutes + " 分钟 " + diffSeconds + " 秒";
+                    } else {
+                        document.getElementById("year").innerHTML = startYear + " - " + todayYear;
+                        document.getElementById("sitetime").innerHTML = "本站已安全运行 " + diffYears + " 年 " + diffDays +
+                            " 天 " + diffHours + " 小时 " + diffMinutes + " 分钟 " + diffSeconds + " 秒";
+                    }
+                }
+                siteTime();
+                setInterval(siteTime, 1000);
+            </script>
+            
+            <br>
+            
+        </div>
+        <div class="col s12 m4 l4 social-link social-statis">
+    <a href="https://github.com/paopaoziye" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="访问我的GitHub" data-position="top" data-delay="50">
+        <i class="fab fa-github"></i>
+    </a>
+
+
+
+    <a href="mailto:1781206070@qq.com" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="邮件联系我" data-position="top" data-delay="50">
+        <i class="fas fa-envelope-open"></i>
+    </a>
+
+
+
+
+
+
+
+    <a href="tencent://AddContact/?fromId=50&fromSubId=1&subcmd=all&uin=1781206070" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="QQ联系我: 1781206070" data-position="top" data-delay="50">
+        <i class="fab fa-qq"></i>
+    </a>
+
+
+
+
+
+
+
+    <a href="/atom.xml" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="RSS 订阅" data-position="top" data-delay="50">
+        <i class="fas fa-rss"></i>
+    </a>
+
+</div>
+    </div>
+</footer>
+
+<div class="progress-bar"></div>
+
+
+    <!-- 搜索遮罩框 -->
+<div id="searchModal" class="modal">
+    <div class="modal-content">
+        <div class="search-header">
+            <span class="title"><i class="fas fa-search" aria-hidden="true"></i>&nbsp;&nbsp;搜索</span>
+            <input type="search" id="searchInput" name="s" placeholder="请输入搜索的关键字"
+                   aria-label="搜索" class="search-input">
+        </div>
+        <div id="searchResult"></div>
+    </div>
+</div>
+
+<script type="text/javascript" src="/js/search.js"></script>
+<script type="text/javascript">
+$(function () {
+    searchFunc('/search.xml', 'searchInput', 'searchResult');
+});
+</script>
+
+    <!-- 回到顶部按钮 -->
+<div id="backTop" class="top-scroll">
+    <a class="btn-floating btn-large waves-effect waves-light" href="#!" aria-label="返回顶部">
+        <i class="fas fa-arrow-up" aria-hidden="true"></i>
+    </a>
+</div>
+
+
+    <script src="/libs/materialize/materialize.min.js"></script>
+    <script src="/libs/masonry/masonry.pkgd.min.js"></script>
+    <script src="/libs/aos/aos.js"></script>
+    <script src="/libs/scrollprogress/scrollProgress.min.js"></script>
+    <script src="/libs/lightGallery/js/lightgallery-all.min.js"></script>
+    <script src="/js/effects.js"></script>
+    <script src="/js/matery.js"></script>
+
+    <!-- Baidu Analytics -->
+
+    <!-- Baidu Push -->
+
+<script>
+    (function () {
+        var bp = document.createElement('script');
+        bp.src = 'https://zz.bdstatic.com/linksubmit/push.js';
+        var s = document.getElementsByTagName("script")[0];
+        s.parentNode.insertBefore(bp, s);
+    })();
+</script>
+
+    
+    <script async src="/libs/others/busuanzi.pure.mini.js"></script>
+    
+
+    
+
+    
+
+	
+    
+    <script>
+        window.MateryEffects.init({
+            effects: [
+                {
+                    name: 'clicklove',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/others/clicklove.js",
+                    options: { maxHearts: 32 }
+                },
+                {
+                    name: 'canvasNest',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/background/canvas-nest.js",
+                    options: {
+                        color: "0,0,255",
+                        opacity: 0.7,
+                        zIndex: -1,
+                        count: 99,
+                        fps: 30
+                    }
+                },
+                {
+                    name: 'ribbon',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/background/ribbon.min.js",
+                    options: {
+                        size: 150,
+                        alpha: 0.6,
+                        zIndex: -1,
+                        clickChange: true
+                    }
+                },
+                {
+                    name: 'ribbonDynamic',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/background/ribbon-dynamic.js",
+                    options: { fps: 30 }
+                },
+                {
+                    name: 'cursor',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/js/cursor.js",
+                    options: { maxParticles: 80 }
+                }
+            ],
+            typed: window.materyTypedConfig || null,
+            live2d: {"enabled":true,"src":"/live2dw/lib/L2Dwidget.min.js?094cbace49a39548bed64abff5988b05","options":{"pluginRootPath":"live2dw/","pluginJsPath":"lib/","pluginModelPath":"assets/","tagMode":true,"debug":false,"model":{"jsonPath":"/live2dw/assets/shizuku.model.json"},"display":{"position":"left","width":145,"height":315},"mobile":{"show":false,"scale":0.5},"react":{"opacityDefault":0.7,"opacityOnHover":0.8},"log":false}}
+        });
+    </script>
+
+    
+    <script src="/libs/instantpage/instantpage.js" type="module"></script>
+    
+
+        <style>
+            [bg-lazy] {
+                background-image: none !important;
+                background-color: #eee !important;
+            }
+        </style>
+        <script>
+            window.imageLazyLoadSetting = {
+                isSPA: false,
+                preloadRatio: 1,
+                processImages: null,
+            };
+        </script><script>window.addEventListener("load",function(){var t=/\.(gif|jpg|jpeg|tiff|png)$/i,r=/^data:image\/[a-z]+;base64,/;Array.prototype.slice.call(document.querySelectorAll("img[data-original]")).forEach(function(a){var e=a.parentNode;"A"===e.tagName&&(e.href.match(t)||e.href.match(r))&&(e.href=a.dataset.original)})});</script><script>!function(r){r.imageLazyLoadSetting.processImages=t;var e=r.imageLazyLoadSetting.isSPA,n=r.imageLazyLoadSetting.preloadRatio||1,c=a();function a(){var t=Array.prototype.slice.call(document.querySelectorAll("img[data-original]")),e=Array.prototype.slice.call(document.querySelectorAll("[bg-lazy]"));return t.concat(e)}function t(){e&&(c=a());for(var t,o=0;o<c.length;o++)0<=(t=(t=c[o]).getBoundingClientRect()).bottom&&0<=t.left&&t.top<=(r.innerHeight*n||document.documentElement.clientHeight*n)&&function(){var t,e,n,a,i=c[o];e=function(){c=c.filter(function(t){return i!==t}),r.imageLazyLoadSetting.onImageLoaded&&r.imageLazyLoadSetting.onImageLoaded(i)},(t=i).hasAttribute("bg-lazy")?(t.removeAttribute("bg-lazy"),e&&e()):(n=new Image,a=t.getAttribute("data-original"),n.onload=function(){t.src=a,t.removeAttribute("data-original"),e&&e()},t.src!==a&&(n.src=a))}()}function i(){clearTimeout(t.tId),t.tId=setTimeout(t,500)}t(),document.addEventListener("scroll",i),r.addEventListener("resize",i),r.addEventListener("orientationchange",i)}(this);</script></body>
+
+</html>

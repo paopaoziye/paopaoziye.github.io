@@ -5,20 +5,20 @@
 
 <head>
     <meta charset="utf-8">
-    <meta name="keywords" content="MCUboot,BootLoader,安全启动,源码阅读">
-    <meta name="description" content="MCUboot 启动流程与安全启动基础">
+    <meta name="keywords" content="MCUboot">
+    <meta name="description" content="MCUboot简介与移植">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="canonical" href="https://paopaoziye.github.io/2026/06/30/mcuboot-yuan-ma-yue-du-yi/">
     <link rel="alternate" type="application/atom+xml" title="Zfk&#39;s Study Notes Atom Feed" href="/atom.xml">
     <meta property="og:type" content="article">
     <meta property="og:title" content="MCUboot源码阅读（一） | Zfk&#39;s Study Notes">
-    <meta property="og:description" content="MCUboot 启动流程与安全启动基础">
+    <meta property="og:description" content="MCUboot简介与移植">
     <meta property="og:url" content="https://paopaoziye.github.io/2026/06/30/mcuboot-yuan-ma-yue-du-yi/">
     <meta property="og:site_name" content="Zfk&#39;s Study Notes">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="MCUboot源码阅读（一） | Zfk&#39;s Study Notes">
-    <meta name="twitter:description" content="MCUboot 启动流程与安全启动基础">
+    <meta name="twitter:description" content="MCUboot简介与移植">
     <meta name="twitter:url" content="https://paopaoziye.github.io/2026/06/30/mcuboot-yuan-ma-yue-du-yi/">
     <meta name="renderer" content="webkit|ie-stand|ie-comp">
     <meta name="mobile-web-app-capable" content="yes">
@@ -427,10 +427,54 @@
 
         <div class="card-content article-card-content">
             <div id="articleContent">
-                <h1 id="BootLoader"><a href="#BootLoader" class="headerlink" title="BootLoader"></a>BootLoader</h1><h2 id="MCUboot源码阅读"><a href="#MCUboot源码阅读" class="headerlink" title="MCUboot源码阅读"></a>MCUboot源码阅读</h2><h3 id="MCUboot源码阅读（一）"><a href="#MCUboot源码阅读（一）" class="headerlink" title="MCUboot源码阅读（一）"></a>MCUboot源码阅读（一）</h3><h4 id="1-引言"><a href="#1-引言" class="headerlink" title="1.引言"></a>1.引言</h4><p><strong>①简介</strong></p>
+                <h1 id="BootLoader"><a href="#BootLoader" class="headerlink" title="BootLoader"></a>BootLoader</h1><h2 id="MCUboot源码阅读"><a href="#MCUboot源码阅读" class="headerlink" title="MCUboot源码阅读"></a>MCUboot源码阅读</h2><h3 id="MCUboot源码阅读（一）"><a href="#MCUboot源码阅读（一）" class="headerlink" title="MCUboot源码阅读（一）"></a>MCUboot源码阅读（一）</h3><h4 id="简介与移植"><a href="#简介与移植" class="headerlink" title="简介与移植"></a>简介与移植</h4><p><strong>①引言</strong></p>
 <blockquote>
-<p><strong>概述</strong>：</p>
+<p><strong>概述</strong>：一个面向<code>32</code>位<code>MCU</code>的<strong>开源安全引导程序</strong>，可以在<a target="_blank" rel="noopener" href="https://github.com/mcu-tools/mcuboot">官方网站</a>获取其源码，目录结构如下所示</p>
 </blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> MCUboot通过哈希校验与数字签名验证固件，并结合Flash分区与状态管理机制，实现固件升级、升级确认及失败回滚</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> MCUboot采用模块化、可裁剪设计，支持多种处理器架构及RTOS平台，升级策略灵活，具有良好的可移植性与扩展性</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> MCUboot需要占用额外的Flash空间，增加分区规划、密钥管理及平台移植的复杂度，且固件下载与传输需要依赖其他组件</div>
+<pre class="line-numbers language-tree" data-language="tree"><code class="language-tree"><span class="token tree-root">mcuboot/</span>
+<span class="token tree-glyph">│</span>
+<span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">boot/</span>                  <span class="token tree-comment comment"># Bootloader核心代码及平台适配</span>
+<span class="token tree-glyph">│</span>   <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-2">bootutil/</span>          <span class="token tree-comment comment"># 核心引导逻辑：镜像验证、升级与回滚</span>
+<span class="token tree-glyph">│</span>   <span class="token tree-glyph">│</span>   <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-3">include/</span>      <span class="token tree-comment comment"># 核心数据结构与接口声明</span>
+<span class="token tree-glyph">│</span>   <span class="token tree-glyph">│</span>   <span class="token tree-glyph">└</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-3">src/</span>          <span class="token tree-comment comment"># 镜像管理、启动决策及升级算法</span>
+<span class="token tree-glyph">│</span>   <span class="token tree-glyph">│</span>
+<span class="token tree-glyph">│</span>   <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-2">boot_serial/</span>      <span class="token tree-comment comment"># 串口恢复与固件管理协议支持</span>
+<span class="token tree-glyph">│</span>   <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-2">zephyr/</span>           <span class="token tree-comment comment"># Zephyr平台移植与启动程序</span>
+<span class="token tree-glyph">│</span>   <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-2">nuttx/</span>            <span class="token tree-comment comment"># NuttX平台移植与启动程序</span>
+<span class="token tree-glyph">│</span>   <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-2">mynewt/</span>           <span class="token tree-comment comment"># Apache Mynewt平台适配</span>
+<span class="token tree-glyph">│</span>   <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-2">mbed/</span>             <span class="token tree-comment comment"># Mbed OS平台适配</span>
+<span class="token tree-glyph">│</span>   <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-2">espressif/</span>        <span class="token tree-comment comment"># Espressif芯片平台适配</span>
+<span class="token tree-glyph">│</span>   <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-2">cypress/</span>          <span class="token tree-comment comment"># Cypress/Infineon芯片平台适配</span>
+<span class="token tree-glyph">│</span>   <span class="token tree-glyph">└</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-2">zcbor/</span>            <span class="token tree-comment comment"># CBOR数据编解码支持</span>
+<span class="token tree-glyph">│</span>
+<span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">scripts/</span>              <span class="token tree-comment comment"># 镜像处理与辅助工具</span>
+<span class="token tree-glyph">│</span>   <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-2">imgtool/</span>          <span class="token tree-comment comment"># 镜像打包、签名及密钥管理</span>
+<span class="token tree-glyph">│</span>   <span class="token tree-glyph">└</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-2">imgtool.py</span>        <span class="token tree-comment comment"># 镜像工具命令行入口</span>
+<span class="token tree-glyph">│</span>
+<span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">zephyr/</span>               <span class="token tree-comment comment"># Zephyr模块集成配置</span>
+<span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">ext/</span>                  <span class="token tree-comment comment"># 第三方密码学库及外部依赖</span>
+<span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">sim/</span>                  <span class="token tree-comment comment"># Bootloader模拟器与回归测试</span>
+<span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">samples/</span>              <span class="token tree-comment comment"># 示例工程与配置</span>
+<span class="token tree-glyph">│</span>
+<span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">ptest/</span>                <span class="token tree-comment comment"># Rust测试辅助程序</span>
+<span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">testplan/</span>             <span class="token tree-comment comment"># 平台测试计划</span>
+<span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">ci/</span>                   <span class="token tree-comment comment"># 持续集成与自动化测试脚本</span>
+<span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">.github/workflows/</span>    <span class="token tree-comment comment"># GitHub Actions工作流</span>
+<span class="token tree-glyph">│</span>
+<span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">docs/</span>                 <span class="token tree-comment comment"># 官方设计文档与移植指南</span>
+<span class="token tree-glyph">│</span>
+<span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">Cargo.toml</span>            <span class="token tree-comment comment"># Rust工作区构建配置</span>
+<span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">README.md</span>             <span class="token tree-comment comment"># 项目说明与使用指南</span>
+<span class="token tree-glyph">└</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">LICENSE</span>               <span class="token tree-comment comment"># Apache-2.0开源许可证</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p><strong>②基本架构</strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>MCUboot</code>采用<strong>核心引导库</strong>与<strong>平台适配层</strong>分离的模块化架构，通过统一的存储访问接口管理固件镜像</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> </div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> </div>
 <div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> </div>
                 
             </div>
@@ -577,12 +621,12 @@
                 
                 <div class="card-action article-tags">
                     
-                    <a href="/tags/FreeRTOS/">
-                        <span class="chip bg-color">FreeRTOS</span>
-                    </a>
-                    
                     <a href="/tags/RTOS/">
                         <span class="chip bg-color">RTOS</span>
+                    </a>
+                    
+                    <a href="/tags/FreeRTOS/">
+                        <span class="chip bg-color">FreeRTOS</span>
                     </a>
                     
                 </div>

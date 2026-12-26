@@ -1,0 +1,1225 @@
+<!DOCTYPE HTML>
+<html lang="zh-CN">
+
+
+
+<head>
+    <meta charset="utf-8">
+    <meta name="keywords" content="Linux进程调度（一）, Zfk&#39;s Study Notes">
+    <meta name="description" content="基础知识">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="canonical" href="https://paopaoziye.github.io/2026/11/13/linux-jin-cheng-diao-du-yi/">
+    <link rel="alternate" type="application/atom+xml" title="Zfk&#39;s Study Notes Atom Feed" href="/atom.xml">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Linux进程调度（一） | Zfk&#39;s Study Notes">
+    <meta property="og:description" content="基础知识">
+    <meta property="og:url" content="https://paopaoziye.github.io/2026/11/13/linux-jin-cheng-diao-du-yi/">
+    <meta property="og:site_name" content="Zfk&#39;s Study Notes">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Linux进程调度（一） | Zfk&#39;s Study Notes">
+    <meta name="twitter:description" content="基础知识">
+    <meta name="twitter:url" content="https://paopaoziye.github.io/2026/11/13/linux-jin-cheng-diao-du-yi/">
+    <meta name="renderer" content="webkit|ie-stand|ie-comp">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <!-- Global site tag (gtag.js) - Google Analytics -->
+
+
+    <title>Linux进程调度（一） | Zfk&#39;s Study Notes</title>
+    <link rel="icon" type="image/png" href="/favicon.png">
+
+    <link rel="stylesheet" type="text/css" href="/libs/awesome/css/all.css">
+    <link rel="stylesheet" type="text/css" href="/libs/materialize/materialize.min.css">
+    <link rel="stylesheet" type="text/css" href="/libs/aos/aos.css">
+    <link rel="stylesheet" type="text/css" href="/libs/animate/animate.min.css">
+    <link rel="stylesheet" type="text/css" href="/libs/lightGallery/css/lightgallery.min.css">
+    <link rel="stylesheet" type="text/css" href="/css/matery.css">
+    <link rel="stylesheet" type="text/css" href="/css/my.css">
+
+    <script src="/libs/jquery/jquery.min.js"></script>
+
+    <style type="text/css">
+        .uk-alert {
+            margin-bottom: 5px;
+            padding: 5px;
+            background: #ebf7fd;
+            color: #2d7091;
+            border: 0px solid #ffffff;
+            border-radius: 4px;
+            text-shadow: 0 1px 0 #ffffff;
+        }
+        .uk-alert-success {
+            background: rgba(120, 199, 9, 0.1);
+            color: rgba(120, 199, 9);
+            border-left: 6px solid rgba(120, 199, 9);
+            font-weight: 600;
+        }
+        .uk-alert-warning {
+            background: #FFF8E9;
+            color: #FFB91F;
+            border-left: 6px solid #FFB91F;
+            font-weight: 600;
+        }
+        .uk-alert-danger {
+            background: #FFE6E6;
+            color: #FF7979;
+            border-left: 6px solid#FF7979;
+            font-weight: 600;
+        }
+        .uk-alert-list {
+            background: #ECF7FE;
+            color: #3CACF4;
+            border-left: 6px solid#3CACF4;
+            font-weight: 600;
+        }
+ </style>
+<meta name="generator" content="Hexo 5.4.2">
+<style>.github-emoji { position: relative; display: inline-block; width: 1.2em; min-height: 1.2em; overflow: hidden; vertical-align: top; color: transparent; }  .github-emoji > span { position: relative; z-index: 10; }  .github-emoji img, .github-emoji .fancybox { margin: 0 !important; padding: 0 !important; border: none !important; outline: none !important; text-decoration: none !important; user-select: none !important; cursor: auto !important; }  .github-emoji img { height: 1.2em !important; width: 1.2em !important; position: absolute !important; left: 50% !important; top: 50% !important; transform: translate(-50%, -50%) !important; user-select: none !important; cursor: auto !important; } .github-emoji-fallback { color: inherit; } .github-emoji-fallback img { opacity: 0 !important; }</style>
+</head>
+
+
+
+<body>
+    <header class="navbar-fixed">
+    <nav id="headNav" class="bg-color nav-transparent">
+        <div id="navContainer" class="nav-wrapper container">
+            <div class="brand-logo">
+                <a href="/" class="waves-effect waves-light">
+                    
+                    <img src="/medias/my_logo.png" class="logo-img" alt="LOGO">
+                    
+                    <span class="logo-span">Zfk&#39;s Study Notes</span>
+                </a>
+            </div>
+            
+
+<a href="#" data-target="mobile-nav" class="sidenav-trigger button-collapse" aria-label="打开导航菜单"><i class="fas fa-bars" aria-hidden="true"></i></a>
+<ul class="right nav-menu">
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/" class="waves-effect waves-light">
+      
+      <i class="fas fa-home" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>首页</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/tags" class="waves-effect waves-light">
+      
+      <i class="fas fa-tags" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>标签</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/categories" class="waves-effect waves-light">
+      
+      <i class="fas fa-bookmark" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>分类</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/archives" class="waves-effect waves-light">
+      
+      <i class="fas fa-archive" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>归档</span>
+    </a>
+    
+  </li>
+  
+  <li class="hide-on-med-and-down nav-item">
+    
+    <a href="/about" class="waves-effect waves-light">
+      
+      <i class="fas fa-user-circle" aria-hidden="true" style="zoom: 0.6;"></i>
+      
+      <span>关于</span>
+    </a>
+    
+  </li>
+  
+  <li>
+    <a href="#searchModal" class="modal-trigger waves-effect waves-light" aria-label="搜索">
+      <i id="searchIcon" class="fas fa-search" aria-hidden="true" style="zoom: 0.85;"></i>
+    </a>
+  </li>
+</ul>
+
+
+<div id="mobile-nav" class="side-nav sidenav">
+
+    <div class="mobile-head bg-color">
+        
+        <img src="/medias/my_logo.png" class="logo-img circle responsive-img" alt="Zfk&#39;s Study Notes">
+        
+        <div class="logo-name">Zfk&#39;s Study Notes</div>
+        <div class="logo-desc">
+            
+            嵌入式系统、通信协议、RTOS 与软件开发学习笔记
+            
+        </div>
+    </div>
+
+    
+
+    <ul class="menu-list mobile-menu-list">
+        
+        <li class="m-nav-item">
+	  
+		<a href="/" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-home"></i>
+			
+			首页
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/tags" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-tags"></i>
+			
+			标签
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/categories" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-bookmark"></i>
+			
+			分类
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/archives" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-archive"></i>
+			
+			归档
+		</a>
+          
+        </li>
+        
+        <li class="m-nav-item">
+	  
+		<a href="/about" class="waves-effect waves-light">
+			
+			    <i class="fa-fw fas fa-user-circle"></i>
+			
+			关于
+		</a>
+          
+        </li>
+        
+        
+    </ul>
+</div>
+
+
+        </div>
+
+        
+    </nav>
+
+</header>
+
+    
+
+
+
+<div class="bg-cover pd-header post-cover" style="background-image: url('/medias/featureimages/19.webp')">
+    <div class="container" style="right: 0px;left: 0px;">
+        <div class="row">
+            <div class="col s12 m12 l12">
+                <div class="brand">
+                    <h1 class="description center-align post-title">Linux进程调度（一）</h1>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+<main class="post-container content">
+
+    
+    <link rel="stylesheet" href="/libs/tocbot/tocbot.css">
+<style>
+    #articleContent h1::before,
+    #articleContent h2::before,
+    #articleContent h3::before,
+    #articleContent h4::before,
+    #articleContent h5::before,
+    #articleContent h6::before {
+        display: block;
+        content: " ";
+        height: 100px;
+        margin-top: -100px;
+        visibility: hidden;
+    }
+
+    #articleContent :focus-visible {
+        outline: 2px solid #42b983;
+        outline-offset: 3px;
+    }
+
+    #articleContent :focus-visible {
+        outline: 2px solid #42b983;
+        outline-offset: 3px;
+    }
+
+    .toc-fixed {
+        position: fixed;
+        top: 64px;
+    }
+
+    .toc-widget {
+        width: 345px;
+        padding-left: 20px;
+    }
+
+    .toc-widget .toc-title {
+        padding: 35px 0 15px 17px;
+        font-size: 1.5rem;
+        font-weight: bold;
+        line-height: 1.5rem;
+    }
+
+    .toc-widget ol {
+        padding: 0;
+        list-style: none;
+    }
+
+    #toc-content {
+        padding-bottom: 30px;
+        overflow: auto;
+    }
+
+    #toc-content ol {
+        padding-left: 10px;
+    }
+
+    #toc-content ol li {
+        padding-left: 10px;
+    }
+
+    #toc-content .toc-link:hover {
+        color: #42b983;
+        font-weight: 700;
+        text-decoration: underline;
+    }
+
+    #toc-content .toc-link::before {
+        background-color: transparent;
+        max-height: 25px;
+
+        position: absolute;
+        right: 23.5vw;
+        display: block;
+    }
+
+    #toc-content .is-active-link {
+        color: #42b983;
+    }
+
+    #floating-toc-btn {
+        position: fixed;
+        right: 15px;
+        bottom: 76px;
+        padding-top: 15px;
+        margin-bottom: 0;
+        z-index: 998;
+    }
+
+    #floating-toc-btn .btn-floating {
+        width: 48px;
+        height: 48px;
+    }
+
+    #floating-toc-btn .btn-floating i {
+        line-height: 48px;
+        font-size: 1.4rem;
+    }
+</style>
+<div class="row">
+    <div id="main-content" class="col s12 m12 l9">
+        <!-- 文章内容详情 -->
+<div id="artDetail">
+    <div class="card">
+        <div class="card-content article-info">
+            <div class="row tag-cate">
+                <div class="col s7">
+                    
+                    <div class="article-tag">
+                        
+                            <a href="/tags/Linux-Kernel-7-1-0/">
+                                <span class="chip bg-color">Linux Kernel 7.1.0</span>
+                            </a>
+                        
+                    </div>
+                    
+                </div>
+                <div class="col s5 right-align">
+                    
+                    <div class="post-cate">
+                        <i class="fas fa-bookmark fa-fw icon-category"></i>
+                        
+                            <a href="/categories/Linux/" class="post-category">
+                                Linux
+                            </a>
+                        
+                    </div>
+                    
+                </div>
+            </div>
+
+            <div class="post-info">
+                
+                <div class="post-date info-break-policy">
+                    <i class="far fa-calendar-minus fa-fw"></i>发布日期:&nbsp;&nbsp;
+                    2026-11-13
+                </div>
+                
+
+                
+
+                
+
+                
+
+                
+            </div>
+        </div>
+        <hr class="clearfix">
+
+        
+        <!-- 是否加载使用自带的 prismjs. -->
+        <link rel="stylesheet" href="/libs/prism/prism.css">
+        
+
+        
+
+        <div class="card-content article-card-content">
+            <div id="articleContent">
+                <h1 id="Linux内核"><a href="#Linux内核" class="headerlink" title="Linux内核"></a>Linux内核</h1><h2 id="Linux进程调度"><a href="#Linux进程调度" class="headerlink" title="Linux进程调度"></a>Linux进程调度</h2><h3 id="Linux进程调度（一）"><a href="#Linux进程调度（一）" class="headerlink" title="Linux进程调度（一）"></a>Linux进程调度（一）</h3><h4 id="基础知识"><a href="#基础知识" class="headerlink" title="基础知识"></a>基础知识</h4><p><strong>①引言</strong></p>
+<blockquote>
+<p><strong>概述</strong>：进程调度负责管理<code>CPU</code><strong>资源</strong>和<strong>任务状态</strong>，并提供<strong>队列管理</strong>、<strong>任务选择</strong>、<strong>时间分配</strong>、<strong>任务切换</strong>和<strong>多核负载均衡</strong>等功能</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> Linux以线程为基本调度单位，通过进程组织共享资源，并由调度器根据任务状态和调度策略分配CPU执行机会，如下所示</div>
+<blockquote>
+<p><strong>进程</strong>：程序运行过程中形成的<strong>资源组织与管理实体</strong>，通常拥有<strong>独立的虚拟地址空间</strong>，并管理<strong>文件</strong>和<strong>信号</strong>等相关资源</p>
+</blockquote>
+<blockquote>
+<p><strong>线程</strong>：进程中的<strong>基本执行单元</strong>，通常拥有<strong>独立的执行上下文和调度状态</strong>，可以与同一进程中的其他线程<strong>共享相关资源</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> Linux支持多种调度策略与多核负载均衡，能够根据任务需求灵活分配CPU资源，兼顾运行公平性、系统响应速度与处理器利用效率</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 调度器需要在公平性、响应性、吞吐量、实时性及CPU利用率之间权衡，同时控制上下文切换与任务迁移带来的调度开销</div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> Linux调度受CPU竞争与负载变化影响，可能产生延迟和抖动，上下文切换与跨核迁移存在开销，普通调度难以保证严格实时性</div>
+<p><img src="/images/loading.gif" data-original="/image/Linux_task_1.png" alt="进程调度与任务切换"><br><strong>②<code>task_struct</code></strong></p>
+<blockquote>
+<p><strong>概述</strong>：用于<strong>描述和管理任务</strong>的核心数据结构，记录任务的<strong>标识信息</strong>、<strong>运行状态</strong>、<strong>调度属性</strong>、<strong>关联资源</strong>和<strong>执行上下文</strong>等</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 线程是Linux内核的基本任务单位，可分为用户线程和内核线程，每个线程都对应一个独立的task_struct，均可独立调度</div>
+<blockquote>
+<p><strong>用户线程</strong>负责执行用户程序，并可通过<strong>系统调用</strong>访问内核服务，<strong>内核线程</strong>由内核创建，专门负责执行<strong>内核内部的管理与后台工作</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> Linux通过线程组将一个或多个线程及其共享资源组织为进程，并以线程组组长代表该进程，实现进程与线程的统一标识和管理</div>
+<blockquote>
+<p>其中<strong>线程组组长</strong>的<code>pid</code>与<code>tgid</code>相同，其他线程拥有独立的<code>pid</code>但共享相同的<code>tgid</code>，可以通过<code>pid</code>或<code>tgid</code>区分具体线程或进程</p>
+</blockquote>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 内核线程通常仅在内核态运行，且没有独立的用户地址空间，但仍可通过内核提供的地址映射访问允许使用的内核地址空间</div>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/* 描述 Linux 任务及其调度、资源和执行信息 */</span>
+<span class="token keyword">struct</span> <span class="token class-name">task_struct</span> <span class="token punctuation">{</span>
+
+    <span class="token comment">/* 任务标识 */</span>
+    <span class="token class-name">pid_t</span> pid<span class="token punctuation">;</span>                              <span class="token comment">// 线程 ID（TID）</span>
+    <span class="token class-name">pid_t</span> tgid<span class="token punctuation">;</span>                             <span class="token comment">// 线程组 ID（通常对应进程 ID）</span>
+    <span class="token keyword">char</span> comm<span class="token punctuation">[</span>TASK_COMM_LEN<span class="token punctuation">]</span><span class="token punctuation">;</span>               <span class="token comment">// 任务名称</span>
+
+    <span class="token comment">/* 任务状态 */</span>
+    <span class="token keyword">unsigned</span> <span class="token keyword">int</span> __state<span class="token punctuation">;</span>                   <span class="token comment">// 运行、睡眠、停止等状态</span>
+    <span class="token keyword">int</span> exit_state<span class="token punctuation">;</span>                         <span class="token comment">// 任务退出状态</span>
+    <span class="token keyword">int</span> on_rq<span class="token punctuation">;</span>                              <span class="token comment">// 运行队列状态</span>
+    <span class="token keyword">int</span> on_cpu<span class="token punctuation">;</span>                             <span class="token comment">// 是否正在 CPU 上执行</span>
+
+    <span class="token comment">/* 调度信息 */</span>
+    <span class="token keyword">unsigned</span> <span class="token keyword">int</span> policy<span class="token punctuation">;</span>                    <span class="token comment">// 调度策略</span>
+    <span class="token keyword">int</span> prio<span class="token punctuation">;</span>                               <span class="token comment">// 当前有效优先级</span>
+    <span class="token keyword">int</span> static_prio<span class="token punctuation">;</span>                        <span class="token comment">// 静态优先级</span>
+    <span class="token keyword">int</span> normal_prio<span class="token punctuation">;</span>                        <span class="token comment">// 正常优先级</span>
+    <span class="token keyword">const</span> <span class="token keyword">struct</span> <span class="token class-name">sched_class</span> <span class="token operator">*</span>sched_class<span class="token punctuation">;</span>  <span class="token comment">// 所属调度类</span>
+    <span class="token keyword">struct</span> <span class="token class-name">sched_entity</span> se<span class="token punctuation">;</span>                 <span class="token comment">// 公平调度实体</span>
+    <span class="token keyword">struct</span> <span class="token class-name">sched_rt_entity</span> rt<span class="token punctuation">;</span>              <span class="token comment">// 实时调度实体</span>
+    <span class="token keyword">struct</span> <span class="token class-name">sched_dl_entity</span> dl<span class="token punctuation">;</span>              <span class="token comment">// 截止期调度实体</span>
+    <span class="token keyword">const</span> <span class="token class-name">cpumask_t</span> <span class="token operator">*</span>cpus_ptr<span class="token punctuation">;</span>              <span class="token comment">// 允许任务运行的 CPU 集合</span>
+
+    <span class="token comment">/* 进程与线程关系 */</span>
+    <span class="token keyword">struct</span> <span class="token class-name">task_struct</span> <span class="token operator">*</span>group_leader<span class="token punctuation">;</span>       <span class="token comment">// 所属线程组的组长</span>
+    <span class="token keyword">struct</span> <span class="token class-name">task_struct</span> __rcu <span class="token operator">*</span>real_parent<span class="token punctuation">;</span>  <span class="token comment">// 实际父任务</span>
+    <span class="token keyword">struct</span> <span class="token class-name">list_head</span> children<span class="token punctuation">;</span>              <span class="token comment">// 子任务链表</span>
+    <span class="token keyword">struct</span> <span class="token class-name">list_head</span> sibling<span class="token punctuation">;</span>               <span class="token comment">// 兄弟任务链表节点</span>
+
+    <span class="token comment">/* 资源管理 */</span>
+    <span class="token keyword">struct</span> <span class="token class-name">mm_struct</span> <span class="token operator">*</span>mm<span class="token punctuation">;</span>                   <span class="token comment">// 用户地址空间描述结构</span>
+    <span class="token keyword">struct</span> <span class="token class-name">files_struct</span> <span class="token operator">*</span>files<span class="token punctuation">;</span>             <span class="token comment">// 文件描述符表</span>
+    <span class="token keyword">struct</span> <span class="token class-name">fs_struct</span> <span class="token operator">*</span>fs<span class="token punctuation">;</span>                   <span class="token comment">// 文件系统上下文</span>
+    <span class="token keyword">struct</span> <span class="token class-name">signal_struct</span> <span class="token operator">*</span>signal<span class="token punctuation">;</span>           <span class="token comment">// 线程组共享的信号信息</span>
+
+    <span class="token comment">/* 执行上下文 */</span>
+    <span class="token keyword">void</span> <span class="token operator">*</span>stack<span class="token punctuation">;</span>                            <span class="token comment">// 内核栈</span>
+    <span class="token keyword">struct</span> <span class="token class-name">thread_struct</span> thread<span class="token punctuation">;</span>            <span class="token comment">// 架构相关的线程上下文</span>
+
+    <span class="token comment">/* 其他成员省略 */</span>
+<span class="token punctuation">}</span><span class="token punctuation">;</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p><strong>③任务状态</strong></p>
+<blockquote>
+<p><strong>概述</strong>：用于描述任务当前的<strong>运行条件与执行阶段</strong>，主要可分为<strong>可运行状态</strong>、<strong>睡眠状态</strong>、<strong>停止状态</strong>和<strong>退出状态</strong>，详细如下图所示</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> Linux内核通过task_struct中的__state成员记录任务的运行、等待和停止状态，并通过exit_state成员单独记录任务的退出状态</div>
+<blockquote>
+<p><code>__state</code>主要用于判断任务是否具备<strong>运行条件</strong>及<strong>等待状态</strong>，<code>exit_state</code>则主要用于判断任务的<strong>退出阶段</strong>及<strong>是否需要回收</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> Linux提供可中断、不可中断和可终止三种睡眠状态，以控制任务对信号的响应方式，兼顾等待操作的响应性、完整性与可终止性</div>
+<blockquote>
+<p><strong>可中断睡眠</strong>允许任务被<strong>等待条件</strong>和<strong>外部信号</strong>唤醒，通常用于等待<strong>用户输入</strong>、<strong>网络数据</strong>或<strong>定时器到期</strong>等常规事件</p>
+</blockquote>
+<blockquote>
+<p><strong>不可中断睡眠</strong>屏蔽所有<strong>外部信号</strong>且仅允许任务被<strong>等待条件</strong>唤醒，通常用于等待<strong>磁盘</strong><code>I/O</code>或<strong>硬件响应</strong>等不可被打断的事件</p>
+</blockquote>
+<blockquote>
+<p><strong>可终止睡眠</strong>允许任务被<strong>等待条件</strong>或<strong>致命信号</strong>唤醒，在屏蔽<strong>普通信号</strong>的同时避免进程永久卡死，通常用于部分<strong>文件系统操作</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 僵尸进程是指已完成执行并释放了绝大部分资源如地址空间，仅保留PID和退出状态等必要统计信息、等待父进程回收的残留进程</div>
+<p><img src="/images/loading.gif" data-original="/image/Linux_task_2.png" alt="任务状态与状态转换"><br><strong>④运行队列</strong></p>
+<blockquote>
+<p><strong>概述</strong>：用于组织和管理<strong>可运行任务</strong>的核心调度结构，记录<code>CPU</code>的<strong>调度队列</strong>、<strong>运行负载</strong>、<strong>时间统计</strong>和<strong>调度状态</strong>等，如下所示</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> Linux在每个CPU运行队列中设置cfs_rq、rt_rq和dl_rq等调度类队列，分别用于组织和管理普通、实时及截止期任务</div>
+<blockquote>
+<p><code>Linux</code>提供<strong>可扩展调度类</strong><code>Ext</code>，允许开发者通过<code>BPF</code>程序<strong>自定义调度逻辑</strong>，且启用<strong>完全接管模式</strong>后可以完全接管<strong>普通任务的调度</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 每个CPU都拥有独立的空闲任务和Stop专用任务，分别用于在无其他可运行任务时维持CPU空闲运行，以及执行特殊内核操作</div>
+<blockquote>
+<p><code>Stop</code>专用任务通常为<code>migration/N</code><strong>内核线程</strong>，主要负责<strong>任务强制迁移</strong>、<strong>主动负载均衡</strong>、<code>CPU</code><strong>热插拔</strong>和<code>CPU</code><strong>停止</strong>等</p>
+</blockquote>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> CPU并不固定采用某一种调度策略，而是由调度器按照优先顺序选择具有执行资格的调度类，再根据对应调度算法选择运行任务</div>
+<blockquote>
+<p><strong>调度类</strong>的优先级由高到低依次为<code>Stop &gt; Deadline &gt; RT &gt; Fair &gt; Ext &gt; Idle</code>，高优先级调度类任务通常可以<strong>抢占低优先级调度类任务</strong></p>
+</blockquote>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/* 描述每个 CPU 的运行队列及其调度管理信息 */</span>
+<span class="token keyword">struct</span> <span class="token class-name">rq</span> <span class="token punctuation">{</span>
+
+    <span class="token comment">/* 任务数量与执行状态 */</span>
+    <span class="token keyword">unsigned</span> <span class="token keyword">int</span> nr_running<span class="token punctuation">;</span>              <span class="token comment">// 可运行任务数量</span>
+    <span class="token keyword">struct</span> <span class="token class-name">task_struct</span> __rcu <span class="token operator">*</span>curr<span class="token punctuation">;</span>       <span class="token comment">// 当前执行任务</span>
+    <span class="token keyword">struct</span> <span class="token class-name">task_struct</span> <span class="token operator">*</span>idle<span class="token punctuation">;</span>             <span class="token comment">// CPU 空闲任务</span>
+    <span class="token keyword">struct</span> <span class="token class-name">task_struct</span> <span class="token operator">*</span>stop<span class="token punctuation">;</span>             <span class="token comment">// Stop 调度类专用任务</span>
+
+    <span class="token comment">/* 调度类运行队列 */</span>
+    <span class="token keyword">struct</span> <span class="token class-name">cfs_rq</span> cfs<span class="token punctuation">;</span>                    <span class="token comment">// Fair 公平调度队列</span>
+    <span class="token keyword">struct</span> <span class="token class-name">rt_rq</span> rt<span class="token punctuation">;</span>                      <span class="token comment">// RT 实时调度队列</span>
+    <span class="token keyword">struct</span> <span class="token class-name">dl_rq</span> dl<span class="token punctuation">;</span>                      <span class="token comment">// Deadline 截止期调度队列</span>
+
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">ifdef</span> <span class="token expression">CONFIG_SCHED_CLASS_EXT</span></span>
+    <span class="token keyword">struct</span> <span class="token class-name">scx_rq</span> scx<span class="token punctuation">;</span>                    <span class="token comment">// Ext 可扩展调度队列</span>
+    <span class="token keyword">struct</span> <span class="token class-name">sched_dl_entity</span> ext_server<span class="token punctuation">;</span>    <span class="token comment">// Ext 调度服务实体</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+
+    <span class="token comment">/* 调度控制 */</span>
+    <span class="token keyword">const</span> <span class="token keyword">struct</span> <span class="token class-name">sched_class</span> <span class="token operator">*</span>next_class<span class="token punctuation">;</span> <span class="token comment">// 后续调度类选择相关信息</span>
+
+    <span class="token comment">/* 调度时间与统计 */</span>
+    u64 clock<span class="token punctuation">;</span>                            <span class="token comment">// 运行队列时钟</span>
+    u64 clock_task<span class="token punctuation">;</span>                       <span class="token comment">// 任务执行时间相关时钟</span>
+    u64 nr_switches<span class="token punctuation">;</span>                      <span class="token comment">// 上下文切换次数</span>
+
+    <span class="token comment">/* CPU 与调度拓扑 */</span>
+    <span class="token keyword">int</span> cpu<span class="token punctuation">;</span>                              <span class="token comment">// 所属 CPU 编号</span>
+    <span class="token keyword">struct</span> <span class="token class-name">root_domain</span> <span class="token operator">*</span>rd<span class="token punctuation">;</span>               <span class="token comment">// 根调度域</span>
+    <span class="token keyword">struct</span> <span class="token class-name">sched_domain</span> __rcu <span class="token operator">*</span>sd<span class="token punctuation">;</span>        <span class="token comment">// 调度域</span>
+
+    <span class="token comment">/* 并发保护 */</span>
+    <span class="token class-name">raw_spinlock_t</span> __lock<span class="token punctuation">;</span>                <span class="token comment">// 运行队列自旋锁</span>
+
+    <span class="token comment">/* 其他成员省略 */</span>
+<span class="token punctuation">}</span><span class="token punctuation">;</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p><strong>⑤调度类</strong></p>
+<blockquote>
+<p><strong>概述</strong>：用于封装<strong>不同调度机制</strong>的核心抽象结构，通过统一的操作接口实现<strong>任务选择</strong>、<strong>抢占控制</strong>及<strong>任务迁移</strong>等功能，如下所示</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> Linux每种调度类仅有一个全局实例，均在内核编译时静态定义，并通过链接脚本按照调度类的优先级顺序组织，供各CPU共享</div>
+<blockquote>
+<p><code>DEFINE_SCHED_CLASS</code>宏定义调度类实例时会将其放入对应的<code>ELF</code>段中，随后链接脚本会根据<strong>调度类优先级</strong>组织其<strong>内存地址</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 不同调度类分别实现调度算法，核心调度器无需关注具体实现细节，从而降低模块间的耦合，便于调度机制的维护、优化与扩展</div>
+<blockquote>
+<p><strong>核心调度器</strong>负责组织和协调<strong>调度流程</strong>，<strong>调度类</strong>负责实现具体<strong>调度规则</strong>，<strong>运行队列</strong>则负责组织和管理<strong>可运行任务及其调度状态</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 任务所属调度类并非始终固定，内核可能因调度策略调整、优先级继承或sched_ext运行状态变化，重新确定任务对应的调度类</div>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/* 描述调度类提供的任务管理与调度操作接口 */</span>
+<span class="token keyword">struct</span> <span class="token class-name">sched_class</span> <span class="token punctuation">{</span>
+
+    <span class="token comment">/* 任务队列管理 */</span>
+    <span class="token keyword">void</span> <span class="token punctuation">(</span><span class="token operator">*</span>enqueue_task<span class="token punctuation">)</span><span class="token punctuation">(</span><span class="token keyword">struct</span> <span class="token class-name">rq</span> <span class="token operator">*</span>rq<span class="token punctuation">,</span>
+                         <span class="token keyword">struct</span> <span class="token class-name">task_struct</span> <span class="token operator">*</span>p<span class="token punctuation">,</span>
+                         <span class="token keyword">int</span> flags<span class="token punctuation">)</span><span class="token punctuation">;</span>                         <span class="token comment">// 任务入队</span>
+
+    <span class="token function">bool</span> <span class="token punctuation">(</span><span class="token operator">*</span>dequeue_task<span class="token punctuation">)</span><span class="token punctuation">(</span><span class="token keyword">struct</span> <span class="token class-name">rq</span> <span class="token operator">*</span>rq<span class="token punctuation">,</span>
+                         <span class="token keyword">struct</span> <span class="token class-name">task_struct</span> <span class="token operator">*</span>p<span class="token punctuation">,</span>
+                         <span class="token keyword">int</span> flags<span class="token punctuation">)</span><span class="token punctuation">;</span>                         <span class="token comment">// 任务出队</span>
+
+    <span class="token comment">/* 任务选择与抢占 */</span>
+    <span class="token keyword">struct</span> <span class="token class-name">task_struct</span> <span class="token operator">*</span><span class="token punctuation">(</span><span class="token operator">*</span>pick_task<span class="token punctuation">)</span><span class="token punctuation">(</span>
+                         <span class="token keyword">struct</span> <span class="token class-name">rq</span> <span class="token operator">*</span>rq<span class="token punctuation">,</span>
+                         <span class="token keyword">struct</span> <span class="token class-name">rq_flags</span> <span class="token operator">*</span>rf<span class="token punctuation">)</span><span class="token punctuation">;</span>               <span class="token comment">// 选择下一运行任务</span>
+
+    <span class="token keyword">struct</span> <span class="token class-name">task_struct</span> <span class="token operator">*</span><span class="token punctuation">(</span><span class="token operator">*</span>pick_next_task<span class="token punctuation">)</span><span class="token punctuation">(</span>
+                         <span class="token keyword">struct</span> <span class="token class-name">rq</span> <span class="token operator">*</span>rq<span class="token punctuation">,</span>
+                         <span class="token keyword">struct</span> <span class="token class-name">task_struct</span> <span class="token operator">*</span>prev<span class="token punctuation">,</span>
+                         <span class="token keyword">struct</span> <span class="token class-name">rq_flags</span> <span class="token operator">*</span>rf<span class="token punctuation">)</span><span class="token punctuation">;</span>               <span class="token comment">// 选择并切换调度任务</span>
+
+    <span class="token keyword">void</span> <span class="token punctuation">(</span><span class="token operator">*</span>wakeup_preempt<span class="token punctuation">)</span><span class="token punctuation">(</span><span class="token keyword">struct</span> <span class="token class-name">rq</span> <span class="token operator">*</span>rq<span class="token punctuation">,</span>
+                           <span class="token keyword">struct</span> <span class="token class-name">task_struct</span> <span class="token operator">*</span>p<span class="token punctuation">,</span>
+                           <span class="token keyword">int</span> flags<span class="token punctuation">)</span><span class="token punctuation">;</span>                       <span class="token comment">// 唤醒抢占处理</span>
+
+    <span class="token keyword">void</span> <span class="token punctuation">(</span><span class="token operator">*</span>yield_task<span class="token punctuation">)</span><span class="token punctuation">(</span><span class="token keyword">struct</span> <span class="token class-name">rq</span> <span class="token operator">*</span>rq<span class="token punctuation">)</span><span class="token punctuation">;</span>                       <span class="token comment">// 主动让出 CPU</span>
+
+    <span class="token comment">/* 任务切换管理 */</span>
+    <span class="token keyword">void</span> <span class="token punctuation">(</span><span class="token operator">*</span>put_prev_task<span class="token punctuation">)</span><span class="token punctuation">(</span><span class="token keyword">struct</span> <span class="token class-name">rq</span> <span class="token operator">*</span>rq<span class="token punctuation">,</span>
+                          <span class="token keyword">struct</span> <span class="token class-name">task_struct</span> <span class="token operator">*</span>p<span class="token punctuation">,</span>
+                          <span class="token keyword">struct</span> <span class="token class-name">task_struct</span> <span class="token operator">*</span>next<span class="token punctuation">)</span><span class="token punctuation">;</span>         <span class="token comment">// 前一任务处理</span>
+
+    <span class="token keyword">void</span> <span class="token punctuation">(</span><span class="token operator">*</span>set_next_task<span class="token punctuation">)</span><span class="token punctuation">(</span><span class="token keyword">struct</span> <span class="token class-name">rq</span> <span class="token operator">*</span>rq<span class="token punctuation">,</span>
+                          <span class="token keyword">struct</span> <span class="token class-name">task_struct</span> <span class="token operator">*</span>p<span class="token punctuation">,</span>
+                          bool first<span class="token punctuation">)</span><span class="token punctuation">;</span>                       <span class="token comment">// 下一任务设置</span>
+
+    <span class="token comment">/* CPU 选择与迁移 */</span>
+    <span class="token keyword">int</span> <span class="token punctuation">(</span><span class="token operator">*</span>select_task_rq<span class="token punctuation">)</span><span class="token punctuation">(</span><span class="token keyword">struct</span> <span class="token class-name">task_struct</span> <span class="token operator">*</span>p<span class="token punctuation">,</span>
+                          <span class="token keyword">int</span> task_cpu<span class="token punctuation">,</span>
+                          <span class="token keyword">int</span> flags<span class="token punctuation">)</span><span class="token punctuation">;</span>                        <span class="token comment">// 选择运行 CPU</span>
+
+    <span class="token keyword">void</span> <span class="token punctuation">(</span><span class="token operator">*</span>migrate_task_rq<span class="token punctuation">)</span><span class="token punctuation">(</span><span class="token keyword">struct</span> <span class="token class-name">task_struct</span> <span class="token operator">*</span>p<span class="token punctuation">,</span>
+                            <span class="token keyword">int</span> new_cpu<span class="token punctuation">)</span><span class="token punctuation">;</span>                    <span class="token comment">// 任务迁移处理</span>
+
+    <span class="token comment">/* 调度时间与属性管理 */</span>
+    <span class="token keyword">void</span> <span class="token punctuation">(</span><span class="token operator">*</span>task_tick<span class="token punctuation">)</span><span class="token punctuation">(</span><span class="token keyword">struct</span> <span class="token class-name">rq</span> <span class="token operator">*</span>rq<span class="token punctuation">,</span>
+                      <span class="token keyword">struct</span> <span class="token class-name">task_struct</span> <span class="token operator">*</span>p<span class="token punctuation">,</span>
+                      <span class="token keyword">int</span> queued<span class="token punctuation">)</span><span class="token punctuation">;</span>                           <span class="token comment">// 调度时钟处理</span>
+
+    <span class="token keyword">void</span> <span class="token punctuation">(</span><span class="token operator">*</span>update_curr<span class="token punctuation">)</span><span class="token punctuation">(</span><span class="token keyword">struct</span> <span class="token class-name">rq</span> <span class="token operator">*</span>rq<span class="token punctuation">)</span><span class="token punctuation">;</span>                      <span class="token comment">// 更新运行时间</span>
+
+    <span class="token keyword">void</span> <span class="token punctuation">(</span><span class="token operator">*</span>prio_changed<span class="token punctuation">)</span><span class="token punctuation">(</span><span class="token keyword">struct</span> <span class="token class-name">rq</span> <span class="token operator">*</span>rq<span class="token punctuation">,</span>
+                         <span class="token keyword">struct</span> <span class="token class-name">task_struct</span> <span class="token operator">*</span>p<span class="token punctuation">,</span>
+                         u64 oldprio<span class="token punctuation">)</span><span class="token punctuation">;</span>                       <span class="token comment">// 优先级变化处理</span>
+
+    <span class="token comment">/* 其他成员省略 */</span>
+<span class="token punctuation">}</span><span class="token punctuation">;</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+                
+            </div>
+            <hr/>
+
+            
+
+    <div class="reprint" id="reprint-statement">
+        
+            <div class="reprint__author">
+                <span class="reprint-meta" style="font-weight: bold;">
+                    <i class="fas fa-user">
+                        文章作者:
+                    </i>
+                </span>
+                <span class="reprint-info">
+                    <a href="/about" rel="external nofollow noreferrer">Paopaozi</a>
+                </span>
+            </div>
+            <div class="reprint__type">
+                <span class="reprint-meta" style="font-weight: bold;">
+                    <i class="fas fa-link">
+                        文章链接:
+                    </i>
+                </span>
+                <span class="reprint-info">
+                    <a href="https://paopaoziye.github.io/2026/11/13/linux-jin-cheng-diao-du-yi/">https://paopaoziye.github.io/2026/11/13/linux-jin-cheng-diao-du-yi/</a>
+                </span>
+            </div>
+            <div class="reprint__notice">
+                <span class="reprint-meta" style="font-weight: bold;">
+                    <i class="fas fa-copyright">
+                        版权声明:
+                    </i>
+                </span>
+                <span class="reprint-info">
+                    本博客所有文章除特別声明外，均采用
+                    <a href="https://creativecommons.org/licenses/by/4.0/deed.zh" rel="external nofollow noopener noreferrer" target="_blank">CC BY 4.0</a>
+                    许可协议。转载请注明来源
+                    <a href="/about" target="_blank" rel="noopener noreferrer">Paopaozi</a>
+                    !
+                </span>
+            </div>
+        
+    </div>
+
+    <script async defer>
+      document.addEventListener("copy", function (e) {
+        let toastHTML = '<span>复制成功，请遵循本文的转载规则</span><button class="btn-flat toast-action" onclick="navToReprintStatement()" style="font-size: smaller">查看</a>';
+        M.toast({html: toastHTML})
+      });
+
+      function navToReprintStatement() {
+        $("html, body").animate({scrollTop: $("#reprint-statement").offset().top - 80}, 800);
+      }
+    </script>
+
+
+
+            <div class="tag_share" style="display: block;">
+                <div class="post-meta__tag-list" style="display: inline-block;">
+                    
+                        <div class="article-tag">
+                            
+                                <a href="/tags/Linux-Kernel-7-1-0/">
+                                    <span class="chip bg-color">Linux Kernel 7.1.0</span>
+                                </a>
+                            
+                        </div>
+                    
+                </div>
+                <div class="post_share" style="zoom: 80%; width: fit-content; display: inline-block; float: right; margin: -0.15rem 0;">
+                    <link rel="stylesheet" type="text/css" href="/libs/share/css/share.min.css">
+<div id="article-share">
+
+    
+    <div class="social-share" data-sites="twitter,facebook,google,qq,qzone,wechat,weibo,douban,linkedin" data-wechat-qrcode-helper="<p>微信扫一扫即可分享！</p>"></div>
+    <script src="/libs/share/js/social-share.min.js"></script>
+    
+
+    
+
+</div>
+
+                </div>
+            </div>
+            
+        </div>
+    </div>
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+<article id="prenext-posts" class="prev-next articles">
+    <div class="row article-row">
+        
+        <div class="article col s12 m6" data-aos="fade-up">
+            <div class="article-badge left-badge text-color">
+                <i class="fas fa-chevron-left"></i>&nbsp;上一篇</div>
+            <div class="card">
+                <a href="/2026/11/17/linux-jin-cheng-tong-xin-yi/">
+                    <div class="card-image">
+                        
+                        <img src="/medias/featureimages/21.webp" class="responsive-img" alt="Linux进程通信（一）" loading="lazy" decoding="async">
+                        
+                        <span class="card-title">Linux进程通信（一）</span>
+                    </div>
+                </a>
+                <div class="card-content article-content">
+                    <div class="summary block-with-text">
+                        
+                            基础知识
+                        
+                    </div>
+                    <div class="publish-info">
+                        <span class="publish-date">
+                            <i class="far fa-clock fa-fw icon-date"></i>2026-11-17
+                        </span>
+                        <span class="publish-author">
+                            
+                            <i class="fas fa-bookmark fa-fw icon-category"></i>
+                            
+                            <a href="/categories/Linux/" class="post-category">
+                                    Linux
+                                </a>
+                            
+                            
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="card-action article-tags">
+                    
+                    <a href="/tags/Linux-Kernel-7-1-0/">
+                        <span class="chip bg-color">Linux Kernel 7.1.0</span>
+                    </a>
+                    
+                </div>
+                
+            </div>
+        </div>
+        
+        
+        <div class="article col s12 m6" data-aos="fade-up">
+            <div class="article-badge right-badge text-color">
+                下一篇&nbsp;<i class="fas fa-chevron-right"></i>
+            </div>
+            <div class="card">
+                <a href="/2026/11/10/linux-nei-cun-guan-li-wu/">
+                    <div class="card-image">
+                        
+                        <img src="/medias/featureimages/1.webp" class="responsive-img" alt="Linux内存管理（五）" loading="lazy" decoding="async">
+                        
+                        <span class="card-title">Linux内存管理（五）</span>
+                    </div>
+                </a>
+                <div class="card-content article-content">
+                    <div class="summary block-with-text">
+                        
+                            伙伴系统简介
+                        
+                    </div>
+                    <div class="publish-info">
+                            <span class="publish-date">
+                                <i class="far fa-clock fa-fw icon-date"></i>2026-11-10
+                            </span>
+                        <span class="publish-author">
+                            
+                            <i class="fas fa-bookmark fa-fw icon-category"></i>
+                            
+                            <a href="/categories/Linux/" class="post-category">
+                                    Linux
+                                </a>
+                            
+                            
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="card-action article-tags">
+                    
+                    <a href="/tags/Linux-Kernel-7-1-0/">
+                        <span class="chip bg-color">Linux Kernel 7.1.0</span>
+                    </a>
+                    
+                </div>
+                
+            </div>
+        </div>
+        
+    </div>
+</article>
+
+</div>
+
+
+
+<!-- 代码块功能依赖 -->
+<script type="text/javascript" src="/libs/codeBlock/codeBlockFuction.js"></script>
+
+<!-- 代码语言 -->
+
+<script type="text/javascript" src="/libs/codeBlock/codeLang.js"></script>
+
+
+<!-- 代码块复制 -->
+
+<script type="text/javascript" src="/libs/codeBlock/codeCopy.js"></script>
+
+
+<!-- 代码块收缩 -->
+
+<script type="text/javascript" src="/libs/codeBlock/codeShrink.js"></script>
+
+
+    </div>
+    <div id="toc-aside" class="expanded col l3 hide-on-med-and-down">
+        <div class="toc-widget card" style="background-color: white;">
+            <div class="toc-title"><i class="far fa-list-alt"></i>&nbsp;&nbsp;目录</div>
+            <div id="toc-content"></div>
+        </div>
+    </div>
+</div>
+
+<!-- TOC 悬浮按钮. -->
+
+<div id="floating-toc-btn" class="hide-on-med-and-down">
+    <a class="btn-floating btn-large bg-color" href="#toc-content" aria-label="显示或隐藏目录" aria-controls="toc-content" aria-expanded="true">
+        <i class="fas fa-list-ul" aria-hidden="true"></i>
+    </a>
+</div>
+
+
+<script src="/libs/tocbot/tocbot.min.js"></script>
+<script>
+    $(function () {
+        tocbot.init({
+            tocSelector: '#toc-content',
+            contentSelector: '#articleContent',
+            headingsOffset: -($(window).height() * 0.4 - 45),
+            collapseDepth: Number('0'),
+            headingSelector: 'h2, h3, h4'
+        });
+
+        // modify the toc link href to support Chinese.
+        let i = 0;
+        let tocHeading = 'toc-heading-';
+        $('#toc-content a').each(function () {
+            $(this).attr('href', '#' + tocHeading + (++i));
+        });
+
+        // modify the heading title id to support Chinese.
+        i = 0;
+        $('#articleContent').children('h2, h3, h4').each(function () {
+            $(this).attr('id', tocHeading + (++i));
+        });
+
+        // Set scroll toc fixed.
+        let tocHeight = parseInt($(window).height() * 0.4 - 64);
+        let $tocWidget = $('.toc-widget');
+        $(window).scroll(function () {
+            let scroll = $(window).scrollTop();
+            /* add post toc fixed. */
+            if (scroll > tocHeight) {
+                $tocWidget.addClass('toc-fixed');
+            } else {
+                $tocWidget.removeClass('toc-fixed');
+            }
+        });
+
+        
+        /* 修复文章卡片 div 的宽度. */
+        let fixPostCardWidth = function (srcId, targetId) {
+            let srcDiv = $('#' + srcId);
+            if (srcDiv.length === 0) {
+                return;
+            }
+
+            let w = srcDiv.width();
+            if (w >= 450) {
+                w = w + 21;
+            } else if (w >= 350 && w < 450) {
+                w = w + 18;
+            } else if (w >= 300 && w < 350) {
+                w = w + 16;
+            } else {
+                w = w + 14;
+            }
+            $('#' + targetId).width(w);
+        };
+
+        // 切换TOC目录展开收缩的相关操作.
+        const expandedClass = 'expanded';
+        let $tocAside = $('#toc-aside');
+        let $mainContent = $('#main-content');
+        $('#floating-toc-btn .btn-floating').click(function (event) {
+            event.preventDefault();
+            let expanded = $tocAside.hasClass(expandedClass);
+            if (expanded) {
+                $tocAside.removeClass(expandedClass).hide();
+                $mainContent.removeClass('l9');
+            } else {
+                $tocAside.addClass(expandedClass).show();
+                $mainContent.addClass('l9');
+            }
+            $(this).attr('aria-expanded', String(!expanded));
+            fixPostCardWidth('artDetail', 'prenext-posts');
+        });
+        
+    });
+</script>
+
+    
+
+</main>
+
+
+
+
+    <footer class="page-footer bg-color">
+    
+    <div class="container row center-align" style="margin-bottom: 15px !important;">
+        <div class="col s12 m8 l8 copy-right">
+            Copyright&nbsp;&copy;
+            
+                <span id="year">2023-2026</span>
+            
+            <a href="/about" target="_blank" rel="noopener noreferrer">Paopaozi</a>
+            |&nbsp;Powered by&nbsp;<a href="https://hexo.io/" target="_blank" rel="noopener noreferrer">Hexo</a>
+            |&nbsp;Theme&nbsp;<a href="https://github.com/blinkfox/hexo-theme-matery" target="_blank" rel="noopener noreferrer">Matery</a>
+            <br>
+            
+            
+            
+            
+            
+            
+            <span id="busuanzi_container_site_pv">
+                |&nbsp;<i class="far fa-eye"></i>&nbsp;总访问量:&nbsp;<span id="busuanzi_value_site_pv"
+                    class="white-color"></span>&nbsp;次
+            </span>
+            
+            
+            <span id="busuanzi_container_site_uv">
+                |&nbsp;<i class="fas fa-users"></i>&nbsp;总访问人数:&nbsp;<span id="busuanzi_value_site_uv"
+                    class="white-color"></span>&nbsp;人
+            </span>
+            
+            <br>
+            
+            <span id="sitetime">载入运行时间...</span>
+            <script>
+                function siteTime() {
+                    var seconds = 1000;
+                    var minutes = seconds * 60;
+                    var hours = minutes * 60;
+                    var days = hours * 24;
+                    var years = days * 365;
+                    var today = new Date();
+                    var startYear = "2023";
+                    var startMonth = "2";
+                    var startDate = "22";
+                    var startHour = "0";
+                    var startMinute = "0";
+                    var startSecond = "0";
+                    var todayYear = today.getFullYear();
+                    var start = new Date(
+                        Number(startYear), Number(startMonth) - 1, Number(startDate),
+                        Number(startHour), Number(startMinute), Number(startSecond)
+                    );
+                    var diff = Date.now() - start.getTime();
+                    var diffYears = todayYear - start.getFullYear();
+                    var anniversary = new Date(start);
+                    anniversary.setFullYear(start.getFullYear() + diffYears);
+                    if (anniversary.getTime() > Date.now()) {
+                        diffYears--;
+                        anniversary.setFullYear(start.getFullYear() + diffYears);
+                    }
+                    diff = Date.now() - anniversary.getTime();
+                    var diffDays = Math.floor(diff / days);
+                    var diffHours = Math.floor((diff - diffDays * days) / hours);
+                    var diffMinutes = Math.floor((diff - diffDays * days - diffHours * hours) / minutes);
+                    var diffSeconds = Math.floor((diff - diffDays * days - diffHours * hours -
+                        diffMinutes * minutes) / seconds);
+                    if (startYear == todayYear) {
+                        document.getElementById("year").innerHTML = todayYear;
+                        document.getElementById("sitetime").innerHTML = "本站已安全运行 " + diffDays + " 天 " + diffHours +
+                            " 小时 " + diffMinutes + " 分钟 " + diffSeconds + " 秒";
+                    } else {
+                        document.getElementById("year").innerHTML = startYear + " - " + todayYear;
+                        document.getElementById("sitetime").innerHTML = "本站已安全运行 " + diffYears + " 年 " + diffDays +
+                            " 天 " + diffHours + " 小时 " + diffMinutes + " 分钟 " + diffSeconds + " 秒";
+                    }
+                }
+                siteTime();
+                setInterval(siteTime, 1000);
+            </script>
+            
+            <br>
+            
+        </div>
+        <div class="col s12 m4 l4 social-link social-statis">
+    <a href="https://github.com/paopaoziye" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="访问我的GitHub" data-position="top" data-delay="50">
+        <i class="fab fa-github"></i>
+    </a>
+
+
+
+    <a href="mailto:1781206070@qq.com" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="邮件联系我" data-position="top" data-delay="50">
+        <i class="fas fa-envelope-open"></i>
+    </a>
+
+
+
+
+
+
+
+    <a href="tencent://AddContact/?fromId=50&fromSubId=1&subcmd=all&uin=1781206070" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="QQ联系我: 1781206070" data-position="top" data-delay="50">
+        <i class="fab fa-qq"></i>
+    </a>
+
+
+
+
+
+
+
+    <a href="/atom.xml" class="tooltipped" target="_blank" rel="noopener noreferrer" data-tooltip="RSS 订阅" data-position="top" data-delay="50">
+        <i class="fas fa-rss"></i>
+    </a>
+
+</div>
+    </div>
+</footer>
+
+<div class="progress-bar"></div>
+
+
+    <!-- 搜索遮罩框 -->
+<div id="searchModal" class="modal">
+    <div class="modal-content">
+        <div class="search-header">
+            <span class="title"><i class="fas fa-search" aria-hidden="true"></i>&nbsp;&nbsp;搜索</span>
+            <input type="search" id="searchInput" name="s" placeholder="请输入搜索的关键字"
+                   aria-label="搜索" class="search-input">
+        </div>
+        <div id="searchResult"></div>
+    </div>
+</div>
+
+<script type="text/javascript" src="/js/search.js"></script>
+<script type="text/javascript">
+$(function () {
+    searchFunc('/search.xml', 'searchInput', 'searchResult');
+});
+</script>
+
+    <!-- 回到顶部按钮 -->
+<div id="backTop" class="top-scroll">
+    <a class="btn-floating btn-large waves-effect waves-light" href="#!" aria-label="返回顶部">
+        <i class="fas fa-arrow-up" aria-hidden="true"></i>
+    </a>
+</div>
+
+
+    <script src="/libs/materialize/materialize.min.js"></script>
+    <script src="/libs/masonry/masonry.pkgd.min.js"></script>
+    <script src="/libs/aos/aos.js"></script>
+    <script src="/libs/scrollprogress/scrollProgress.min.js"></script>
+    <script src="/libs/lightGallery/js/lightgallery-all.min.js"></script>
+    <script src="/js/effects.js"></script>
+    <script src="/js/matery.js"></script>
+
+    <!-- Baidu Analytics -->
+
+    <!-- Baidu Push -->
+
+<script>
+    (function () {
+        var bp = document.createElement('script');
+        bp.src = 'https://zz.bdstatic.com/linksubmit/push.js';
+        var s = document.getElementsByTagName("script")[0];
+        s.parentNode.insertBefore(bp, s);
+    })();
+</script>
+
+    
+    <script async src="/libs/others/busuanzi.pure.mini.js"></script>
+    
+
+    
+
+    
+
+	
+    
+    <script>
+        window.MateryEffects.init({
+            effects: [
+                {
+                    name: 'clicklove',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/others/clicklove.js",
+                    options: { maxHearts: 32 }
+                },
+                {
+                    name: 'canvasNest',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/background/canvas-nest.js",
+                    options: {
+                        color: "0,0,255",
+                        opacity: 0.7,
+                        zIndex: -1,
+                        count: 99,
+                        fps: 30
+                    }
+                },
+                {
+                    name: 'ribbon',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/background/ribbon.min.js",
+                    options: {
+                        size: 150,
+                        alpha: 0.6,
+                        zIndex: -1,
+                        clickChange: true
+                    }
+                },
+                {
+                    name: 'ribbonDynamic',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/libs/background/ribbon-dynamic.js",
+                    options: { fps: 30 }
+                },
+                {
+                    name: 'cursor',
+                    enabled: true,
+                    policy: 'desktop',
+                    src: "/js/cursor.js",
+                    options: { maxParticles: 80 }
+                }
+            ],
+            typed: window.materyTypedConfig || null,
+            live2d: {"enabled":true,"src":"/live2dw/lib/L2Dwidget.min.js?094cbace49a39548bed64abff5988b05","options":{"pluginRootPath":"live2dw/","pluginJsPath":"lib/","pluginModelPath":"assets/","tagMode":true,"debug":false,"model":{"jsonPath":"/live2dw/assets/shizuku.model.json"},"display":{"position":"left","width":145,"height":315},"mobile":{"show":false,"scale":0.5},"react":{"opacityDefault":0.7,"opacityOnHover":0.8},"log":false}}
+        });
+    </script>
+
+    
+    <script src="/libs/instantpage/instantpage.js" type="module"></script>
+    
+
+        <style>
+            [bg-lazy] {
+                background-image: none !important;
+                background-color: #eee !important;
+            }
+        </style>
+        <script>
+            window.imageLazyLoadSetting = {
+                isSPA: false,
+                preloadRatio: 1,
+                processImages: null,
+            };
+        </script><script>window.addEventListener("load",function(){var t=/\.(gif|jpg|jpeg|tiff|png)$/i,r=/^data:image\/[a-z]+;base64,/;Array.prototype.slice.call(document.querySelectorAll("img[data-original]")).forEach(function(a){var e=a.parentNode;"A"===e.tagName&&(e.href.match(t)||e.href.match(r))&&(e.href=a.dataset.original)})});</script><script>!function(r){r.imageLazyLoadSetting.processImages=t;var e=r.imageLazyLoadSetting.isSPA,n=r.imageLazyLoadSetting.preloadRatio||1,c=a();function a(){var t=Array.prototype.slice.call(document.querySelectorAll("img[data-original]")),e=Array.prototype.slice.call(document.querySelectorAll("[bg-lazy]"));return t.concat(e)}function t(){e&&(c=a());for(var t,o=0;o<c.length;o++)0<=(t=(t=c[o]).getBoundingClientRect()).bottom&&0<=t.left&&t.top<=(r.innerHeight*n||document.documentElement.clientHeight*n)&&function(){var t,e,n,a,i=c[o];e=function(){c=c.filter(function(t){return i!==t}),r.imageLazyLoadSetting.onImageLoaded&&r.imageLazyLoadSetting.onImageLoaded(i)},(t=i).hasAttribute("bg-lazy")?(t.removeAttribute("bg-lazy"),e&&e()):(n=new Image,a=t.getAttribute("data-original"),n.onload=function(){t.src=a,t.removeAttribute("data-original"),e&&e()},t.src!==a&&(n.src=a))}()}function i(){clearTimeout(t.tId),t.tId=setTimeout(t,500)}t(),document.addEventListener("scroll",i),r.addEventListener("resize",i),r.addEventListener("orientationchange",i)}(this);</script></body>
+
+</html>

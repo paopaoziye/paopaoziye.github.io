@@ -433,7 +433,7 @@
             <div id="articleContent">
                 <h1 id="单片机"><a href="#单片机" class="headerlink" title="单片机"></a>单片机</h1><h2 id="STM32"><a href="#STM32" class="headerlink" title="STM32"></a>STM32</h2><h3 id="STM32（一）"><a href="#STM32（一）" class="headerlink" title="STM32（一）"></a>STM32（一）</h3><h4 id="1-标准库工程"><a href="#1-标准库工程" class="headerlink" title="1.标准库工程"></a>1.标准库工程</h4><p><strong>①引言</strong></p>
 <blockquote>
-<p><strong>概述</strong>：标准库<code>SPL</code>是官方提供的<strong>C语言函数封装库</strong>，通过<strong>结构体和宏定义</strong>封装了底层的硬件寄存器</p>
+<p><strong>概述</strong>：标准库<code>SPL</code>是官方早期提供的<strong>外设驱动库</strong>，通过较轻量的函数接口对寄存器操作进行封装，在简化外设配置与控制的同时，仍然保持了与底层硬件较为直接的对应关系</p>
 </blockquote>
 <div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 芯片型号为STM32F407VET6，采用Cortex-M4架构，主频为168MHz，搭载了512KB的Flash和192KB的SRAM</div>
 <blockquote>
@@ -454,25 +454,25 @@
 </blockquote>
 <div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 不同编译环境需要的startup_stm32f40_41xxx.s是不同的，Linux/Windows需要选择gcc_ride7/arm下的</div>
 
-<pre class="line-numbers language-bash" data-language="bash"><code class="language-bash">STM32F407VET6_SPL_Project/
-├── FWLIB/                            
-│   ├── inc/                         <span class="token comment"># /Libraries/STM32F4xx_StdPeriph_Driver/inc所有文件</span>
-│   └── src/                         <span class="token comment"># /Libraries/STM32F4xx_StdPeriph_Driver/src所有文件</span>
-├── CMSIS/                            
-│   ├── startup_stm32f40_41xxx.s     <span class="token comment"># 位于Libraries/CMSIS/Device/ST/STM32F4xx/Source/Templates/arm</span>
-│   ├── stm32f4xx.h                  <span class="token comment"># 位于Libraries/CMSIS/Device/ST/STM32F4xx/Include</span>
-│   ├── system_stm32f4xx.h           <span class="token comment"># 位于Libraries/CMSIS/Device/ST/STM32F4xx/Include</span>
-│   ├── system_stm32f4xx.c           <span class="token comment"># 位于Libraries/CMSIS/Device/ST/STM32F4xx/Source/Templates </span>
-│   ├── core_cm4.h                   <span class="token comment"># 位于Libraries/CMSIS/Include</span>
-│   ├── core_cmFunc.h                <span class="token comment"># 位于Libraries/CMSIS/Include</span>
-│   ├── core_cmInstr.h               <span class="token comment"># 位于Libraries/CMSIS/Include</span>
-│   └── core_cmSimd                  <span class="token comment"># 位于Libraries/CMSIS/Include</span>
-├── <span class="token environment constant">USER</span>/
-│   ├── main.c                       <span class="token comment"># 位于Project/STM32F4xx_StdPeriph_Templates</span>
-│   ├── stm32f4xx_conf.h             <span class="token comment"># 位于Project/STM32F4xx_StdPeriph_Templates</span>
-│   ├── stm32f4xx_it.c               <span class="token comment"># 位于Project/STM32F4xx_StdPeriph_Templates</span>
-│   └── stm32f4xx_it.h               <span class="token comment"># 位于Project/STM32F4xx_StdPeriph_Templates</span>
-└── MYLIB/<span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-tree" data-language="tree"><code class="language-tree"><span class="token tree-root">STM32F407VET6_SPL_Project/</span>
+<span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">FWLIB/</span>                            
+<span class="token tree-glyph">│</span>   <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-2">inc/</span>                         <span class="token tree-comment comment"># /Libraries/STM32F4xx_StdPeriph_Driver/inc所有文件</span>
+<span class="token tree-glyph">│</span>   <span class="token tree-glyph">└</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-2">src/</span>                         <span class="token tree-comment comment"># /Libraries/STM32F4xx_StdPeriph_Driver/src所有文件</span>
+<span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">CMSIS/</span>                            
+<span class="token tree-glyph">│</span>   <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-2">startup_stm32f40_41xxx.s</span>     <span class="token tree-comment comment"># 位于Libraries/CMSIS/Device/ST/STM32F4xx/Source/Templates/arm</span>
+<span class="token tree-glyph">│</span>   <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-2">stm32f4xx.h</span>                  <span class="token tree-comment comment"># 位于Libraries/CMSIS/Device/ST/STM32F4xx/Include</span>
+<span class="token tree-glyph">│</span>   <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-2">system_stm32f4xx.h</span>           <span class="token tree-comment comment"># 位于Libraries/CMSIS/Device/ST/STM32F4xx/Include</span>
+<span class="token tree-glyph">│</span>   <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-2">system_stm32f4xx.c</span>           <span class="token tree-comment comment"># 位于Libraries/CMSIS/Device/ST/STM32F4xx/Source/Templates </span>
+<span class="token tree-glyph">│</span>   <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-2">core_cm4.h</span>                   <span class="token tree-comment comment"># 位于Libraries/CMSIS/Include</span>
+<span class="token tree-glyph">│</span>   <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-2">core_cmFunc.h</span>                <span class="token tree-comment comment"># 位于Libraries/CMSIS/Include</span>
+<span class="token tree-glyph">│</span>   <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-2">core_cmInstr.h</span>               <span class="token tree-comment comment"># 位于Libraries/CMSIS/Include</span>
+<span class="token tree-glyph">│</span>   <span class="token tree-glyph">└</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-2">core_cmSimd</span>                  <span class="token tree-comment comment"># 位于Libraries/CMSIS/Include</span>
+<span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">USER/</span>
+<span class="token tree-glyph">│</span>   <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-2">main.c</span>                       <span class="token tree-comment comment"># 位于Project/STM32F4xx_StdPeriph_Templates</span>
+<span class="token tree-glyph">│</span>   <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-2">stm32f4xx_conf.h</span>             <span class="token tree-comment comment"># 位于Project/STM32F4xx_StdPeriph_Templates</span>
+<span class="token tree-glyph">│</span>   <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-2">stm32f4xx_it.c</span>               <span class="token tree-comment comment"># 位于Project/STM32F4xx_StdPeriph_Templates</span>
+<span class="token tree-glyph">│</span>   <span class="token tree-glyph">└</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-2">stm32f4xx_it.h</span>               <span class="token tree-comment comment"># 位于Project/STM32F4xx_StdPeriph_Templates</span>
+<span class="token tree-glyph">└</span><span class="token tree-glyph">─</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">MYLIB/</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
 <p><strong>③Windows下编译</strong></p>
 <blockquote>
 <p><strong>概述</strong>：在<code>USER</code>下新建工程，选择芯片包<code>STM32F407VETx</code>，创建<strong>子文件夹对应分组</strong>并添加对应<strong>源文件</strong>和<strong>头文件路径</strong></p>
@@ -670,12 +670,18 @@ OBJECTS <span class="token operator">+=</span> <span class="token variable">$</s
 
 <h4 id="2-HAL库工程"><a href="#2-HAL库工程" class="headerlink" title="2.HAL库工程"></a>2.HAL库工程</h4><p><strong>①引言</strong></p>
 <blockquote>
-<p><strong>概述</strong>：</p>
+<p><strong>概述</strong>：<code>HAL</code>库是STM32官方提供的一套</p>
 </blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> </div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> </div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> </div>
 <p><strong>②文件提取</strong></p>
 <blockquote>
 <p><strong>概述</strong>：</p>
 </blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> </div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> </div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> </div>
 <h4 id="3-STM32CubeMX"><a href="#3-STM32CubeMX" class="headerlink" title="3.STM32CubeMX"></a>3.STM32CubeMX</h4><p><strong>①资料下载</strong></p>
 <blockquote>
 <p><strong>概述</strong>：</p>

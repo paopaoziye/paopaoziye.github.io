@@ -431,25 +431,28 @@
 
         <div class="card-content article-card-content">
             <div id="articleContent">
-                <h1 id="编程语言"><a href="#编程语言" class="headerlink" title="编程语言"></a>编程语言</h1><h2 id="Rust学习笔记"><a href="#Rust学习笔记" class="headerlink" title="Rust学习笔记"></a>Rust学习笔记</h2><h3 id="Rust学习笔记（一）"><a href="#Rust学习笔记（一）" class="headerlink" title="Rust学习笔记（一）"></a>Rust学习笔记（一）</h3><h4 id="1-引言"><a href="#1-引言" class="headerlink" title="1.引言"></a>1.引言</h4><p><strong>①简介</strong></p>
+                <h1 id="编程语言"><a href="#编程语言" class="headerlink" title="编程语言"></a>编程语言</h1><h2 id="Rust学习笔记"><a href="#Rust学习笔记" class="headerlink" title="Rust学习笔记"></a>Rust学习笔记</h2><h3 id="Rust学习笔记（一）"><a href="#Rust学习笔记（一）" class="headerlink" title="Rust学习笔记（一）"></a>Rust学习笔记（一）</h3><h4 id="Hello-World"><a href="#Hello-World" class="headerlink" title="Hello World"></a>Hello World</h4><p><strong>①引言</strong></p>
 <blockquote>
-<p><strong>概述</strong>：<code>Rust</code>是一门强调<strong>运行效率</strong>、<strong>内存安全</strong>和<strong>并发安全</strong>的编程语言，主要面向系统级开发</p>
+<p><strong>概述</strong>：<code>Rust</code>是一门注重<strong>运行效率</strong>、<strong>内存安全</strong>与<strong>并发安全</strong>的<strong>编译型</strong>、<strong>静态类型</strong>的通用编程语言，适合系统级开发</p>
 </blockquote>
-<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> RUST的主要特性为所有权，即每个值只能有一个所有者，所有者离开作用域后，内存自动释放</div>
-<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> Rust的所有权机制通过规定数据的归属、转移和释放方式，在没有垃圾回收器的情况下保证内存安全</div>
-<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> Rust的学习曲线陡峭，编译速度较慢，且经常会出现代码逻辑没有明显问题，但无法编译通过的情况</div>
-<p><img src="/images/loading.gif" data-original="/image/Rust_1.png" alt="所有权机制"><br><strong>②环境配置</strong></p>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> Rust通过所有权、借用及生命周期等机制，在编译阶段约束数据的访问与共享，防止悬垂引用、重复释放及数据竞争等问题</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> Rust 的核心设计思想是将资源管理与访问约束融入语言规则和类型系统，使潜在的内存安全问题尽可能在编译阶段被发现</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> Rust的学习曲线较陡、编译耗时较长，且即使代码逻辑看似正确，也可能因不满足所有权、借用及生命周期等规则而无法通过编译</div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> Rust的编译期检查无法消除逻辑错误、死锁及所有并发问题，且某些场景可能需要使用unsafe，需要由开发者自行保证其安全性</div>
+
+<p><strong>②环境配置</strong></p>
 <blockquote>
-<p><strong>概述</strong>：以<code>Ubuntu 24.04</code>为例构建<code>Rust</code>的开发环境，主要就是安装<code>rustc</code>、<code>cargo</code>和<code>rustup</code></p>
+<p><strong>概述</strong>：本小节以<code>Ubuntu 24.04</code>为例，通过<code>rustup</code>安装和管理<code>Rust</code>工具链，主要包括<code>rustc</code>、<code>cargo</code>和<code>rustup</code>，如下所示</p>
 </blockquote>
-<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> rustup是Rust的工具链管理器，负责安装、更新和切换不同版本的 Rust，以及添加交叉编译目标和组件</div>
-<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> cargo是Rust的项目管理工具，负责创建项目、管理依赖、编译、运行、测试和发布等</div>
-<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> rustc是Rust的编译器，但是日常主要使用cargo，它会自动调用rustc完成编译</div>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> rustup为工具链管理器，负责安装、更新和切换不同版本的Rust工具链，并支持添加交叉编译目标及开发组件</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> cargo是Rust的项目构建与包管理工具，负责项目创建、依赖管理、代码编译、程序运行、自动化测试及软件包发布等开发流程</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> rustc是Rust的编译器，负责将源代码编译为目标程序，日常开发通常通过cargo统一管理构建流程，由其自动调用rustc完成编译</div>
 <pre class="line-numbers language-bash" data-language="bash"><code class="language-bash"><span class="token comment"># 安装依赖</span>
 <span class="token function">sudo</span> <span class="token function">apt</span> update
 <span class="token function">sudo</span> <span class="token function">apt</span> <span class="token function">install</span> <span class="token parameter variable">-y</span> <span class="token punctuation">\</span>
     build-essential <span class="token punctuation">\</span>
     <span class="token function">curl</span> <span class="token punctuation">\</span>
+    ca-certificates <span class="token punctuation">\</span>
     <span class="token function">git</span> <span class="token punctuation">\</span>
     pkg-config <span class="token punctuation">\</span>
     libssl-dev
@@ -457,42 +460,47 @@
 <span class="token comment"># 使用 rustup 安装 Rust，出现选项时选择 1 表明安装稳定版 Rust</span>
 <span class="token function">curl</span> <span class="token parameter variable">--proto</span> <span class="token string">'=https'</span> <span class="token parameter variable">--tlsv1.2</span> <span class="token parameter variable">-sSf</span> https://sh.rustup.rs <span class="token operator">|</span> <span class="token function">sh</span>
 
-<span class="token comment"># 让环境变量生效</span>
-<span class="token builtin class-name">source</span> <span class="token string">"<span class="token environment constant">$HOME</span>/.cargo/env"</span> <span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<span class="token comment"># 让环境变量生效，默认情况下 Rust 的工具位于 ~/.cargo/bin/</span>
+<span class="token builtin class-name">source</span> <span class="token string">"<span class="token environment constant">$HOME</span>/.cargo/env"</span> <span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
 <p><strong>③Hello world</strong></p>
 <blockquote>
-<p><strong>概述</strong>：运行如下命令创建并编译<code>Hello world</code>工程，其<strong>目录结构</strong>如下所示</p>
+<p><strong>概述</strong>：运行如下命令通过<code>Cargo</code><strong>创建</strong>、<strong>检查</strong>、<strong>编译</strong>并<strong>运行</strong><code>Hello World</code>工程，该工程<strong>主要目录结构</strong>如下所示</p>
 </blockquote>
-<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> Cargo.toml是项目配置文件，用于记录项目名称、版本和依赖等信息</div>
-<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> cargo check会完成语法检查、类型检查、借用检查和依赖分析，比cargo build快很多，适合频繁使用</div>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> Cargo.toml是Rust项目的配置文件，用于记录项目名称、语言版本及依赖关系等信息，为Cargo的项目构建与依赖管理提供依据</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> cargo check会完成语法检查、类型检查、借用检查和依赖分析但不会进行代码生成与链接，比cargo build快很多，适合频繁使用</div>
 <blockquote>
-<p>除此之外还有<code>cargo fmt</code>、<code>cargo clippy</code>和<code>cargo test</code>可用于<strong>格式化</strong>、<strong>静态检查</strong>和<strong>代码验证</strong></p>
+<p>除此之外，<code>Cargo</code>还提供还有<code>cargo fmt</code>、<code>cargo clippy</code>和<code>cargo test</code>等工具，分别用于<strong>格式化</strong>、<strong>静态检查</strong>和<strong>代码验证</strong></p>
 </blockquote>
-<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> cargo build生成的是调试版本，cargo build --release生成的是优化版本，后者性能更好但编译更耗时</div>
-<pre class="line-numbers language-bash" data-language="bash"><code class="language-bash"><span class="token comment"># 创建新项目</span>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> cargo build默认生成便于调试的开发版本，可以添加--release参数生成经过编译优化的发布版，后者性能更好但编译更耗时</div>
+<pre class="line-numbers language-bash" data-language="bash"><code class="language-bash"><span class="token comment"># 创建并进入项目</span>
 <span class="token function">cargo</span> new hello_rust
 <span class="token builtin class-name">cd</span> hello_rust
 
-<span class="token comment"># 格式化检查代码格式是否符合 rustfmt 规范，但不会自动修改文件</span>
-<span class="token comment"># -- 表示把后面的参数传给 Clippy/Rust 编译器</span>
-<span class="token comment"># 如果需要自动格式化则运行 cargo fmt</span>
+<span class="token comment"># 检查代码格式，不修改源文件</span>
 <span class="token function">cargo</span> <span class="token function">fmt</span> <span class="token parameter variable">--check</span>
 
-<span class="token comment"># 快速检查语法、类型、所有权和借用等问题</span>
-<span class="token function">cargo</span> check 
+<span class="token comment"># 自动格式化源代码</span>
+<span class="token function">cargo</span> <span class="token function">fmt</span>
 
-<span class="token comment"># 静态检查，检查潜在错误和不推荐的代码写法</span>
-<span class="token comment"># -D warnings表示将所有警告提升为错误</span>
+<span class="token comment"># 快速检查代码及依赖，不生成可执行程序</span>
+<span class="token function">cargo</span> check
+
+<span class="token comment"># 静态分析，检查潜在问题和不推荐的写法</span>
+<span class="token comment"># -- 表示将后续参数传递给 Clippy 使用的编译器</span>
+<span class="token comment"># -D warnings 表示将所有警告视为错误</span>
 <span class="token function">cargo</span> clippy -- <span class="token parameter variable">-D</span> warnings
 
-<span class="token comment">#  编译并运行项目中的测试代码（需要自己编写）</span>
+<span class="token comment"># 编译并执行测试用例</span>
 <span class="token function">cargo</span> <span class="token builtin class-name">test</span>
 
-<span class="token comment"># 编译项目</span>
+<span class="token comment"># 编译调试版本</span>
 <span class="token function">cargo</span> build
 
-<span class="token comment"># 运行项目</span>
-<span class="token function">cargo</span> run<span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<span class="token comment"># 编译优化版本</span>
+<span class="token function">cargo</span> build <span class="token parameter variable">--release</span>
+
+<span class="token comment"># 编译并运行程序</span>
+<span class="token function">cargo</span> run<span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
 <pre class="line-numbers language-bash" data-language="bash"><code class="language-bash">hello_rust/
 ├── Cargo.toml
 └── src/
@@ -500,6 +508,22 @@
 <pre class="line-numbers language-rust" data-language="rust"><code class="language-rust"><span class="token keyword">fn</span> <span class="token function-definition function">main</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
     <span class="token macro property">println!</span><span class="token punctuation">(</span><span class="token string">"Hello, world!"</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
 <span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span></span></code></pre>
+<p><strong>④编译流程</strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>Cargo</code>会在特定时刻调用<code>rustc</code>完成<strong>源代码分析</strong>、<strong>类型与借用检查</strong>、<strong>代码生成</strong>及<strong>链接</strong>等过程，最终生成可执行程序</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 运行cargo build时，Cargo会读取Cargo.toml</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> </div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> </div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> </div>
+<p><strong>⑤</strong></p>
+<blockquote>
+<p><strong>概述</strong>：</p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> </div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> </div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> </div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> </div>
 
 
                 

@@ -702,9 +702,9 @@
 </blockquote>
 <p><strong>③系统控制寄存器</strong></p>
 <blockquote>
-<p><strong>概述</strong>：也称为<code>SCB</code>，用于处理器自身的<strong>异常</strong>、<strong>向量表</strong>、<strong>系统行为</strong>、<strong>低功耗</strong>以及<code>Fault</code>状态</p>
+<p><strong>概述</strong>：也称为<code>SCB</code>，主要用于管理处理器自身的<strong>异常</strong>、<strong>向量表</strong>、<strong>系统行为</strong>、<strong>低功耗</strong>以及<code>Fault</code>状态等系统级功能</p>
 </blockquote>
-<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 部分SCB为只读能力描述寄存器，主要供系统软件、调试器或运行时检测处理器能力使用</div>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 部分SCB寄存器属于只读能力描述寄存器，用于向系统软件和调试器提供处理器型号、架构版本以及所支持功能等信息</div>
 <blockquote>
 <p><code>CPUID</code>：用于标识<strong>处理器身份和版本</strong>，记录<strong>实现厂商</strong>、<strong>架构版本</strong>、<strong>处理器型号</strong>、<code>Variant</code>和<code>Revision</code>等信息</p>
 </blockquote>
@@ -723,7 +723,7 @@
 <blockquote>
 <p><code>ID_ISAR</code>：用于描述处理器支持的<strong>指令集架构特性</strong>，如是否实现某些<strong>算术</strong>、<strong>位操作</strong>、<strong>同步</strong>或<strong>其他可选指令</strong></p>
 </blockquote>
-<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 部分SCB用于控制处理器如何响应异常、如何运行以及如何访问部分系统资源，如下所示</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 部分SCB寄存器用于配置处理器的异常处理、运行状态和系统行为，是底层系统软件的重要控制接口</div>
 <blockquote>
 <p><code>ICSR</code>：主要管理<strong>系统异常调度状态</strong>，如<strong>当前正在执行的异常</strong>、<strong>最高优先级挂起异常</strong>和<code>PendSV</code><strong>的挂起状态</strong>等</p>
 </blockquote>
@@ -740,7 +740,7 @@
 <p><code>CCR</code>：主要用于配置处理器的<strong>运行行为</strong>和<strong>异常检查规则</strong>，如<strong>除零陷阱</strong>、<strong>非对齐访问检查</strong>和<strong>异常栈对齐</strong>等</p>
 </blockquote>
 <blockquote>
-<p><code>SHPR</code>：主要用于设置<strong>系统异常优先级</strong>，如<code>SVCall</code>、<code>PendSV</code>、<code>SysTick</code>及部分<code>Fault</code></p>
+<p><code>SHPR</code>：主要用于设置<strong>系统异常优先级</strong>，如<code>SVCall</code>、<code>PendSV</code>、<code>SysTick</code>及部分可配置<code>Fault</code></p>
 </blockquote>
 <blockquote>
 <p><code>SHCSR</code>：主要用于控制并记录<strong>系统异常的使能和运行状态</strong>，如<code>SVCall</code>、<code>PendSV</code>、<code>SysTick</code>及部分<code>Fault</code></p>
@@ -748,7 +748,7 @@
 <blockquote>
 <p><code>CPACR</code>：用于控制<strong>协处理器</strong>或<strong>可选执行单元</strong>的访问权限，典型用途是配置<code>FPU</code>相关协处理器的<strong>访问权限</strong></p>
 </blockquote>
-<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 部分SCB用于Fault发生时的状态信息，可用于定位故障类型、触发原因和相关访问地址</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 部分SCB寄存器专门保存Fault诊断信息，可用于判断故障类型、产生原因以及相关的故障访问地址</div>
 <blockquote>
 <p><code>CFSR</code>：主要记录<strong>可配置<code>Fault</code>的具体故障原因</strong>，包括<code>MemManage</code>、<code>BusFault</code>和<code>UsageFault</code>的状态信息</p>
 </blockquote>
@@ -759,10 +759,10 @@
 <p><code>DFSR</code>：用于记录<strong>调试异常的触发原因</strong>，如<strong>断点</strong>、<strong>观察点</strong>、<strong>向量捕获</strong>以及<strong>外部调试请求</strong>等</p>
 </blockquote>
 <blockquote>
-<p><code>MMFAR</code>：主要记录发生<code>MemManage Fault</code>时的<strong>故障访问地址</strong></p>
+<p><code>MMFAR</code>：主要记录发生<code>MemManage Fault</code>时的<strong>故障内存地址</strong>，需通过<code>CFSR.MMARVALID</code>判断地址是否有效</p>
 </blockquote>
 <blockquote>
-<p><code>BFAR</code>：主要记录发生<code>BusFault</code>时的<strong>故障访问地址</strong></p>
+<p><code>BFAR</code>：主要记录发生<code>BusFault</code>时的<strong>故障访问地址</strong>，需通过<code>CFSR.BFARVALID</code>判断地址是否有效</p>
 </blockquote>
 <blockquote>
 <p><code>AFSR</code>：用于记录<strong>实现定义的辅助<code>Fault</code>信息</strong>，由具体处理器或<code>SoC</code>实现提供<strong>额外的故障诊断信息</strong></p>

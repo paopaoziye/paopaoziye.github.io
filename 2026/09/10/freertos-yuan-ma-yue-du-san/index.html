@@ -6,19 +6,19 @@
 <head>
     <meta charset="utf-8">
     <meta name="keywords" content="FreeRTOS,任务调度,调度器">
-    <meta name="description" content="FreeRTOS任务调度">
+    <meta name="description" content="FreeRTOS列表结构，主要围绕list.c和list.h">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="canonical" href="https://paopaoziye.github.io/2026/09/10/freertos-yuan-ma-yue-du-san/">
     <link rel="alternate" type="application/atom+xml" title="Zfk&#39;s Study Notes Atom Feed" href="/atom.xml">
     <meta property="og:type" content="article">
     <meta property="og:title" content="FreeRTOS源码阅读（三） | Zfk&#39;s Study Notes">
-    <meta property="og:description" content="FreeRTOS任务调度">
+    <meta property="og:description" content="FreeRTOS列表结构，主要围绕list.c和list.h">
     <meta property="og:url" content="https://paopaoziye.github.io/2026/09/10/freertos-yuan-ma-yue-du-san/">
     <meta property="og:site_name" content="Zfk&#39;s Study Notes">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="FreeRTOS源码阅读（三） | Zfk&#39;s Study Notes">
-    <meta name="twitter:description" content="FreeRTOS任务调度">
+    <meta name="twitter:description" content="FreeRTOS列表结构，主要围绕list.c和list.h">
     <meta name="twitter:url" content="https://paopaoziye.github.io/2026/09/10/freertos-yuan-ma-yue-du-san/">
     <meta name="renderer" content="webkit|ie-stand|ie-comp">
     <meta name="mobile-web-app-capable" content="yes">
@@ -427,14 +427,334 @@
 
         <div class="card-content article-card-content">
             <div id="articleContent">
-                <h1 id="RTOS"><a href="#RTOS" class="headerlink" title="RTOS"></a>RTOS</h1><h2 id="FreeRTOS"><a href="#FreeRTOS" class="headerlink" title="FreeRTOS"></a>FreeRTOS</h2><h3 id="FreeRTOS源码阅读（三）"><a href="#FreeRTOS源码阅读（三）" class="headerlink" title="FreeRTOS源码阅读（三）"></a>FreeRTOS源码阅读（三）</h3><h4 id="任务调度"><a href="#任务调度" class="headerlink" title="任务调度"></a>任务调度</h4><p><strong>①引言</strong></p>
+                <h1 id="RTOS"><a href="#RTOS" class="headerlink" title="RTOS"></a>RTOS</h1><h2 id="FreeRTOS"><a href="#FreeRTOS" class="headerlink" title="FreeRTOS"></a>FreeRTOS</h2><h3 id="FreeRTOS源码阅读（三）"><a href="#FreeRTOS源码阅读（三）" class="headerlink" title="FreeRTOS源码阅读（三）"></a>FreeRTOS源码阅读（三）</h3><h4 id="列表结构"><a href="#列表结构" class="headerlink" title="列表结构"></a>列表结构</h4><p><strong>①引言</strong></p>
 <blockquote>
-<p><strong>概述</strong>：</p>
+<p><strong>概述</strong>：在深入<code>tasks.c</code>之前，需要先理解<code>list.c</code>和<code>list.h</code>，是<code>FreeRTOS</code>所提供的一种非常重要的<strong>数据结构</strong>，其定义如下所示</p>
 </blockquote>
-<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> </div>
-<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> </div>
-<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> </div>
-<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> </div>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 列表本质上是一个循环双向链表，每个节点均保存前驱指针和后继指针，并通过哨兵节点xListEnd将链表首尾连接起来</div>
+<blockquote>
+<p><strong>初始列表</strong>仅包含一个<strong>首尾自环</strong>的<code>xListEnd</code>哨兵节点，<code>pxIndex</code>指向该节点，从而构成一个<strong>空的循环双向链表</strong>，如下所示</p>
+</blockquote>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 通过始终存在的xListEnd哨兵节点，链表在空表和非空状态下都能保持统一的循环结构，从而简化插入、删除和遍历时的边界处理</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> pxIndex并不是传统链表中的头指针，而是其遍历索引，链表中的首个普通节点实际由xListEnd.pxNext指向</div>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 可加入 FreeRTOS 链表的完整节点
+ * 同时保存排序键、双向链接、所属对象以及当前容器
+ */</span>
+<span class="token keyword">struct</span> <span class="token class-name">xLIST_ITEM</span>
+<span class="token punctuation">{</span>
+    configLIST_VOLATILE TickType_t xItemValue<span class="token punctuation">;</span>                 <span class="token comment">// 排序键，调度器中可表示优先级或解除阻塞的时刻</span>
+    <span class="token keyword">struct</span> <span class="token class-name">xLIST_ITEM</span> <span class="token operator">*</span> configLIST_VOLATILE pxNext<span class="token punctuation">;</span>            <span class="token comment">// 循环双向链表中的后继节点</span>
+    <span class="token keyword">struct</span> <span class="token class-name">xLIST_ITEM</span> <span class="token operator">*</span> configLIST_VOLATILE pxPrevious<span class="token punctuation">;</span>        <span class="token comment">// 循环双向链表中的前驱节点</span>
+    <span class="token keyword">void</span> <span class="token operator">*</span> pvOwner<span class="token punctuation">;</span>                                            <span class="token comment">// 内嵌此链表项的对象，调度器通常在此保存 TCB 地址</span>
+    <span class="token keyword">struct</span> <span class="token class-name">xLIST</span> <span class="token operator">*</span> configLIST_VOLATILE pxContainer<span class="token punctuation">;</span>            <span class="token comment">// 当前容纳此节点的链表，未入链或移除后为 NULL</span>
+<span class="token punctuation">}</span><span class="token punctuation">;</span>
+<span class="token keyword">typedef</span> <span class="token keyword">struct</span> <span class="token class-name">xLIST_ITEM</span> ListItem_t<span class="token punctuation">;</span>
+
+<span class="token comment">/*
+ * FreeRTOS 循环双向链表对象
+ * 保存有效节点数、轮转遍历位置以及不计入长度的尾部哨兵
+ */</span>
+<span class="token keyword">typedef</span> <span class="token keyword">struct</span> <span class="token class-name">xLIST</span>
+<span class="token punctuation">{</span>
+    configLIST_VOLATILE UBaseType_t uxNumberOfItems<span class="token punctuation">;</span>           <span class="token comment">// 链表中的普通节点数，不包含 xListEnd 哨兵</span>
+    ListItem_t <span class="token operator">*</span> configLIST_VOLATILE pxIndex<span class="token punctuation">;</span>                  <span class="token comment">// 轮转遍历索引，指向最近一次返回所有者的节点</span>
+    MiniListItem_t xListEnd<span class="token punctuation">;</span>                                   <span class="token comment">// 最大排序键的尾部哨兵，同时提供循环链表的首尾入口</span>
+<span class="token punctuation">}</span> List_t<span class="token punctuation">;</span>
+
+<span class="token comment">/* configUSE_MINI_LIST_ITEM 为 1 时，哨兵只保留排序和链接所需字段 */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configUSE_MINI_LIST_ITEM <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+    <span class="token comment">/*
+     * 链表尾部精简哨兵
+     * 不包含所有者和容器字段，从而减少每个链表对象占用的存储空间
+     */</span>
+    <span class="token keyword">struct</span> <span class="token class-name">xMINI_LIST_ITEM</span>
+    <span class="token punctuation">{</span>
+        configLIST_VOLATILE TickType_t xItemValue<span class="token punctuation">;</span>             <span class="token comment">// 固定设置为 portMAX_DELAY 的最大排序键</span>
+        <span class="token keyword">struct</span> <span class="token class-name">xLIST_ITEM</span> <span class="token operator">*</span> configLIST_VOLATILE pxNext<span class="token punctuation">;</span>        <span class="token comment">// 空链表时回指自身，非空时指向最小排序键节点</span>
+        <span class="token keyword">struct</span> <span class="token class-name">xLIST_ITEM</span> <span class="token operator">*</span> configLIST_VOLATILE pxPrevious<span class="token punctuation">;</span>    <span class="token comment">// 空链表时回指自身，非空时指向最大排序键普通节点</span>
+    <span class="token punctuation">}</span><span class="token punctuation">;</span>
+    <span class="token keyword">typedef</span> <span class="token keyword">struct</span> <span class="token class-name">xMINI_LIST_ITEM</span> MiniListItem_t<span class="token punctuation">;</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">else</span></span>
+    <span class="token comment">/* 未启用精简哨兵时复用完整链表项布局 */</span>
+    <span class="token keyword">typedef</span> <span class="token keyword">struct</span> <span class="token class-name">xLIST_ITEM</span>      MiniListItem_t<span class="token punctuation">;</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 初始化一个空链表，并建立首尾相接的哨兵节点
+ *
+ * 参数：
+ * pxList  待初始化的链表对象，调用者负责提供有效存储空间
+ *
+ * 返回值：
+ * 无返回值
+ */</span>
+<span class="token keyword">void</span> <span class="token function">vListInitialise</span><span class="token punctuation">(</span> List_t <span class="token operator">*</span> <span class="token keyword">const</span> pxList <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 遍历索引初始指向尾部哨兵，空链表中哨兵是唯一节点</span>
+    pxList<span class="token operator">-&gt;</span>pxIndex <span class="token operator">=</span> <span class="token punctuation">(</span> ListItem_t <span class="token operator">*</span> <span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxList<span class="token operator">-&gt;</span>xListEnd <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 使用最大延时值作为哨兵排序键，保证普通升序节点位于它之前</span>
+    pxList<span class="token operator">-&gt;</span>xListEnd<span class="token punctuation">.</span>xItemValue <span class="token operator">=</span> portMAX_DELAY<span class="token punctuation">;</span>
+
+    <span class="token comment">// 空链表的前后指针都回指哨兵，形成闭合的双向环</span>
+    pxList<span class="token operator">-&gt;</span>xListEnd<span class="token punctuation">.</span>pxNext <span class="token operator">=</span> <span class="token punctuation">(</span> ListItem_t <span class="token operator">*</span> <span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxList<span class="token operator">-&gt;</span>xListEnd <span class="token punctuation">)</span><span class="token punctuation">;</span>
+    pxList<span class="token operator">-&gt;</span>xListEnd<span class="token punctuation">.</span>pxPrevious <span class="token operator">=</span> <span class="token punctuation">(</span> ListItem_t <span class="token operator">*</span> <span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxList<span class="token operator">-&gt;</span>xListEnd <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 未使用精简哨兵结构时，还需初始化完整 ListItem_t 才具有的成员</span>
+    <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configUSE_MINI_LIST_ITEM <span class="token operator">==</span> <span class="token number">0</span> <span class="token punctuation">)</span></span></span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 哨兵不是任何任务或内核对象内嵌的节点，因此没有所有者</span>
+        pxList<span class="token operator">-&gt;</span>xListEnd<span class="token punctuation">.</span>pvOwner <span class="token operator">=</span> <span class="token constant">NULL</span><span class="token punctuation">;</span>
+        <span class="token comment">// 哨兵属于链表结构本身，不登记为普通链表项</span>
+        pxList<span class="token operator">-&gt;</span>xListEnd<span class="token punctuation">.</span>pxContainer <span class="token operator">=</span> <span class="token constant">NULL</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+    <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span>
+
+    <span class="token comment">// 哨兵不计入有效节点数，初始化后的链表长度为零</span>
+    pxList<span class="token operator">-&gt;</span>uxNumberOfItems <span class="token operator">=</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token number">0U</span><span class="token punctuation">;</span>
+<span class="token punctuation">}</span>
+<span class="token comment">/*
+ * 函数功能：
+ * 初始化一个链表项，使其处于尚未加入任何链表的状态
+ *
+ * 参数：
+ * pxItem  待初始化的链表项，调用者负责提供有效存储空间
+ *
+ * 返回值：
+ * 无返回值
+ */</span>
+<span class="token keyword">void</span> <span class="token function">vListInitialiseItem</span><span class="token punctuation">(</span> ListItem_t <span class="token operator">*</span> <span class="token keyword">const</span> pxItem <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 清空容器指针，表示该节点当前不属于任何链表</span>
+    pxItem<span class="token operator">-&gt;</span>pxContainer <span class="token operator">=</span> <span class="token constant">NULL</span><span class="token punctuation">;</span>
+<span class="token punctuation">}</span>
+<span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p><strong>②列表插入</strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>FreeRTOS</code>提供<code>vListInsertEnd</code>和<code>vListInsert</code>两种列表插入方式，分别用于维护<strong>轮转访问顺序</strong>以及<code>xItemValue</code><strong>升序排列</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> vListInsertEnd直接将新节点插入当前pxIndex前一个位置，vListInsert则根据节点的xItemValue查找插入位置，使其保持升序排列</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 因为FreeRTOS通过pxIndex轮转访问列表元素，所以vListInsertEnd插入的新节点会被最后访问，相当于位于列表的逻辑尾部</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> vListInsert使用&lt;=查找插入位置，因此当多个节点的xItemValue相同时，新节点会插入到已有同值节点之后</div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> 同一列表通常应保持统一的插入规则，维护轮转顺序时使用vListInsertEnd，维护xItemValue排序时使用vListInsert，不宜混用</div>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 将链表项插入当前遍历索引之前，使其在后续轮转遍历中最后被访问
+ *
+ * 参数：
+ * pxList         目标链表
+ * pxNewListItem  待插入且当前不属于其他链表的链表项
+ *
+ * 返回值：
+ * 无返回值
+ */</span>
+<span class="token keyword">void</span> <span class="token function">vListInsertEnd</span><span class="token punctuation">(</span> List_t <span class="token operator">*</span> <span class="token keyword">const</span> pxList<span class="token punctuation">,</span>
+                     ListItem_t <span class="token operator">*</span> <span class="token keyword">const</span> pxNewListItem <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 保存当前遍历索引，所有链接更新都围绕该位置完成</span>
+    ListItem_t <span class="token operator">*</span> <span class="token keyword">const</span> pxIndex <span class="token operator">=</span> pxList<span class="token operator">-&gt;</span>pxIndex<span class="token punctuation">;</span>
+
+    <span class="token comment">// 新节点的后继设为遍历索引，前驱设为索引原来的前驱</span>
+    pxNewListItem<span class="token operator">-&gt;</span>pxNext <span class="token operator">=</span> pxIndex<span class="token punctuation">;</span>
+    pxNewListItem<span class="token operator">-&gt;</span>pxPrevious <span class="token operator">=</span> pxIndex<span class="token operator">-&gt;</span>pxPrevious<span class="token punctuation">;</span>
+
+    <span class="token comment">// 将原前驱的后继和索引的前驱改为新节点，闭合双向链接</span>
+    pxIndex<span class="token operator">-&gt;</span>pxPrevious<span class="token operator">-&gt;</span>pxNext <span class="token operator">=</span> pxNewListItem<span class="token punctuation">;</span>
+    pxIndex<span class="token operator">-&gt;</span>pxPrevious <span class="token operator">=</span> pxNewListItem<span class="token punctuation">;</span>
+
+    <span class="token comment">// 记录节点所在链表，后续移除操作可直接取得容器</span>
+    pxNewListItem<span class="token operator">-&gt;</span>pxContainer <span class="token operator">=</span> pxList<span class="token punctuation">;</span>
+
+    <span class="token comment">// 哨兵不参与计数，因此每插入一个普通节点长度加一</span>
+    <span class="token punctuation">(</span> pxList<span class="token operator">-&gt;</span>uxNumberOfItems <span class="token punctuation">)</span> <span class="token operator">=</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token punctuation">(</span> pxList<span class="token operator">-&gt;</span>uxNumberOfItems <span class="token operator">+</span> <span class="token number">1U</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 按 xItemValue 升序插入链表项，相同键值的新节点排在已有同值节点之后
+ *
+ * 参数：
+ * pxList         目标链表
+ * pxNewListItem  待插入且已设置排序值的链表项
+ *
+ * 返回值：
+ * 无返回值
+ */</span>
+<span class="token keyword">void</span> <span class="token function">vListInsert</span><span class="token punctuation">(</span> List_t <span class="token operator">*</span> <span class="token keyword">const</span> pxList<span class="token punctuation">,</span>
+                  ListItem_t <span class="token operator">*</span> <span class="token keyword">const</span> pxNewListItem <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 指向搜索到的插入位置前驱节点</span>
+    ListItem_t <span class="token operator">*</span> pxIterator<span class="token punctuation">;</span>
+    <span class="token comment">// 缓存新节点排序值，避免遍历期间重复解引用</span>
+    <span class="token keyword">const</span> TickType_t xValueOfInsertion <span class="token operator">=</span> pxNewListItem<span class="token operator">-&gt;</span>xItemValue<span class="token punctuation">;</span>
+
+    <span class="token comment">// 最大值与尾部哨兵键值相同，直接选择哨兵前驱以避免搜索循环越过哨兵后无法终止</span>
+    <span class="token keyword">if</span><span class="token punctuation">(</span> xValueOfInsertion <span class="token operator">==</span> portMAX_DELAY <span class="token punctuation">)</span>
+    <span class="token punctuation">{</span>
+        pxIterator <span class="token operator">=</span> pxList<span class="token operator">-&gt;</span>xListEnd<span class="token punctuation">.</span>pxPrevious<span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+    <span class="token keyword">else</span>
+    <span class="token punctuation">{</span>
+        <span class="token comment">// 从哨兵开始向前遍历，跳过所有键值小于或等于新值的节点</span>
+        <span class="token comment">// 使用小于等于可让同值新节点排在已有同值节点之后</span>
+        <span class="token keyword">for</span><span class="token punctuation">(</span> pxIterator <span class="token operator">=</span> <span class="token punctuation">(</span> ListItem_t <span class="token operator">*</span> <span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> pxList<span class="token operator">-&gt;</span>xListEnd <span class="token punctuation">)</span><span class="token punctuation">;</span> pxIterator<span class="token operator">-&gt;</span>pxNext<span class="token operator">-&gt;</span>xItemValue <span class="token operator">&lt;=</span> xValueOfInsertion<span class="token punctuation">;</span> pxIterator <span class="token operator">=</span> pxIterator<span class="token operator">-&gt;</span>pxNext <span class="token punctuation">)</span>
+        <span class="token punctuation">{</span>
+            <span class="token comment">// 循环体无需修改状态，更新表达式负责推进到目标位置前驱</span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 将新节点接到搜索所得前驱与其原后继之间</span>
+    pxNewListItem<span class="token operator">-&gt;</span>pxNext <span class="token operator">=</span> pxIterator<span class="token operator">-&gt;</span>pxNext<span class="token punctuation">;</span>
+    pxNewListItem<span class="token operator">-&gt;</span>pxNext<span class="token operator">-&gt;</span>pxPrevious <span class="token operator">=</span> pxNewListItem<span class="token punctuation">;</span>
+    pxNewListItem<span class="token operator">-&gt;</span>pxPrevious <span class="token operator">=</span> pxIterator<span class="token punctuation">;</span>
+    pxIterator<span class="token operator">-&gt;</span>pxNext <span class="token operator">=</span> pxNewListItem<span class="token punctuation">;</span>
+
+    <span class="token comment">// 记录节点所在链表，使移除操作无需额外传入容器</span>
+    pxNewListItem<span class="token operator">-&gt;</span>pxContainer <span class="token operator">=</span> pxList<span class="token punctuation">;</span>
+
+    <span class="token comment">// 更新链表中普通节点的数量</span>
+    <span class="token punctuation">(</span> pxList<span class="token operator">-&gt;</span>uxNumberOfItems <span class="token punctuation">)</span> <span class="token operator">=</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token punctuation">(</span> pxList<span class="token operator">-&gt;</span>uxNumberOfItems <span class="token operator">+</span> <span class="token number">1U</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<p><strong>③辅助操作</strong></p>
+<blockquote>
+<p><strong>概述</strong>：<code>FreeRTOS</code>提供<code>uxListRemove</code>将指定节点<strong>从所属列表中移除</strong>，同时提供一组宏用于<strong>获取节点</strong>、<strong>遍历列表</strong>和<strong>读取状态</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> vListInsertEnd和节点移除操作均有对应的宏版本，而vListInsert由于需要遍历列表查找有序插入位置较为复杂则没有对应的宏版本</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> FreeRTOS将大量简单且高频的列表操作实现为宏，从而减少频繁函数调用带来的额外开销，提高内核执行效率</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> listREMOVE_ITEM和uxListRemove都只会解除节点与列表之间的链接关系，并不会释放其内存，需要由其所属对象或创建者管理</div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> 单核调度通过pxIndex轮转访问列表节点，而SMP为避免多个核心共享同一遍历状态，不使用pxIndex进行轮转访问</div>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/* 设置链表项所有者，通常把内嵌该节点的 TCB 与节点关联起来 */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">listSET_LIST_ITEM_OWNER</span><span class="token expression"><span class="token punctuation">(</span> pxListItem<span class="token punctuation">,</span> pxOwner <span class="token punctuation">)</span>    <span class="token punctuation">(</span> <span class="token punctuation">(</span> pxListItem <span class="token punctuation">)</span><span class="token operator">-&gt;</span>pvOwner <span class="token operator">=</span> <span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token operator">*</span> <span class="token punctuation">)</span> <span class="token punctuation">(</span> pxOwner <span class="token punctuation">)</span> <span class="token punctuation">)</span></span></span>
+<span class="token comment">/* 取得链表项保存的所有者指针 */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">listGET_LIST_ITEM_OWNER</span><span class="token expression"><span class="token punctuation">(</span> pxListItem <span class="token punctuation">)</span>             <span class="token punctuation">(</span> <span class="token punctuation">(</span> pxListItem <span class="token punctuation">)</span><span class="token operator">-&gt;</span>pvOwner <span class="token punctuation">)</span></span></span>
+<span class="token comment">/* 设置链表项排序键，后续 vListInsert 将按该值升序定位 */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">listSET_LIST_ITEM_VALUE</span><span class="token expression"><span class="token punctuation">(</span> pxListItem<span class="token punctuation">,</span> xValue <span class="token punctuation">)</span>     <span class="token punctuation">(</span> <span class="token punctuation">(</span> pxListItem <span class="token punctuation">)</span><span class="token operator">-&gt;</span>xItemValue <span class="token operator">=</span> <span class="token punctuation">(</span> xValue <span class="token punctuation">)</span> <span class="token punctuation">)</span></span></span>
+<span class="token comment">/* 取得链表项排序键 */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">listGET_LIST_ITEM_VALUE</span><span class="token expression"><span class="token punctuation">(</span> pxListItem <span class="token punctuation">)</span>             <span class="token punctuation">(</span> <span class="token punctuation">(</span> pxListItem <span class="token punctuation">)</span><span class="token operator">-&gt;</span>xItemValue <span class="token punctuation">)</span></span></span>
+<span class="token comment">/* 取得链表首个普通节点的排序键，调用前应确保链表非空 */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">listGET_ITEM_VALUE_OF_HEAD_ENTRY</span><span class="token expression"><span class="token punctuation">(</span> pxList <span class="token punctuation">)</span>        <span class="token punctuation">(</span> <span class="token punctuation">(</span> <span class="token punctuation">(</span> pxList <span class="token punctuation">)</span><span class="token operator">-&gt;</span>xListEnd <span class="token punctuation">)</span><span class="token punctuation">.</span>pxNext<span class="token operator">-&gt;</span>xItemValue <span class="token punctuation">)</span></span></span>
+<span class="token comment">/* 取得链表首个普通节点；空链表时结果为尾部哨兵 */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">listGET_HEAD_ENTRY</span><span class="token expression"><span class="token punctuation">(</span> pxList <span class="token punctuation">)</span>                      <span class="token punctuation">(</span> <span class="token punctuation">(</span> <span class="token punctuation">(</span> pxList <span class="token punctuation">)</span><span class="token operator">-&gt;</span>xListEnd <span class="token punctuation">)</span><span class="token punctuation">.</span>pxNext <span class="token punctuation">)</span></span></span>
+<span class="token comment">/* 沿循环双向链表取得指定节点的后继 */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">listGET_NEXT</span><span class="token expression"><span class="token punctuation">(</span> pxListItem <span class="token punctuation">)</span>                        <span class="token punctuation">(</span> <span class="token punctuation">(</span> pxListItem <span class="token punctuation">)</span><span class="token operator">-&gt;</span>pxNext <span class="token punctuation">)</span></span></span>
+<span class="token comment">/* 取得链表尾部哨兵的只读 ListItem_t 视图，便于遍历时判断结束 */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">listGET_END_MARKER</span><span class="token expression"><span class="token punctuation">(</span> pxList <span class="token punctuation">)</span>                      <span class="token punctuation">(</span> <span class="token punctuation">(</span> ListItem_t <span class="token keyword">const</span> <span class="token operator">*</span> <span class="token punctuation">)</span> <span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> pxList <span class="token punctuation">)</span><span class="token operator">-&gt;</span>xListEnd <span class="token punctuation">)</span> <span class="token punctuation">)</span> <span class="token punctuation">)</span></span></span>
+<span class="token comment">/* 根据普通节点计数判断链表是否为空，返回 pdTRUE 或 pdFALSE */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">listLIST_IS_EMPTY</span><span class="token expression"><span class="token punctuation">(</span> pxList <span class="token punctuation">)</span>                       <span class="token punctuation">(</span> <span class="token punctuation">(</span> <span class="token punctuation">(</span> pxList <span class="token punctuation">)</span><span class="token operator">-&gt;</span>uxNumberOfItems <span class="token operator">==</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token number">0</span> <span class="token punctuation">)</span> <span class="token operator">?</span> pdTRUE <span class="token operator">:</span> pdFALSE <span class="token punctuation">)</span></span></span>
+<span class="token comment">/* 返回链表中的普通节点数，不包含尾部哨兵 */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">listCURRENT_LIST_LENGTH</span><span class="token expression"><span class="token punctuation">(</span> pxList <span class="token punctuation">)</span>                 <span class="token punctuation">(</span> <span class="token punctuation">(</span> pxList <span class="token punctuation">)</span><span class="token operator">-&gt;</span>uxNumberOfItems <span class="token punctuation">)</span></span></span>
+<span class="token comment">/* 取得链表首个普通节点的所有者，调用前应确保链表非空 */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">listGET_OWNER_OF_HEAD_ENTRY</span><span class="token expression"><span class="token punctuation">(</span> pxList <span class="token punctuation">)</span>            <span class="token punctuation">(</span> <span class="token punctuation">(</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> pxList <span class="token punctuation">)</span><span class="token operator">-&gt;</span>xListEnd <span class="token punctuation">)</span> <span class="token punctuation">)</span><span class="token operator">-&gt;</span>pxNext<span class="token operator">-&gt;</span>pvOwner <span class="token punctuation">)</span></span></span>
+<span class="token comment">/* 比较节点记录的容器与目标链表，返回 pdTRUE 或 pdFALSE */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">listIS_CONTAINED_WITHIN</span><span class="token expression"><span class="token punctuation">(</span> pxList<span class="token punctuation">,</span> pxListItem <span class="token punctuation">)</span>    <span class="token punctuation">(</span> <span class="token punctuation">(</span> <span class="token punctuation">(</span> pxListItem <span class="token punctuation">)</span><span class="token operator">-&gt;</span>pxContainer <span class="token operator">==</span> <span class="token punctuation">(</span> pxList <span class="token punctuation">)</span> <span class="token punctuation">)</span> <span class="token operator">?</span> <span class="token punctuation">(</span> pdTRUE <span class="token punctuation">)</span> <span class="token operator">:</span> <span class="token punctuation">(</span> pdFALSE <span class="token punctuation">)</span> <span class="token punctuation">)</span></span></span>
+<span class="token comment">/* 返回链表项当前记录的容器指针；未入链或移除后结果为 NULL */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">listLIST_ITEM_CONTAINER</span><span class="token expression"><span class="token punctuation">(</span> pxListItem <span class="token punctuation">)</span>            <span class="token punctuation">(</span> <span class="token punctuation">(</span> pxListItem <span class="token punctuation">)</span><span class="token operator">-&gt;</span>pxContainer <span class="token punctuation">)</span></span></span>
+<span class="token comment">/* 通过哨兵排序键是否为 portMAX_DELAY 粗略判断链表是否已初始化 */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">listLIST_IS_INITIALISED</span><span class="token expression"><span class="token punctuation">(</span> pxList <span class="token punctuation">)</span>                <span class="token punctuation">(</span> <span class="token punctuation">(</span> pxList <span class="token punctuation">)</span><span class="token operator">-&gt;</span>xListEnd<span class="token punctuation">.</span>xItemValue <span class="token operator">==</span> portMAX_DELAY <span class="token punctuation">)</span></span></span>
+<span class="token comment">/*
+ * 不返回剩余节点数的内联移除操作
+ * pxItemToRemove 必须已加入某个链表，宏从其 pxContainer 取得容器
+ * 先跨过该节点重连前后邻居；若遍历索引命中被删节点则回退到前驱
+ * 最后清空容器指针并将普通节点计数减一
+ */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">listREMOVE_ITEM</span><span class="token expression"><span class="token punctuation">(</span> pxItemToRemove <span class="token punctuation">)</span> </span><span class="token punctuation">\</span>
+    <span class="token expression"><span class="token keyword">do</span> <span class="token punctuation">{</span>                                  </span><span class="token punctuation">\</span>
+        <span class="token comment">/* 节点保存其所属链表指针，因此可直接从节点取得容器 \
+         * 并用于后续链接和计数更新 */</span>                                                         <span class="token punctuation">\</span>
+        <span class="token expression">List_t <span class="token operator">*</span> <span class="token keyword">const</span> pxList <span class="token operator">=</span> <span class="token punctuation">(</span> pxItemToRemove <span class="token punctuation">)</span><span class="token operator">-&gt;</span>pxContainer<span class="token punctuation">;</span>                                    </span><span class="token punctuation">\</span>
+                                                                                                    <span class="token punctuation">\</span>
+        <span class="token expression"><span class="token punctuation">(</span> pxItemToRemove <span class="token punctuation">)</span><span class="token operator">-&gt;</span>pxNext<span class="token operator">-&gt;</span>pxPrevious <span class="token operator">=</span> <span class="token punctuation">(</span> pxItemToRemove <span class="token punctuation">)</span><span class="token operator">-&gt;</span>pxPrevious<span class="token punctuation">;</span>                    </span><span class="token punctuation">\</span>
+        <span class="token expression"><span class="token punctuation">(</span> pxItemToRemove <span class="token punctuation">)</span><span class="token operator">-&gt;</span>pxPrevious<span class="token operator">-&gt;</span>pxNext <span class="token operator">=</span> <span class="token punctuation">(</span> pxItemToRemove <span class="token punctuation">)</span><span class="token operator">-&gt;</span>pxNext<span class="token punctuation">;</span>                        </span><span class="token punctuation">\</span>
+        <span class="token comment">/* 若遍历索引命中待移除节点，则将索引回退到仍然有效的前驱 */</span>                              <span class="token punctuation">\</span>
+        <span class="token expression"><span class="token keyword">if</span><span class="token punctuation">(</span> pxList<span class="token operator">-&gt;</span>pxIndex <span class="token operator">==</span> <span class="token punctuation">(</span> pxItemToRemove <span class="token punctuation">)</span> <span class="token punctuation">)</span>                                                 </span><span class="token punctuation">\</span>
+        <span class="token expression"><span class="token punctuation">{</span>                                                                                           </span><span class="token punctuation">\</span>
+            <span class="token expression">pxList<span class="token operator">-&gt;</span>pxIndex <span class="token operator">=</span> <span class="token punctuation">(</span> pxItemToRemove <span class="token punctuation">)</span><span class="token operator">-&gt;</span>pxPrevious<span class="token punctuation">;</span>                                       </span><span class="token punctuation">\</span>
+        <span class="token expression"><span class="token punctuation">}</span>                                                                                           </span><span class="token punctuation">\</span>
+                                                                                                    <span class="token punctuation">\</span>
+        <span class="token expression"><span class="token punctuation">(</span> pxItemToRemove <span class="token punctuation">)</span><span class="token operator">-&gt;</span>pxContainer <span class="token operator">=</span> <span class="token constant">NULL</span><span class="token punctuation">;</span>                                                     </span><span class="token punctuation">\</span>
+        <span class="token expression"><span class="token punctuation">(</span> <span class="token punctuation">(</span> pxList <span class="token punctuation">)</span><span class="token operator">-&gt;</span>uxNumberOfItems <span class="token punctuation">)</span> <span class="token operator">=</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token punctuation">(</span> <span class="token punctuation">(</span> <span class="token punctuation">(</span> pxList <span class="token punctuation">)</span><span class="token operator">-&gt;</span>uxNumberOfItems <span class="token punctuation">)</span> <span class="token operator">-</span> <span class="token number">1U</span> <span class="token punctuation">)</span><span class="token punctuation">;</span> </span><span class="token punctuation">\</span>
+    <span class="token expression"><span class="token punctuation">}</span> <span class="token keyword">while</span><span class="token punctuation">(</span> <span class="token number">0</span> <span class="token punctuation">)</span></span></span>
+
+<span class="token comment">/*
+ * vListInsertEnd 的内联版本
+ * 把 pxNewListItem 插到 pxList 当前遍历索引之前，使其他节点先被轮转访问
+ * 宏会验证可选完整性校验值、建立双向链接、登记容器并增加节点计数
+ */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">listINSERT_END</span><span class="token expression"><span class="token punctuation">(</span> pxList<span class="token punctuation">,</span> pxNewListItem <span class="token punctuation">)</span>           </span><span class="token punctuation">\</span>
+    <span class="token expression"><span class="token keyword">do</span> <span class="token punctuation">{</span>                                                  </span><span class="token punctuation">\</span>
+        <span class="token expression">ListItem_t <span class="token operator">*</span> <span class="token keyword">const</span> pxIndex <span class="token operator">=</span> <span class="token punctuation">(</span> pxList <span class="token punctuation">)</span><span class="token operator">-&gt;</span>pxIndex<span class="token punctuation">;</span> </span><span class="token punctuation">\</span>
+        <span class="token comment">/* 不按排序键插入，而是把新节点放在当前遍历索引之前 \
+         * 这样轮转遍历会先返回链表中的其他节点 \
+         * 再次到达索引位置时才返回新节点 */</span>                                                       <span class="token punctuation">\</span>
+        <span class="token expression"><span class="token punctuation">(</span> pxNewListItem <span class="token punctuation">)</span><span class="token operator">-&gt;</span>pxNext <span class="token operator">=</span> pxIndex<span class="token punctuation">;</span>                                                        </span><span class="token punctuation">\</span>
+        <span class="token expression"><span class="token punctuation">(</span> pxNewListItem <span class="token punctuation">)</span><span class="token operator">-&gt;</span>pxPrevious <span class="token operator">=</span> pxIndex<span class="token operator">-&gt;</span>pxPrevious<span class="token punctuation">;</span>                                        </span><span class="token punctuation">\</span>
+                                                                                                    <span class="token punctuation">\</span>
+        <span class="token expression">pxIndex<span class="token operator">-&gt;</span>pxPrevious<span class="token operator">-&gt;</span>pxNext <span class="token operator">=</span> <span class="token punctuation">(</span> pxNewListItem <span class="token punctuation">)</span><span class="token punctuation">;</span>                                            </span><span class="token punctuation">\</span>
+        <span class="token expression">pxIndex<span class="token operator">-&gt;</span>pxPrevious <span class="token operator">=</span> <span class="token punctuation">(</span> pxNewListItem <span class="token punctuation">)</span><span class="token punctuation">;</span>                                                    </span><span class="token punctuation">\</span>
+                                                                                                    <span class="token punctuation">\</span>
+        <span class="token comment">/* 登记节点所在链表，供常量时间移除操作直接定位容器 */</span>                                    <span class="token punctuation">\</span>
+        <span class="token expression"><span class="token punctuation">(</span> pxNewListItem <span class="token punctuation">)</span><span class="token operator">-&gt;</span>pxContainer <span class="token operator">=</span> <span class="token punctuation">(</span> pxList <span class="token punctuation">)</span><span class="token punctuation">;</span>                                                </span><span class="token punctuation">\</span>
+                                                                                                    <span class="token punctuation">\</span>
+        <span class="token expression"><span class="token punctuation">(</span> <span class="token punctuation">(</span> pxList <span class="token punctuation">)</span><span class="token operator">-&gt;</span>uxNumberOfItems <span class="token punctuation">)</span> <span class="token operator">=</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token punctuation">(</span> <span class="token punctuation">(</span> <span class="token punctuation">(</span> pxList <span class="token punctuation">)</span><span class="token operator">-&gt;</span>uxNumberOfItems <span class="token punctuation">)</span> <span class="token operator">+</span> <span class="token number">1U</span> <span class="token punctuation">)</span><span class="token punctuation">;</span> </span><span class="token punctuation">\</span>
+    <span class="token expression"><span class="token punctuation">}</span> <span class="token keyword">while</span><span class="token punctuation">(</span> <span class="token number">0</span> <span class="token punctuation">)</span></span></span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 函数功能：
+ * 将指定链表项从其所属链表中摘除，并返回移除后的有效节点数
+ *
+ * 参数：
+ * pxItemToRemove  待移除的链表项，其 pxContainer 必须指向所属链表
+ *
+ * 返回值：
+ * 移除操作完成后链表中的普通节点数
+ */</span>
+UBaseType_t <span class="token function">uxListRemove</span><span class="token punctuation">(</span> ListItem_t <span class="token operator">*</span> <span class="token keyword">const</span> pxItemToRemove <span class="token punctuation">)</span>
+<span class="token punctuation">{</span>
+    <span class="token comment">// 从节点保存的容器指针取得所属链表</span>
+    List_t <span class="token operator">*</span> <span class="token keyword">const</span> pxList <span class="token operator">=</span> pxItemToRemove<span class="token operator">-&gt;</span>pxContainer<span class="token punctuation">;</span>
+
+    <span class="token comment">// 让前后相邻节点彼此连接，从双向环中绕过待移除节点</span>
+    pxItemToRemove<span class="token operator">-&gt;</span>pxNext<span class="token operator">-&gt;</span>pxPrevious <span class="token operator">=</span> pxItemToRemove<span class="token operator">-&gt;</span>pxPrevious<span class="token punctuation">;</span>
+    pxItemToRemove<span class="token operator">-&gt;</span>pxPrevious<span class="token operator">-&gt;</span>pxNext <span class="token operator">=</span> pxItemToRemove<span class="token operator">-&gt;</span>pxNext<span class="token punctuation">;</span>
+
+    <span class="token comment">// 若遍历索引正指向待移除节点，则回退到其前驱以保持索引有效</span>
+    <span class="token keyword">if</span><span class="token punctuation">(</span> pxList<span class="token operator">-&gt;</span>pxIndex <span class="token operator">==</span> pxItemToRemove <span class="token punctuation">)</span>
+    <span class="token punctuation">{</span>
+        pxList<span class="token operator">-&gt;</span>pxIndex <span class="token operator">=</span> pxItemToRemove<span class="token operator">-&gt;</span>pxPrevious<span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+    <span class="token keyword">else</span>
+    <span class="token punctuation">{</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 清空容器指针，显式标记该节点已脱离链表</span>
+    pxItemToRemove<span class="token operator">-&gt;</span>pxContainer <span class="token operator">=</span> <span class="token constant">NULL</span><span class="token punctuation">;</span>
+    <span class="token comment">// 普通节点数量随移除操作减一</span>
+    <span class="token punctuation">(</span> pxList<span class="token operator">-&gt;</span>uxNumberOfItems <span class="token punctuation">)</span> <span class="token operator">=</span> <span class="token punctuation">(</span> UBaseType_t <span class="token punctuation">)</span> <span class="token punctuation">(</span> pxList<span class="token operator">-&gt;</span>uxNumberOfItems <span class="token operator">-</span> <span class="token number">1U</span> <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 调用者可据此判断链表是否已变为空链表</span>
+    <span class="token keyword">return</span> pxList<span class="token operator">-&gt;</span>uxNumberOfItems<span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/*
+ * 单核调度器的轮转遍历操作
+ * pxTCB 为接收下一节点所有者的左值，pxList 为目标链表
+ * 索引前进一步后若命中尾部哨兵，就再前进到首个普通节点
+ * 调用者必须保证链表非空；SMP 调度器不使用 pxIndex，因此不定义此宏
+ */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">if</span> <span class="token expression"><span class="token punctuation">(</span> configNUMBER_OF_CORES <span class="token operator">==</span> <span class="token number">1</span> <span class="token punctuation">)</span></span></span>
+    <span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">define</span> <span class="token macro-name function">listGET_OWNER_OF_NEXT_ENTRY</span><span class="token expression"><span class="token punctuation">(</span> pxTCB<span class="token punctuation">,</span> pxList <span class="token punctuation">)</span>                                       </span><span class="token punctuation">\</span>
+    <span class="token expression"><span class="token keyword">do</span> <span class="token punctuation">{</span>                                                                                       </span><span class="token punctuation">\</span>
+        <span class="token expression">List_t <span class="token operator">*</span> <span class="token keyword">const</span> pxConstList <span class="token operator">=</span> <span class="token punctuation">(</span> pxList <span class="token punctuation">)</span><span class="token punctuation">;</span>                                               </span><span class="token punctuation">\</span>
+        <span class="token comment">/* 索引前进到下一节点后返回该节点所有者 */</span>                                         <span class="token punctuation">\</span>
+        <span class="token comment">/* 若前进后命中尾部哨兵，则继续跳到首个普通节点 */</span>                                 <span class="token punctuation">\</span>
+        <span class="token expression"><span class="token punctuation">(</span> pxConstList <span class="token punctuation">)</span><span class="token operator">-&gt;</span>pxIndex <span class="token operator">=</span> <span class="token punctuation">(</span> pxConstList <span class="token punctuation">)</span><span class="token operator">-&gt;</span>pxIndex<span class="token operator">-&gt;</span>pxNext<span class="token punctuation">;</span>                           </span><span class="token punctuation">\</span>
+        <span class="token expression"><span class="token keyword">if</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token operator">*</span> <span class="token punctuation">)</span> <span class="token punctuation">(</span> pxConstList <span class="token punctuation">)</span><span class="token operator">-&gt;</span>pxIndex <span class="token operator">==</span> <span class="token punctuation">(</span> <span class="token keyword">void</span> <span class="token operator">*</span> <span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token punctuation">(</span> <span class="token punctuation">(</span> pxConstList <span class="token punctuation">)</span><span class="token operator">-&gt;</span>xListEnd <span class="token punctuation">)</span> <span class="token punctuation">)</span> </span><span class="token punctuation">\</span>
+        <span class="token expression"><span class="token punctuation">{</span>                                                                                      </span><span class="token punctuation">\</span>
+            <span class="token expression"><span class="token punctuation">(</span> pxConstList <span class="token punctuation">)</span><span class="token operator">-&gt;</span>pxIndex <span class="token operator">=</span> <span class="token punctuation">(</span> pxConstList <span class="token punctuation">)</span><span class="token operator">-&gt;</span>xListEnd<span class="token punctuation">.</span>pxNext<span class="token punctuation">;</span>                       </span><span class="token punctuation">\</span>
+        <span class="token expression"><span class="token punctuation">}</span>                                                                                      </span><span class="token punctuation">\</span>
+        <span class="token expression"><span class="token punctuation">(</span> pxTCB <span class="token punctuation">)</span> <span class="token operator">=</span> <span class="token punctuation">(</span> pxConstList <span class="token punctuation">)</span><span class="token operator">-&gt;</span>pxIndex<span class="token operator">-&gt;</span>pvOwner<span class="token punctuation">;</span>                                         </span><span class="token punctuation">\</span>
+    <span class="token expression"><span class="token punctuation">}</span> <span class="token keyword">while</span><span class="token punctuation">(</span> <span class="token number">0</span> <span class="token punctuation">)</span></span></span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">else</span></span>
+<span class="token comment">/* SMP 调度器要求 pxIndex 保持指向 xListEnd，故意不提供会更新索引的轮转宏 */</span>
+<span class="token macro property"><span class="token directive-hash">#</span><span class="token directive keyword">endif</span></span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
 
                 
             </div>

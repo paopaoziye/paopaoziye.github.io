@@ -440,33 +440,33 @@
 </blockquote>
 <div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 可以在U-Boot自动启动前按键打断启动过程进入其Shell，用于修改启动配置以及进行调试、烧写和升级</div>
 <div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 由于CPU上电后DDR、存储设备等尚未完成初始化，因此需要U-Boot先建立基本运行环境，再加载并启动Linux内核</div>
-<pre class="line-numbers language-text" data-language="text"><code class="language-text">U-Boot proper
- │
- ├─ 完成 CPU / 时钟 / Cache 等基础运行环境初始化
- │
- ├─ 初始化串口和控制台
- │
- ├─ 确认 / 初始化 DRAM
- │
- ├─ 将 U-Boot 重定位到 DRAM
- │
- ├─ 初始化 malloc、Driver Model 等运行环境
- │
- ├─ 读取 environment
- │
- ├─ 初始化 / 探测 MMC、USB、Ethernet 等启动设备
- │
- ├─ 执行 bootcmd / bootflow，选择启动方式
- │
- ├─ 加载 Kernel
- │
- ├─ 加载 DTB
- │
- ├─ 可选：加载 initramfs
- │
- ├─ 设置 bootargs 等启动参数
- │
- └─ 跳转到 Kernel 入口，启动 Linux<span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-tree" data-language="tree"><code class="language-tree"><span class="token tree-root">U-Boot proper</span>
+ <span class="token tree-glyph">│</span>
+ <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">完成 CPU / 时钟 / Cache 等基础运行环境初始化</span>
+ <span class="token tree-glyph">│</span>
+ <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">初始化串口和控制台</span>
+ <span class="token tree-glyph">│</span>
+ <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">确认 / 初始化 DRAM</span>
+ <span class="token tree-glyph">│</span>
+ <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">将 U-Boot 重定位到 DRAM</span>
+ <span class="token tree-glyph">│</span>
+ <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">初始化 malloc、Driver Model 等运行环境</span>
+ <span class="token tree-glyph">│</span>
+ <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">读取 environment</span>
+ <span class="token tree-glyph">│</span>
+ <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">初始化 / 探测 MMC、USB、Ethernet 等启动设备</span>
+ <span class="token tree-glyph">│</span>
+ <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">执行 bootcmd / bootflow，选择启动方式</span>
+ <span class="token tree-glyph">│</span>
+ <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">加载 Kernel</span>
+ <span class="token tree-glyph">│</span>
+ <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">加载 DTB</span>
+ <span class="token tree-glyph">│</span>
+ <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">可选：加载 initramfs</span>
+ <span class="token tree-glyph">│</span>
+ <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">设置 bootargs 等启动参数</span>
+ <span class="token tree-glyph">│</span>
+ <span class="token tree-glyph">└</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">跳转到 Kernel 入口，启动 Linux</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
 <p><strong>②Linux启动流程</strong></p>
 <blockquote>
 <p><strong>概述</strong>：<strong>系统上电后</strong>会依次经历<code>BootROM</code>、<code>SPL</code>、<code>U-Boot proper</code>、<code>Linux Kernel</code>和<strong>用户空间</strong>等阶段，最终完成<strong>整个系统的启动</strong></p>
