@@ -536,13 +536,13 @@
 <div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 启动脚本中的设备编号、分区号、文件名和加载地址必须与实际硬件及存储布局保持一致，否则会导致启动资源加载失败</div>
 <pre class="line-numbers language-tree" data-language="tree"><code class="language-tree"><span class="token tree-root">MMC0</span>
 <span class="token tree-glyph">│</span>
-<span class="token tree-glyph">├</span><span class="token tree-glyph">─</span> <span class="token tree-node">Partition 1</span>
-<span class="token tree-glyph">│</span>    <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span> <span class="token tree-node">Image</span>           <span class="token tree-comment comment"># Linux Kernel 镜像</span>
-<span class="token tree-glyph">│</span>    <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span> <span class="token tree-node">board.dtb</span>       <span class="token tree-comment comment"># 设备树文件</span>
-<span class="token tree-glyph">│</span>    <span class="token tree-glyph">└</span><span class="token tree-glyph">─</span> <span class="token tree-node">initramfs.img</span>   <span class="token tree-comment comment"># 启动早期使用的内存根文件系统</span>
+<span class="token tree-glyph">├</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">Partition 1</span>
+<span class="token tree-glyph">│</span>    <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span> <span class="token tree-node-2">Image</span>           <span class="token tree-comment comment"># Linux Kernel 镜像</span>
+<span class="token tree-glyph">│</span>    <span class="token tree-glyph">├</span><span class="token tree-glyph">─</span> <span class="token tree-node-2">board.dtb</span>       <span class="token tree-comment comment"># 设备树文件</span>
+<span class="token tree-glyph">│</span>    <span class="token tree-glyph">└</span><span class="token tree-glyph">─</span> <span class="token tree-node-2">initramfs.img</span>   <span class="token tree-comment comment"># 启动早期使用的内存根文件系统</span>
 <span class="token tree-glyph">│</span>
-<span class="token tree-glyph">└</span><span class="token tree-glyph">─</span> <span class="token tree-node">Partition 2</span>
-     <span class="token tree-glyph">└</span><span class="token tree-glyph">─</span> <span class="token tree-node">RootFS</span>          <span class="token tree-comment comment"># 最终根文件系统</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<span class="token tree-glyph">└</span><span class="token tree-glyph">─</span> <span class="token tree-node-1">Partition 2</span>
+     <span class="token tree-glyph">└</span><span class="token tree-glyph">─</span> <span class="token tree-node-2">RootFS</span>          <span class="token tree-comment comment"># 最终根文件系统</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
 <pre class="line-numbers language-uboot" data-language="uboot"><code class="language-uboot"><span class="token comment"># 选择编号为 0 的 MMC 设备，通常对应 eMMC 或 SD 卡</span>
 <span class="token command keyword">mmc</span> <span class="token subcommand function">dev</span> <span class="token number">0</span>
 <span class="token comment"># 重新扫描 MMC0，确认设备和分区可以正常访问</span>

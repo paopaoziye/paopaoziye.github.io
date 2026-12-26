@@ -6,19 +6,19 @@
 <head>
     <meta charset="utf-8">
     <meta name="keywords" content="ARM,A32,T32,ARM指令">
-    <meta name="description" content="ARM A32/T32 常用指令">
+    <meta name="description" content="ARM A32/T32常用指令">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="canonical" href="https://paopaoziye.github.io/2026/08/20/arm-ti-xi-jia-gou-san/">
     <link rel="alternate" type="application/atom+xml" title="Zfk&#39;s Study Notes Atom Feed" href="/atom.xml">
     <meta property="og:type" content="article">
     <meta property="og:title" content="ARM体系架构（三） | Zfk&#39;s Study Notes">
-    <meta property="og:description" content="ARM A32/T32 常用指令">
+    <meta property="og:description" content="ARM A32/T32常用指令">
     <meta property="og:url" content="https://paopaoziye.github.io/2026/08/20/arm-ti-xi-jia-gou-san/">
     <meta property="og:site_name" content="Zfk&#39;s Study Notes">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="ARM体系架构（三） | Zfk&#39;s Study Notes">
-    <meta name="twitter:description" content="ARM A32/T32 常用指令">
+    <meta name="twitter:description" content="ARM A32/T32常用指令">
     <meta name="twitter:url" content="https://paopaoziye.github.io/2026/08/20/arm-ti-xi-jia-gou-san/">
     <meta name="renderer" content="webkit|ie-stand|ie-comp">
     <meta name="mobile-web-app-capable" content="yes">
@@ -730,26 +730,26 @@ POP {<span class="token register variable">R4</span>, LR}          <span class="
 <p><code>SVC</code>表示<strong>软件触发异常</strong>，基本语法为<code>SVC #imm</code>，用于主动进入<code>SVC</code><strong>异常处理程序</strong>，常用于实现操作系统中的<strong>系统调用机制</strong></p>
 </blockquote>
 <blockquote>
-<p><code>CPSID/CPSIE</code>用于<strong>禁止/使能指定异常</strong>，常见语法为<code>CPSID/CPSIE i</code>，用于<strong>禁止/使能</strong><code>IRQ</code>响应</p>
+<p><code>CPSID</code>和<code>CPSIE</code>分别用于<strong>禁止和使能指定异常响应</strong>，常见语法为<code>CPSID/CPSIE i</code>，用于<strong>禁止/使能</strong><code>IRQ</code>响应</p>
 </blockquote>
 <blockquote>
 <p><code>WFI</code>表示<strong>等待中断</strong>，基本语法为<code>WFI</code>，用于让处理器<strong>停止执行普通指令</strong>，直到<strong>符合条件的中断或异常</strong>唤醒处理器</p>
 </blockquote>
 <blockquote>
-<p><code>WFE</code>表示<strong>等待事件</strong>，与<code>WFI</code>类似，但等待的是事件信号，事件通常由<code>SEV/SEVL</code>等指令或硬件机制产生</p>
+<p><code>WFE</code>表示<strong>等待事件</strong>，基本语法为<code>WFE</code>，与<code>WFI</code>类似，但等待的是<strong>事件信号</strong>，事件通常由<code>SEV/SEVL</code>等指令或<strong>硬件机制</strong>产生</p>
 </blockquote>
-<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 屏障用于约束处理器的乱序和缓冲行为，保证多核、内存及外设操作按预期顺序生效</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 屏障指令用于约束处理器的乱序执行、缓存以及写缓冲行为，保证内存访问和外设操作按照预期顺序生效</div>
 <blockquote>
-<p><code>DMB</code>表示<strong>数据内存屏障</strong>，用于约束屏障前后<strong>内存访问的顺序</strong>，保证其按照规定顺序被观察到</p>
-</blockquote>
-<blockquote>
-<p><code>DSB</code>表示<strong>数据同步屏障</strong>，用于<strong>等待屏障前的相关操作完成</strong>，再允许后续指令继续执行</p>
+<p><code>DMB</code>表示<strong>数据内存屏障</strong>，用于约束屏障前后的<strong>内存访问顺序</strong>，使其他观察者能够<strong>按照规定顺序</strong>看到数据变化</p>
 </blockquote>
 <blockquote>
-<p><code>ISB</code>表示<strong>指令同步屏障</strong>，表示<strong>清空当前流水线中的后续指令</strong>，需要<strong>重新取指、译码和执行</strong></p>
+<p><code>DSB</code>表示<strong>数据同步屏障</strong>，用于等待屏障之前的<strong>内存访问</strong>和<strong>外设操作</strong>全部完成后，再继续执行<strong>后续指令</strong></p>
 </blockquote>
-<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 屏障会限制处理器的乱序执行和并行优化，过度使用会降低性能，应只在确有同步需求时使用</div>
-<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> 部分系统指令只能在特权级下执行，权限不足时可能触发异常或执行失败</div>
+<blockquote>
+<p><code>ISB</code>表示<strong>指令同步屏障</strong>，用于清空<strong>流水线中的预取指令</strong>，并重新进行<strong>取指</strong>、<strong>译码</strong>和<strong>执行</strong>，使处理器使用最新状态</p>
+</blockquote>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 屏障指令会限制处理器的乱序执行和优化能力，过度使用可能降低程序性能，应仅在需要保证执行顺序或数据一致性时使用</div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> 部分系统指令需要在特权模式下执行，若当前运行级别权限不足，可能触发异常或无法完成预期操作</div>
 <pre class="line-numbers language-nasm" data-language="nasm"><code class="language-nasm"><span class="token comment">; 1.软件异常</span>
 SVC #<span class="token number">0</span>                 <span class="token comment">; 触发SVC异常，立即数0作为软件调用标识</span>
 SVC #<span class="token number">1</span>                 <span class="token comment">; 触发SVC异常，立即数1作为软件调用标识</span>

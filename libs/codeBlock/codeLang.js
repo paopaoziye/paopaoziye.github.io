@@ -16,6 +16,7 @@ var languageNames = {
   "region-tree": "Text",
   "region": "Text",
   "regiontree": "Text",
+  "map": "Map",
   "tree": "Tree",
   "uboot": "U-Boot",
   "u-boot": "U-Boot"

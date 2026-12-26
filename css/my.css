@@ -153,7 +153,7 @@
 
 /* Region trees use a scoped, high-contrast palette on the Prism background. */
 #articleContent pre.language-region-tree,
-#articleContent pre.language-memory-map,
+#articleContent pre.language-map,
 #articleContent pre.language-tree,
 #articleContent pre.language-uboot {
     --region-code-fg: #d6deeb;
@@ -170,11 +170,11 @@
 }
 
 #articleContent pre.language-region-tree,
-#articleContent pre.language-memory-map,
+#articleContent pre.language-map,
 #articleContent pre.language-tree,
 #articleContent pre.language-uboot,
 #articleContent pre.language-region-tree code.language-region-tree,
-#articleContent pre.language-memory-map code.language-memory-map,
+#articleContent pre.language-map code.language-map,
 #articleContent pre.language-tree code.language-tree,
 #articleContent pre.language-uboot code.language-uboot {
     color: #d6deeb !important;
@@ -205,21 +205,25 @@
     color: var(--region-structure) !important;
 }
 
-#articleContent pre.language-memory-map code.language-memory-map .token.address {
+#articleContent pre.language-map code.language-map .token.address {
     color: var(--region-number) !important;
 }
 
-#articleContent pre.language-memory-map code.language-memory-map .token.memory-border {
+#articleContent pre.language-map code.language-map .token.memory-border {
     color: var(--region-structure) !important;
 }
 
-#articleContent pre.language-memory-map code.language-memory-map .token.region-name {
+#articleContent pre.language-map code.language-map .token.region-name {
     color: var(--region-title) !important;
     font-weight: 600;
 }
 
 #articleContent pre.language-tree code.language-tree .token.tree-root,
-#articleContent pre.language-tree code.language-tree .token.tree-node,
+#articleContent pre.language-tree code.language-tree .token.tree-node-1,
+#articleContent pre.language-tree code.language-tree .token.tree-node-2,
+#articleContent pre.language-tree code.language-tree .token.tree-node-3,
+#articleContent pre.language-tree code.language-tree .token.tree-node-4,
+#articleContent pre.language-tree code.language-tree .token.tree-node-deep,
 #articleContent pre.language-tree code.language-tree .token.tree-comment,
 #articleContent pre.language-tree code.language-tree .token.tree-glyph,
 #articleContent pre.language-uboot code.language-uboot .token.comment,
@@ -237,8 +241,28 @@
     font-weight: 700;
 }
 
-#articleContent pre.language-tree code.language-tree .token.tree-node {
+#articleContent pre.language-tree code.language-tree .token.tree-node-1 {
     color: #82aaff !important;
+    font-weight: 600;
+}
+
+#articleContent pre.language-tree code.language-tree .token.tree-node-2 {
+    color: #c3e88d !important;
+    font-weight: 600;
+}
+
+#articleContent pre.language-tree code.language-tree .token.tree-node-3 {
+    color: #f78c6c !important;
+    font-weight: 600;
+}
+
+#articleContent pre.language-tree code.language-tree .token.tree-node-4 {
+    color: #c792ea !important;
+    font-weight: 600;
+}
+
+#articleContent pre.language-tree code.language-tree .token.tree-node-deep {
+    color: #ff9cac !important;
     font-weight: 600;
 }
 
@@ -363,7 +387,7 @@ a:focus-visible {
 }
 
 #articleContent pre.language-region-tree,
-#articleContent pre.language-memory-map,
+#articleContent pre.language-map,
 #articleContent pre.language-tree,
 #articleContent pre.language-uboot {
     max-width: 100%;

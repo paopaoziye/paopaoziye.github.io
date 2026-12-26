@@ -582,49 +582,49 @@ Disassembly of section .text:
 <div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 程序运行后，不同类型的代码和数据通常会被组织到不同的内存区域，不同区域具有不同的用途、访问权限、生命周期和管理方式</div>
 <div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 这种分区方式便于操作系统对代码和数据进行独立的加载、保护、分配与回收，提高内存管理效率并增强程序运行时的安全性</div>
 <div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 该布局只是现代操作系统中常见的典型模型，实际地址分布会受到操作系统、处理器架构、编译器、链接方式和ASLR等因素影响</div>
-<pre class="line-numbers language-text" data-language="text"><code class="language-text">High Address  ┌──────────────────────────────────────┐
-              │                                      │
-              │                                      │   Stack
-              │                Stack                 │   作用：保存函数调用过程中的运行时数据
-              │                                      │   典型对象：局部变量、返回地址、栈帧
-              │                                      │   特点：可读、可写、通常不可执行；通常向下增长
-              ├──────────────────────────────────────┤
-              │                                      │
-              │                                      │   mmap / Shared Libraries
-              │       mmap / Shared Libraries        │   作用：建立文件、匿名内存和动态库映射
-              │                                      │   典型对象：动态库、文件映射、匿名映射
-              │                                      │   特点：权限可配置，取决于具体映射属性
-              ├──────────────────────────────────────┤
-              │                                      │
-              │                                      │   Heap
-              │                 Heap                 │   作用：提供运行时动态内存分配
-              │                                      │   典型对象：malloc/calloc/realloc 分配的对象
-              │                                      │   特点：可读、可写、通常不可执行；通常向上增长
-              ├──────────────────────────────────────┤
-              │                                      │
-              │                                      │   .bss
-              │                  .bss                │   作用：保存零初始化的静态存储期数据
-              │                                      │   典型对象：未初始化或零初始化的全局/static 变量
-              │                                      │   特点：可读、可写、通常不可执行；加载时清零
-              ├──────────────────────────────────────┤
-              │                                      │
-              │                                      │   .data
-              │                 .data                │   作用：保存已初始化的可写静态数据
-              │                                      │   典型对象：已初始化的全局变量、static 变量
-              │                                      │   特点：可读、可写、通常不可执行；初值存于程序镜像
-              ├──────────────────────────────────────┤
-              │                                      │
-              │                                      │   .rodata
-              │                .rodata               │   作用：保存程序中的只读数据
-              │                                      │   典型对象：字符串字面量、只读常量数据
-              │                                      │   特点：可读、不可写、通常不可执行
-              ├──────────────────────────────────────┤
-              │                                      │
-              │                                      │   .text
-              │                 .text                │   作用：保存程序编译后的机器指令
-              │                                      │   典型对象：函数代码、可执行指令
-Low Address   │                                      │   特点：可读、可执行、不可写
-              └──────────────────────────────────────┘<span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+<pre class="line-numbers language-map" data-language="map"><code class="language-map"><span class="token address">High Address</span>  <span class="token memory-border">┌</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┐</span>
+              <span class="token memory-border">│</span>                                      <span class="token memory-border">│</span>
+              <span class="token memory-border">│</span>                                      <span class="token memory-border">│</span>   <span class="token region-name">Stack</span>
+              <span class="token memory-border">│</span>                <span class="token region-name">Stack</span>                 <span class="token memory-border">│</span>   作用：保存函数调用过程中的运行时数据
+              <span class="token memory-border">│</span>                                      <span class="token memory-border">│</span>   典型对象：局部变量、返回地址、栈帧
+              <span class="token memory-border">│</span>                                      <span class="token memory-border">│</span>   特点：可读、可写、通常不可执行；通常向下增长
+              <span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span>
+              <span class="token memory-border">│</span>                                      <span class="token memory-border">│</span>
+              <span class="token memory-border">│</span>                                      <span class="token memory-border">│</span>   <span class="token region-name">mmap</span> / <span class="token region-name">Shared Libraries</span>
+              <span class="token memory-border">│</span>       <span class="token region-name">mmap</span> / <span class="token region-name">Shared Libraries</span>        <span class="token memory-border">│</span>   作用：建立文件、匿名内存和动态库映射
+              <span class="token memory-border">│</span>                                      <span class="token memory-border">│</span>   典型对象：动态库、文件映射、匿名映射
+              <span class="token memory-border">│</span>                                      <span class="token memory-border">│</span>   特点：权限可配置，取决于具体映射属性
+              <span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span>
+              <span class="token memory-border">│</span>                                      <span class="token memory-border">│</span>
+              <span class="token memory-border">│</span>                                      <span class="token memory-border">│</span>   <span class="token region-name">Heap</span>
+              <span class="token memory-border">│</span>                 <span class="token region-name">Heap</span>                 <span class="token memory-border">│</span>   作用：提供运行时动态内存分配
+              <span class="token memory-border">│</span>                                      <span class="token memory-border">│</span>   典型对象：malloc/calloc/realloc 分配的对象
+              <span class="token memory-border">│</span>                                      <span class="token memory-border">│</span>   特点：可读、可写、通常不可执行；通常向上增长
+              <span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span>
+              <span class="token memory-border">│</span>                                      <span class="token memory-border">│</span>
+              <span class="token memory-border">│</span>                                      <span class="token memory-border">│</span>   <span class="token region-name">.bss</span>
+              <span class="token memory-border">│</span>                  <span class="token region-name">.bss</span>                <span class="token memory-border">│</span>   作用：保存零初始化的静态存储期数据
+              <span class="token memory-border">│</span>                                      <span class="token memory-border">│</span>   典型对象：未初始化或零初始化的全局/static 变量
+              <span class="token memory-border">│</span>                                      <span class="token memory-border">│</span>   特点：可读、可写、通常不可执行；加载时清零
+              <span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span>
+              <span class="token memory-border">│</span>                                      <span class="token memory-border">│</span>
+              <span class="token memory-border">│</span>                                      <span class="token memory-border">│</span>   <span class="token region-name">.data</span>
+              <span class="token memory-border">│</span>                 <span class="token region-name">.data</span>                <span class="token memory-border">│</span>   作用：保存已初始化的可写静态数据
+              <span class="token memory-border">│</span>                                      <span class="token memory-border">│</span>   典型对象：已初始化的全局变量、static 变量
+              <span class="token memory-border">│</span>                                      <span class="token memory-border">│</span>   特点：可读、可写、通常不可执行；初值存于程序镜像
+              <span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span>
+              <span class="token memory-border">│</span>                                      <span class="token memory-border">│</span>
+              <span class="token memory-border">│</span>                                      <span class="token memory-border">│</span>   <span class="token region-name">.rodata</span>
+              <span class="token memory-border">│</span>                <span class="token region-name">.rodata</span>               <span class="token memory-border">│</span>   作用：保存程序中的只读数据
+              <span class="token memory-border">│</span>                                      <span class="token memory-border">│</span>   典型对象：字符串字面量、只读常量数据
+              <span class="token memory-border">│</span>                                      <span class="token memory-border">│</span>   特点：可读、不可写、通常不可执行
+              <span class="token memory-border">├</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┤</span>
+              <span class="token memory-border">│</span>                                      <span class="token memory-border">│</span>
+              <span class="token memory-border">│</span>                                      <span class="token memory-border">│</span>   <span class="token region-name">.text</span>
+              <span class="token memory-border">│</span>                 <span class="token region-name">.text</span>                <span class="token memory-border">│</span>   作用：保存程序编译后的机器指令
+              <span class="token memory-border">│</span>                                      <span class="token memory-border">│</span>   典型对象：函数代码、可执行指令
+<span class="token address">Low Address</span>   <span class="token memory-border">│</span>                                      <span class="token memory-border">│</span>   特点：可读、可执行、不可写
+              <span class="token memory-border">└</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">─</span><span class="token memory-border">┘</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
 
 
                 
@@ -743,6 +743,58 @@ Low Address   │                                      │   特点：可读、�
             <div class="article-badge left-badge text-color">
                 <i class="fas fa-chevron-left"></i>&nbsp;上一篇</div>
             <div class="card">
+                <a href="/2023/11/13/c-yu-yan-xue-xi-bi-ji-er/">
+                    <div class="card-image">
+                        
+                        <img src="/medias/featureimages/0.webp" class="responsive-img" alt="C语言学习笔记（二）" loading="lazy" decoding="async">
+                        
+                        <span class="card-title">C语言学习笔记（二）</span>
+                    </div>
+                </a>
+                <div class="card-content article-content">
+                    <div class="summary block-with-text">
+                        
+                            变量
+                        
+                    </div>
+                    <div class="publish-info">
+                        <span class="publish-date">
+                            <i class="far fa-clock fa-fw icon-date"></i>2023-11-13
+                        </span>
+                        <span class="publish-author">
+                            
+                            <i class="fas fa-bookmark fa-fw icon-category"></i>
+                            
+                            <a href="/categories/%E7%BC%96%E7%A8%8B%E8%AF%AD%E8%A8%80/" class="post-category">
+                                    编程语言
+                                </a>
+                            
+                            
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="card-action article-tags">
+                    
+                    <a href="/tags/C%E8%AF%AD%E8%A8%80/">
+                        <span class="chip bg-color">C语言</span>
+                    </a>
+                    
+                    <a href="/tags/%E3%80%8AC%E5%92%8C%E6%8C%87%E9%92%88%E3%80%8B/">
+                        <span class="chip bg-color">《C和指针》</span>
+                    </a>
+                    
+                </div>
+                
+            </div>
+        </div>
+        
+        
+        <div class="article col s12 m6" data-aos="fade-up">
+            <div class="article-badge right-badge text-color">
+                下一篇&nbsp;<i class="fas fa-chevron-right"></i>
+            </div>
+            <div class="card">
                 <a href="/2023/11/07/cpp-xue-xi-bi-ji-yi/">
                     <div class="card-image">
                         
@@ -758,9 +810,9 @@ Low Address   │                                      │   特点：可读、�
                         
                     </div>
                     <div class="publish-info">
-                        <span class="publish-date">
-                            <i class="far fa-clock fa-fw icon-date"></i>2023-11-07
-                        </span>
+                            <span class="publish-date">
+                                <i class="far fa-clock fa-fw icon-date"></i>2023-11-07
+                            </span>
                         <span class="publish-author">
                             
                             <i class="fas fa-bookmark fa-fw icon-category"></i>
@@ -782,59 +834,6 @@ Low Address   │                                      │   特点：可读、�
                     
                     <a href="/tags/Cpp/">
                         <span class="chip bg-color">Cpp</span>
-                    </a>
-                    
-                </div>
-                
-            </div>
-        </div>
-        
-        
-        <div class="article col s12 m6" data-aos="fade-up">
-            <div class="article-badge right-badge text-color">
-                本篇&nbsp;<i class="far fa-dot-circle"></i>
-            </div>
-            <div class="card">
-                <a href="/2023/11/07/c-yu-yan-xue-xi-bi-ji-yi/">
-                    <div class="card-image">
-                        
-                        <img src="/medias/featureimages/0.webp" class="responsive-img" alt="C语言学习笔记（一）" loading="lazy" decoding="async">
-                        
-                        <span class="card-title">C语言学习笔记（一）</span>
-                    </div>
-                </a>
-                <div class="card-content article-content">
-                    <div class="summary block-with-text">
-                        
-                            C 语言编译流程与程序内存布局
-                        
-                    </div>
-                    <div class="publish-info">
-                            <span class="publish-date">
-                                <i class="far fa-clock fa-fw icon-date"></i>2023-11-07
-                            </span>
-                        <span class="publish-author">
-                            
-                            <i class="fas fa-bookmark fa-fw icon-category"></i>
-                            
-                            <a href="/categories/%E7%BC%96%E7%A8%8B%E8%AF%AD%E8%A8%80/" class="post-category">
-                                    编程语言
-                                </a>
-                            
-                            
-                        </span>
-                    </div>
-                </div>
-
-                
-                <div class="card-action article-tags">
-                    
-                    <a href="/tags/C%E8%AF%AD%E8%A8%80/">
-                        <span class="chip bg-color">C语言</span>
-                    </a>
-                    
-                    <a href="/tags/%E3%80%8AC%E5%92%8C%E6%8C%87%E9%92%88%E3%80%8B/">
-                        <span class="chip bg-color">《C和指针》</span>
                     </a>
                     
                 </div>

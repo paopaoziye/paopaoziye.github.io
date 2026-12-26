@@ -6,19 +6,19 @@
 <head>
     <meta charset="utf-8">
     <meta name="keywords" content="ARM,M-profile,异常,中断">
-    <meta name="description" content="Arm M-profile 异常与中断机制">
+    <meta name="description" content="Arm M-profile异常与中断机制">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="canonical" href="https://paopaoziye.github.io/2026/08/19/arm-ti-xi-jia-gou-si/">
     <link rel="alternate" type="application/atom+xml" title="Zfk&#39;s Study Notes Atom Feed" href="/atom.xml">
     <meta property="og:type" content="article">
     <meta property="og:title" content="ARM体系架构（四） | Zfk&#39;s Study Notes">
-    <meta property="og:description" content="Arm M-profile 异常与中断机制">
+    <meta property="og:description" content="Arm M-profile异常与中断机制">
     <meta property="og:url" content="https://paopaoziye.github.io/2026/08/19/arm-ti-xi-jia-gou-si/">
     <meta property="og:site_name" content="Zfk&#39;s Study Notes">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="ARM体系架构（四） | Zfk&#39;s Study Notes">
-    <meta name="twitter:description" content="Arm M-profile 异常与中断机制">
+    <meta name="twitter:description" content="Arm M-profile异常与中断机制">
     <meta name="twitter:url" content="https://paopaoziye.github.io/2026/08/19/arm-ti-xi-jia-gou-si/">
     <meta name="renderer" content="webkit|ie-stand|ie-comp">
     <meta name="mobile-web-app-capable" content="yes">
@@ -429,92 +429,92 @@
             <div id="articleContent">
                 <h1 id="处理器架构"><a href="#处理器架构" class="headerlink" title="处理器架构"></a>处理器架构</h1><h2 id="ARM体系架构"><a href="#ARM体系架构" class="headerlink" title="ARM体系架构"></a>ARM体系架构</h2><h3 id="ARM体系架构（四）"><a href="#ARM体系架构（四）" class="headerlink" title="ARM体系架构（四）"></a>ARM体系架构（四）</h3><h4 id="1-异常与中断"><a href="#1-异常与中断" class="headerlink" title="1.异常与中断"></a>1.异常与中断</h4><p><strong>①简介</strong></p>
 <blockquote>
-<p><strong>概述</strong>：使处理器暂时改变<strong>正常执行流</strong>，进入<strong>异常处理程序</strong>并在处理完成后再<strong>恢复原执行流</strong>的事件，统称为异常</p>
+<p><strong>概述</strong>：异常是指处理器因<strong>内部或外部事件</strong>暂时改变正常执行流，进入<strong>异常处理程序</strong>，处理完成后再<strong>恢复原执行流</strong></p>
 </blockquote>
-<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 异常可分为同步异常和异步异常，前者由当前指令直接导致如系统调用，后者与当前指令没有直接因果关系如中断</div>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 异常可分为同步异常和异步异常，前者由当前指令直接触发，后者由外部事件触发，与当前指令无直接因果关系</div>
 <blockquote>
 <p><strong>同步异常</strong>通常在<strong>当前线程/进程上下文</strong>中处理，<code>IRQ</code>等<strong>异步硬件异常</strong>通常在<strong>中断上下文</strong>中处理</p>
 </blockquote>
-<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 异常处理程序本质上也是一段执行代码，其进入和返回受架构规则控制，不只是普通ABI调用</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 异常处理程序本质上也是一段可执行代码，但异常进入、现场保存、和异常返回均受到处理器架构规则控制，与普通函数调用不同</div>
 <blockquote>
-<p>异常处理程序内部仍然可以<strong>调用普通函数</strong>，但是要遵循<code>AAPCS</code></p>
+<p>异常处理程序内部仍然可以<strong>调用普通函数</strong>，但函数调用仍应遵循<code>AAPCS</code>等调用约定，正确维护<strong>寄存器与栈结构</strong></p>
 </blockquote>
-<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 异常处理程序需要明确当前执行环境、特权状态和所使用的栈，避免错误访问受限资源</div>
-<blockquote>
-<p>此外，异常处理期间可能发生<strong>更高优先级异常</strong>，需要考虑<strong>共享数据</strong>、<strong>临界区</strong>和<strong>可重入性</strong></p>
-</blockquote>
-<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> 硬中断上下文不能执行可能导致当前执行流睡眠或等待调度的操作，因为其不具备普通任务的阻塞调度语义</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 异常处理期间仍可能被更高优先级异常抢占，因此访问共享数据时需要考虑临界区、原子操作以及代码可重入性等并发问题</div>
+<div class="uk-alert uk-alert-danger"><i class="fas fa-exclamation-triangle"></i> 硬中断上下文通常不能执行会导致当前执行流睡眠、阻塞或等待任务调度的操作，因为中断处理并不具备普通线程的阻塞调度语义</div>
 
 <p><strong>②异常入口</strong></p>
 <blockquote>
-<p><strong>概述</strong>：异常入口是<strong>异常满足响应条件</strong>后，处理器根据<strong>异常向量表</strong>及<strong>架构规则</strong>进入<strong>异常处理程序</strong>的过程</p>
+<p><strong>概述</strong>：异常入口是指异常<strong>满足响应条件后</strong>，处理器依据<strong>异常向量表</strong>和<strong>架构规则</strong>，转入<strong>异常处理程序</strong>的起始过程</p>
 </blockquote>
-<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 程序通常在编译链接阶段建立异常向量表，将不同异常对应的入口地址或入口代码组织到对应表项中</div>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 程序通常在编译和链接阶段建立异常向量表，按架构规定顺序将各个异常对应的入口地址或入口代码组织到相应表项中</div>
 <blockquote>
 <p><strong>异常向量表</strong>的位置由<strong>具体架构和处理器实现</strong>决定，可能采用<strong>架构规定的固定位置</strong>，也可采用<strong>可编程基址寄存器</strong></p>
 </blockquote>
-<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 不同Profile和执行状态的异常向量表组织方式不同，有的保存处理程序地址，有的直接包含入口指令</div>
-<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 进入异常处理程序前需要正确保存打断的执行上下文，部分由硬件完成，部分由软件完成</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 不同Profile和执行状态下的异常向量表组织方式不同，有的表项直接保存异常处理程序地址，有的表项则存放跳转入口指令</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 进入异常处理程序前需要正确保存打断程序的执行上下文，其中部分状态由硬件自动保存，其余内容由软件按需保存</div>
 <blockquote>
 <p>执行上下文即能<strong>描述处理器当前程序运行状态</strong>所需的信息，通常涉及<strong>通用寄存器</strong>、<code>PC</code>、<code>SP</code>和<strong>处理器状态</strong>等</p>
 </blockquote>
 <p><strong>③异常返回</strong></p>
 <blockquote>
-<p><strong>概述</strong>：异常返回是按照架构规则恢复<strong>异常发生前必要的执行上下文</strong>，并重新进入<strong>原执行流</strong>的过程</p>
+<p><strong>概述</strong>：异常返回是指<strong>异常处理完成后</strong>，处理器按照架构规则<strong>恢复异常发生前的执行上下文</strong>，并重新回到<strong>原程序执行流</strong>的过程</p>
 </blockquote>
-<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 异常返回通常需要恢复必要的程序执行现场和处理器状态，具体内容和恢复方式由架构及异常类型决定</div>
-<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 异常返回后可能重新执行相关指令，也可能从后续指令继续执行，具体取决于异常类型和架构规则</div>
-<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 中断处理程序应按照具体中断源的规则及时处理或撤销中断请求，否则返回后可能再次触发中断</div>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 异常返回通常需要恢复被保存的寄存器、程序计数器和处理器状态等运行现场，具体恢复内容和方式由处理器架构及异常类型决定</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 异常返回后可能重新执行被异常打断的指令，也可能从其后的指令继续执行，具体取决于异常产生原因和体系结构规定</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 中断处理程序在返回前应按照外设规则清除或确认中断请求，否则中断源仍然有效时，处理器返回后可能再次进入同一中断</div>
 <h4 id="2-M-profile异常响应"><a href="#2-M-profile异常响应" class="headerlink" title="2.M-profile异常响应"></a>2.M-profile异常响应</h4><p><strong>①NVIC</strong></p>
 <blockquote>
-<p><strong>概述</strong>：也称为<strong>嵌套向量中断控制器</strong>，用于管理<strong>异常/中断</strong>的<strong>使能</strong>、<strong>挂起</strong>、<strong>优先级</strong>和<strong>抢占</strong>等</p>
+<p><strong>概述</strong>：也称为<strong>嵌套向量中断控制器</strong>，用于管理<code>M-profile</code>处理器中的<strong>中断使能</strong>、<strong>挂起状态</strong>、<strong>优先级</strong>以及<strong>中断嵌套</strong>等功能</p>
 </blockquote>
-<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> NVIC主要记录中断的Enabled、Pending和Active状态，分别用于描述是否允许响应、是否等待处理和是否正在处理</div>
-<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> NVIC支持通过优先级分组将中断优先级分为抢占优先级和子优先级，优先级数值越小，逻辑优先级越高</div>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> NVIC主要维护中断的Enabled、Pending和Active状态，分别用于描述该中断是否允许响应、是否等待处理和是否正在处理</div>
 <blockquote>
-<p>当多个中断同时等待处理时，<strong>抢占优先级更高</strong>的先执行；抢占优先级相同时，再由<strong>子优先级</strong>决定先后</p>
+<p>中断产生后通常被置为<code>Pending</code>，当中断<strong>使能且满足响应条件时</strong>，处理器才会进入对应的<strong>中断处理程序</strong>，并将其置为<code>Active</code></p>
+</blockquote>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> NVIC支持通过优先级分组将可配置中断的优先级分为抢占优先级和子优先级，其中优先级数值越小，表示逻辑优先级越高</div>
+<blockquote>
+<p>当多个中断同时处于<code>Pending</code>状态时，<strong>抢占优先级更高</strong>的先执行，<strong>抢占优先级相同时</strong>再由<strong>子优先级</strong>决定先后</p>
 </blockquote>
 <blockquote>
-<p><code>NVIC</code>支持<strong>中断嵌套</strong>，即<strong>高抢占优先级中断</strong>可以打断<strong>低抢占优先级中断</strong>从而被<code>CPU</code>响应</p>
+<p><code>NVIC</code>支持<strong>中断嵌套</strong>，即<strong>高抢占优先级中断</strong>可以打断<strong>低抢占优先级中断</strong>从而被<code>CPU</code>响应，前者执行完毕之后再继续执行后者</p>
 </blockquote>
 <blockquote>
-<p>如果两个中断的<strong>抢占优先级</strong>和<strong>子优先级</strong>均相等，则<code>CPU</code>优先执行<strong>异常编号更小</strong>的异常</p>
+<p>如果两个中断的<strong>抢占优先级和子优先级均相同</strong>，则由<strong>异常编号</strong>决定响应顺序，通常<strong>异常编号较小</strong>的优先级更高</p>
 </blockquote>
-<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> Disable一个中断并不代表这个中断不会产生，也不代表会清除它已经存在的Pending状态，也不会打断其处理流程</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> Disable一个中断并不代表这个中断不会产生，也不会自动清除它已经存在的Pending状态，更不会打断其处理流程</div>
 
 <p><strong>②运行模式</strong></p>
 <blockquote>
-<p><strong>概述</strong>：<code>M-profile</code>主要有两个<strong>运行模式</strong><code>Thread mode</code>和<code>Handler mode</code>，分别用于<strong>普通代码</strong>和<strong>异常处理程序</strong></p>
+<p><strong>概述</strong>：<code>M-profile</code>处理器主要有<code>Thread mode</code>和<code>Handler mode</code>两种运行模式，分别用于执行<strong>普通程序</strong>和<strong>异常处理程序</strong></p>
 </blockquote>
-<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> M-profile处理器复位后通常处于特权级Thread mode并使用MSP，发生异常后进入Handler mode</div>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> M-profile处理器复位后通常进入特权级Thread mode并使用MSP，当异常被响应时则切换到Handler mode</div>
 <blockquote>
-<p><code>Thread mode</code>可以通过<code>CONTROL.nPRIV</code>选择<strong>特权级</strong>还是<strong>非特权级别</strong>，<code>Handler mode</code>始终处于<strong>特权级</strong></p>
+<p><code>Thread mode</code>可以通过<code>CONTROL.nPRIV</code>选择在<strong>特权级</strong>还是<strong>非特权级别</strong>运行，<code>Handler mode</code>始终运行在<strong>特权级</strong></p>
 </blockquote>
 <blockquote>
-<p><code>Thread mode</code>可以通过<code>CONTROL.SPSEL</code>选择<code>MSP</code>还是<code>PSP</code>，<code>Handler mode</code>只能使用<code>MSP</code></p>
+<p><code>Thread mode</code>可以通过<code>CONTROL.SPSEL</code>选择使用<code>MSP</code>还是<code>PSP</code>，而<code>Handler mode</code>始终使用<code>MSP</code></p>
 </blockquote>
-<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> Armv8-M等新架构还支持TrustZone，可将系统划分为Secure和Non-secure安全域，实现资源隔离</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 支持TrustZone扩展的Armv8-M处理器还可划分为Secure和Non-secure两个安全域，对代码、数据和外设资源进行隔离</div>
 <blockquote>
-<p>这又是一个新的维度，如有<code>Secure Thread mode</code>，也有<code>Non-secure Thread mode</code>等</p>
+<p><strong>安全域</strong>与<strong>运行模式</strong>属于不同维度，因此可以组合形成<code>Secure Thread mode</code>、<code>Non-secure Thread mode</code>等运行状态</p>
 </blockquote>
-<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 特权级代码通过修改CONTROL.nPRIV进入非特权级，非特权级代码只能通过异常进入特权Handler mode</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 特权级代码可以通过修改CONTROL.nPRIV进入非特权级，非特权级代码只能通过异常进入特权Handler mode后完成权限切换</div>
 
 <p><strong>③异常响应流程</strong></p>
 <blockquote>
-<p><strong>概述</strong>：中断被响应后，<code>CPU</code><strong>自动保存上下文</strong>，并跳转到对应的<strong>中断处理程序</strong>运行，异常返回时<strong>自动恢复上下文</strong></p>
+<p><strong>概述</strong>：中断被响应后，<code>CPU</code>会<strong>自动保存必要的执行上下文</strong>，并跳转到对应的<strong>中断处理程序</strong>，异常返回时再<strong>自动恢复对应上下文</strong></p>
 </blockquote>
-<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> CPU开始响应异常时，会将一组寄存器依次压入异常发生前正在使用的栈中，也称为基本异常栈帧</div>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> CPU开始响应异常时，会将一系列寄存器自动压入异常发生前正在使用的栈中，形成一个基本异常栈帧</div>
 <blockquote>
-<p>具体为<code>R0-R3</code>、<code>R12</code>、<code>LR</code>、<code>PC</code>和<code>xPSR</code>，也就是在<code>caller-saved</code>规定的基础上新增了<code>PC</code>和<code>xPSR</code></p>
+<p><strong>基本异常栈帧</strong>包含<code>R0-R3</code>、<code>R12</code>、<code>LR</code>、<code>PC</code>和<code>xPSR</code>，也就是在<code>caller-saved</code>规定的基础上新增了<code>PC</code>和<code>xPSR</code></p>
 </blockquote>
 <blockquote>
-<p>随后<code>CPU</code>将<code>PC</code>修改为<strong>异常处理程序地址</strong>，将<code>LR</code>修改为<strong>异常返回值</strong><code>EXC_RETURN</code></p>
+<p>完成压栈后，<code>CPU</code>从<strong>异常向量表</strong>取得<strong>异常处理程序地址</strong>并写入<code>PC</code>，同时将<code>LR</code>设置为特殊的<strong>异常返回值</strong><code>EXC_RETURN</code></p>
 </blockquote>
-<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> EXC_RETURN用于指示返回时使用的栈指针和处理器模式，通常表示为0xFFFFFFFx</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> EXC_RETURN通常表现为0xFFFFFFFx形式，用于告诉处理器异常返回时应恢复到哪种运行模式和使用哪个栈指针</div>
 <blockquote>
-<p>最常见的值为<code>0xFFFFFFFD</code>，表示异常返回时从<code>PSP</code>弹出<strong>异常栈帧</strong>，并切换到<code>Thread Mode</code>使用<code>PSP</code></p>
+<p><code>0xFFFFFFFD</code>是常见的<code>EXC_RETURN</code>值，表示异常返回时从<code>PSP</code>弹出<strong>异常栈帧</strong>，并切换到<code>Thread Mode</code>使用<code>PSP</code></p>
 </blockquote>
-<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> Thread Mode的特权级由CONTROL.nPRIV决定，但是进入Handler Mode后会强制变为特权级</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> Thread Mode是否具有特权由CONTROL.nPRIV决定，而进入Handler Mode后处理器始终运行在特权级</div>
 <pre class="line-numbers language-c" data-language="c"><code class="language-c"><span class="token comment">/* 任务函数 */</span>
 <span class="token keyword">void</span> <span class="token function">thread_task</span><span class="token punctuation">(</span><span class="token keyword">void</span><span class="token punctuation">)</span>
 <span class="token punctuation">{</span>
@@ -617,74 +617,76 @@
 <span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
 <p><strong>④尾链机制</strong></p>
 <blockquote>
-<p><strong>概述</strong>：异常<code>A</code>返回时，如果有另一个<strong>挂起异常</strong><code>B</code>满足<strong>响应条件</strong>，则直接把<strong>控制权</strong>转给新的<code>B</code></p>
+<p><strong>概述</strong>：异常<code>A</code>返回时，如果存在另一个<strong>挂起异常</strong><code>B</code>满足<strong>响应条件</strong>，处理器<strong>不会恢复现场</strong>，而是直接把<strong>控制权</strong>转给新的<code>B</code></p>
 </blockquote>
-<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 尾链过程中不恢复再保存线程现场，而是保留原异常栈帧，待连续异常处理结束后再恢复</div>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 尾链过程中处理器会保留原异常栈帧，省略连续异常之间重复的出栈和压栈操作，直到最后一个异常处理完成后再统一恢复现场</div>
 <blockquote>
-<p><strong>无尾链</strong>：<strong>异常栈帧</strong>压栈 <code>-&gt;</code> 响应中断<code>A</code> <code>-&gt;</code> 恢复<strong>异常栈帧</strong> <code>-&gt;</code> <strong>异常栈帧</strong>压栈 <code>-&gt;</code> 响应中断<code>B</code> <code>-&gt;</code> 恢复<strong>异常栈帧</strong></p>
+<p><strong>无尾链</strong>：<strong>异常栈帧</strong>压栈 <code>-&gt;</code> 响应异常<code>A</code> <code>-&gt;</code> 恢复<strong>异常栈帧</strong> <code>-&gt;</code> <strong>异常栈帧</strong>压栈 <code>-&gt;</code> 响应异常<code>B</code> <code>-&gt;</code> 恢复<strong>异常栈帧</strong></p>
 </blockquote>
 <blockquote>
-<p><strong>有尾链</strong>：<strong>异常栈帧</strong>压栈 <code>-&gt;</code> 响应中断<code>A</code> <code>-&gt;</code> 响应中断<code>B</code> <code>-&gt;</code> 恢复<strong>异常栈帧</strong></p>
+<p><strong>有尾链</strong>：<strong>异常栈帧</strong>压栈 <code>-&gt;</code> 响应异常<code>A</code> <code>-&gt;</code> 直接响应异常<code>B</code> <code>-&gt;</code> 恢复<strong>异常栈帧</strong></p>
 </blockquote>
-<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 尾链机制可通过省去连续异常之间重复的出栈与压栈操作，从而降低中断延迟和处理开销</div>
-<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 尾链只在异常返回阶段发生，前提是返回时已有其他挂起异常满足响应条件</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 尾链机制通过省去连续异常之间重复的出栈和压栈操作，可以有效降低中断响应延迟和异常处理开销</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 尾链发生在异常返回阶段，前提是此时已经存在其他处于Pending状态且满足优先级和响应条件的异常</div>
 <p><strong>⑤迟到异常</strong></p>
 <blockquote>
-<p><strong>概述</strong>：异常<code>A</code><strong>进入但尚未执行</strong>时，如果有另一个<strong>更高优先级</strong>的异常<code>B</code>后到达，改为<strong>优先执行</strong><code>B</code></p>
+<p><strong>概述</strong>：异常<code>A</code><strong>已经进入但尚未执行处理程序</strong>时，如果有另一个<strong>更高优先级</strong>的异常<code>B</code>后到达，处理器会改为<strong>优先响应</strong><code>B</code></p>
 </blockquote>
-<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 无论最终去处理A还是B，他们打断的都是同一个上下文，进入Handler之前的工作都可以复用</div>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 由于异常A和异常B打断的是同一个原执行上下文，处理器可以复用已经完成的现场保存操作，无需重新建立新的线程异常栈帧</div>
 <blockquote>
-<p><strong>无该机制</strong>：<strong>线程异常栈帧</strong>压栈 <code>-&gt;</code> 响应中断<code>A</code> <code>-&gt;</code> <code>A</code><strong>异常栈帧</strong>压栈 <code>-&gt;</code> 响应中断<code>B</code> <code>-&gt;</code> 恢复<code>A</code><strong>异常栈帧</strong> <code>-&gt;</code> 继续响应中断<code>A</code> <code>-&gt;</code> 恢复<strong>线程异常栈帧</strong></p>
+<p><strong>无该机制</strong>：<strong>线程异常栈帧</strong>压栈 <code>-&gt;</code> 响应异常<code>A</code> <code>-&gt;</code> <code>A</code><strong>异常栈帧</strong>压栈 <code>-&gt;</code> 响应异常<code>B</code> <code>-&gt;</code> 恢复<code>A</code><strong>异常栈帧</strong> <code>-&gt;</code> 继续响应异常<code>A</code> <code>-&gt;</code> 恢复<strong>线程异常栈帧</strong></p>
 </blockquote>
 <blockquote>
-<p><strong>有该机制</strong>：<strong>线程异常栈帧</strong>压栈（期间<code>B</code>到达） <code>-&gt;</code> 直接响应中断<code>B</code> <code>-&gt;</code> 响应中断<code>A</code> <code>-&gt;</code> 恢复<strong>线程异常栈帧</strong></p>
+<p><strong>有该机制</strong>：<strong>线程异常栈帧</strong>压栈（期间<code>B</code>到达） <code>-&gt;</code> 直接响应异常<code>B</code> <code>-&gt;</code> 响应异常<code>A</code> <code>-&gt;</code> 恢复<strong>线程异常栈帧</strong></p>
 </blockquote>
-<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 类似地，该机制也可以省去连续异常之间重复的出栈与压栈操作，并且在继续响应A的时候触发了尾链机制</div>
-<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 迟到异常只在异常入口阶段发生，且后来到达的异常必须具有更高优先级</div>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> 迟到异常可减少高优先级异常抢占带来的额外现场保存开销，处理完后还可通过尾链机制继续响应原异常</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> 迟到异常发生在异常入口阶段，且后来到达的异常必须具有比原异常更高的可抢占优先级，才会被优先响应</div>
 <h4 id="3-M-profile系统异常"><a href="#3-M-profile系统异常" class="headerlink" title="3.M-profile系统异常"></a>3.M-profile系统异常</h4><p><strong>①简介</strong></p>
 <blockquote>
-<p><strong>概述</strong>：系统异常是由<strong>架构本身定义</strong>的异常，用于处理<strong>处理器自身及系统运行过程中</strong>产生的各类系统级事件</p>
+<p><strong>概述</strong>：由<code>ARM</code><strong>架构本身定义</strong>的异常，用于处理<strong>处理器自身及系统运行过程中</strong>产生的各类系统级事件如<strong>复位和故障等</strong></p>
 </blockquote>
-<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> ARM架构下编号为1-15的异常为系统异常，Armv8-M下的系统异常详细如下所示</div>
+<div class="uk-alert uk-alert-list"><i class="fas fa-list-ul"></i> 在M-profile中，异常号1-15用于系统异常，不同架构版本和处理器型号实际支持的异常类型可能有所不同</div>
 <blockquote>
-<p><code>1.Reset</code>：用于<strong>系统复位</strong>，即<strong>系统启动</strong>、<strong>时钟和存储等硬件的初始化</strong>、<strong>初始化</strong><code>.data</code>和<code>.bss</code>最后进入<code>main()</code></p>
-</blockquote>
-<blockquote>
-<p><code>2.NMI</code>：用于处理<strong>不可屏蔽的高优先级事件</strong>，通常用于<strong>时钟故障</strong>和<strong>电源异常</strong>等<strong>关键硬件故障</strong>等</p>
+<p><code>1.Reset</code>：用于<strong>系统复位和启动</strong>，通常从复位处理程序开始完成<strong>基础硬件初始化</strong>、<code>.data/.bss</code>初始化，并最终进入<code>main()</code>执行</p>
 </blockquote>
 <blockquote>
-<p><code>3.HardFault</code>：用于处理<strong>严重处理器故障</strong>以及其他<code>Fault</code>无法正常处理时产生的<strong>故障升级</strong></p>
+<p><code>2.NMI</code>：用于处理<strong>不可屏蔽的高优先级异常事件</strong>，通常用于<strong>时钟故障</strong>和<strong>电源异常</strong>等需要立即处理的<strong>关键硬件故障</strong></p>
 </blockquote>
 <blockquote>
-<p><code>4.MemManage</code>：用于处理<strong>内存保护和访问权限错误</strong>，如违反<code>MPU</code>权限或<strong>执行不可执行区域</strong>中的代码</p>
+<p><code>3.HardFault</code>：用于处理<strong>严重处理器故障</strong>以及其他可配置<code>Fault</code><strong>无法处理</strong>或发生<strong>优先级升级</strong>后的故障</p>
 </blockquote>
 <blockquote>
-<p><code>5.BusFault</code>：用于处理<strong>总线访问故障</strong>，即<strong>取指</strong>、<strong>数据访问</strong>或<strong>存储器传输过程</strong>中发生的总线错误</p>
+<p><code>4.MemManage</code>：用于处理<strong>内存保护和访问权限错误</strong>，如违反<code>MPU</code><strong>访问权限</strong>或执行<strong>不可执行区域</strong>中的代码</p>
 </blockquote>
 <blockquote>
-<p><code>6.UsageFault</code>：用于处理<strong>指令执行和处理器使用错误</strong>，如<strong>未定义指令</strong>、<strong>非法状态</strong>和<strong>非对齐访问</strong>等错误</p>
+<p><code>5.BusFault</code>：用于处理<strong>总线访问故障</strong>，包括<strong>取指</strong>、<strong>数据访问</strong>或<strong>存储器传输过程</strong>中发生的总线错误</p>
 </blockquote>
 <blockquote>
-<p><code>7.SecureFault</code>：用于处理<code>TrustZone</code>中的<strong>安全属性</strong>和<strong>安全访问违规</strong>，仅存在于<code>Armv8-M</code>等架构</p>
+<p><code>6.UsageFault</code>：用于处理<strong>指令执行和处理器使用错误</strong>，如<strong>未定义指令</strong>、<strong>非法执行状态</strong>和<strong>部分非对齐访问</strong>等</p>
 </blockquote>
 <blockquote>
-<p><code>Exception 8-10、13</code>：<strong>保留异常号</strong>，当前架构不定义具体异常用途</p>
+<p><code>7.SecureFault</code>：用于处理<code>TrustZone</code>中的<strong>安全属性和安全访问违规</strong>，仅存在于支持<code>Security Extension</code>的<code>Armv8-M</code>处理器中</p>
 </blockquote>
 <blockquote>
-<p><code>11.SVCall</code>：用于<strong>软件主动请求系统服务</strong>，常用于普通线程进入特权<code>Handler</code>执行<strong>操作系统内核功能</strong></p>
+<p><code>Exception 8-10、13</code>：属于<strong>保留异常号</strong>，当前架构<strong>不定义</strong>对应的具体异常用途</p>
 </blockquote>
 <blockquote>
-<p><code>12.DebugMonitor</code>：用于处理<strong>调试事件</strong>，使断点、观察点等调试事件能够通过异常处理程序进行软件调试</p>
+<p><code>11.SVCall</code>：用于通过<code>SVC</code>指令<strong>主动请求系统服务</strong>，常用于普通线程进入特权<code>Handler</code>执行<strong>操作系统内核功能</strong></p>
 </blockquote>
 <blockquote>
-<p><code>14.PendSV</code>：用于执行<strong>可挂起的系统服务请求</strong>，通常设置为<strong>最低优先级</strong>并用于<code>RTOS</code>的<strong>任务上下文切换</strong></p>
+<p><code>12.DebugMonitor</code>：用于处理<strong>调试相关事件</strong>，使<strong>断点</strong>和<strong>观察点</strong>等调试事件能够通过<code>DebugMonitor</code><strong>异常处理程序</strong>进行调试</p>
 </blockquote>
 <blockquote>
-<p><code>15.SysTick</code>：用于处理<code>SysTick</code>产生的<strong>周期性系统节拍</strong>，常用于<strong>系统计时</strong>、<strong>任务延时</strong>和<strong>任务调度</strong></p>
+<p><code>14.PendSV</code>：用于执行<strong>可挂起的系统服务异常</strong>，通常设置为<strong>最低优先级</strong>并用于<code>RTOS</code>的<strong>任务上下文切换</strong></p>
 </blockquote>
-<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> SVC、PendSV和SysTick可以构成一个极简RTOS的硬件骨架，分别用于陷入内核、任务调度和任务切换</div>
-<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> MemManage、BusFault、UsageFault、DebugMonitor和SecureFault并非所有M-profile都实现</div>
-
+<blockquote>
+<p><code>15.SysTick</code>：用于处理<code>SysTick</code>定时器产生的<strong>周期性系统节拍</strong>，常用于<strong>系统计时</strong>、<strong>任务延时</strong>和<strong>触发任务调度</strong></p>
+</blockquote>
+<div class="uk-alert uk-alert-success"><i class="fa fa-check-circle"></i> SVC、PendSV和SysTick可以构成一个极简RTOS的异常机制基础，分别用于陷入内核、任务切换和任务调度</div>
+<div class="uk-alert uk-alert-warning"><i class="fa fa-exclamation-circle"></i> MemManage、BusFault、UsageFault、DebugMonitor和SecureFault等异常并非所有M-profile处理器都完整实现</div>
+<blockquote>
+<p><code>Cortex-M0/M0+</code>不提供独立的<code>MemManage</code>、<code>BusFault</code>和<code>UsageFault</code>，相关故障通常统一进入<code>HardFault</code></p>
+</blockquote>
 <p><strong>②Fault体系</strong></p>
 <blockquote>
 <p><strong>概述</strong>：<code>M-profile</code>的完整<code>Fault</code>体系包括<code>MemManage</code>、<code>BusFault</code>、<code>UsageFault</code>和<code>HardFault</code></p>
